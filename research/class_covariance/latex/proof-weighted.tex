@@ -1,0 +1,291 @@
+\section{Proof of the weighted row comparison}\label{app:weighted}
+
+\subsection{Constants}\label{app:weighted-inputs}
+Use the inputs of \Cref{app:mixed-inputs} at budget $\beta$, in
+particular $h=T+2$, $\delta=n/d$, $\mu_*=\|\mu\|/\sqrt d$,
+$\epsilon_0=\beta/(2\cdot10^4h^3)$, and the half-step constants
+$B_*,b_*^\circ,A_\alpha,A_\zeta,k_*,c_\alpha,c_\zeta,c_s,L$ in
+\eqref{eq:mixed-inputs} and \eqref{eq:mixed-kernel-constants}.
+These constants are independent of $\beta$. Define
+\[
+ J=1+\sqrt2(T+1)(1+\sqrt2),\qquad H_0=1 .
+\]
+For $0\le t\le T$, put
+\begin{align}
+ R_t^\uparrow &= |b^0|+\eta T B+1+\mu_*(B_*+1)+B_* \notag\\
+ &\quad +\sqrt h\,H_t\bigl(A_\alpha+k_*A_\zeta+B_*\sqrt{2/\ell}\bigr),
+ \notag\\
+ H_{t+1}&=\max\{H_t,R_t^\uparrow,C_f(1+R_t^\uparrow)\},\qquad H=H_{T+1}.
+ \label{eq:weighted-envelope}
+\end{align}
+Use the loss, penalty and update constants of \Cref{thm:quant} and set
+\begin{align}
+ c_*&=h\max\{1,2H,2b_*^\circ+1\},\notag\\
+ K_*&=2J(2+2\sqrt2 B_*)L(c_*+1),\notag\\
+ F_*&=(2+\mu_*)J+2K_*\max\{1,\sqrt A\},\notag\\
+ G_*&=\max\left\{1,\sqrt A,\,
+ L_f+J_f\bigl[16/\sqrt\ell+(16\sqrt h+\sqrt{512})J\bigr]\right\},\notag\\
+ U_*&=1+\max\{1+2\eta,\,
+       1+\eta\lambda L_j+2\eta\mu_*+4\eta\sqrt{A/\delta}\,K_*,\,
+       2K_*\}.
+ \label{eq:weighted-constants}
+\end{align}
+
+\subsection{Weighted crossing probabilities}
+\begin{lemma}[Weighted crossing estimate]\label{lem:weighted-crossings}
+Use the pairs of forward scores, scales, and projectors from
+\Cref{lem:shared-crossings}. Let $a_i\ge1$ be fixed conditional on
+the history before the reveal, and put $a_i'=a_i+|h_i|$ where $h_i$
+is the new row Gaussian. Suppose $s_c\ge\sqrt\ell$ in every class with
+unlabeled rows. Conditional on the joint history there is an event
+of failure probability at most $\exp(-v)$ such that, on
+$\|\Pi_ch_c\|/\sqrt n\le p_*$ in each class,
+\begin{align}
+ &\frac1n\sum_{\Delta_i=0}a_i'\1_{\{C(\widehat r_i)\ne C(r_i)\}}
+ \notag\\
+ &\quad\le \frac{16}{n}\sum_{\Delta_i=0}
+          a_i\frac{|\widehat M_i-M_i|+|\widehat s_{Y_i}-s_{Y_i}|}{s_{Y_i}}
+  +\frac{\|a\|_2}{\sqrt n}
+        \left(16\sqrt h\,p_*+\sqrt{512v/n}\right).
+ \label{eq:weighted-gate}
+\end{align}
+\end{lemma}
+\begin{proof}
+Use the rowwise proxy events of \Cref{lem:shared-crossings}.
+For the unprojected crossing at one cutoff and $\widehat s_c\ge s_c/2$,
+integrate $(a_i+|z|)\phi(z)$ between the two standardized cutoffs.
+Interpolate the mean and the scale along the straight segment
+between the two pairs. Since $a_i+|z|\le a_i(1+|z|)$ and
+$\sup_z(1+|z|)^2\phi(z)\le2$, the derivatives of the weighted
+Gaussian integral in mean and scale are at most $4a_i/s_c$ in
+absolute value. If $\widehat s_c<s_c/2$, the entire weighted mass
+is at most $2a_i\le 4a_i|\widehat s_c-s_c|/s_c$. These bounds
+give the first term of \eqref{eq:weighted-gate}, including both
+cutoffs. For positive $\widehat s_c$ each projection band has
+standardized radius $\sqrt n\,p_*\sqrt{(\Pi_c)_{ii}}$. Integration
+against the same weighted density costs at most
+$8a_i\sqrt n\,p_*\sqrt{(\Pi_c)_{ii}}$ for both bands.
+When $\widehat s_c=0$ the projection correction vanishes.
+Using $\sum_c\tr(\Pi_c)\le 2(T+1)$ and Cauchy--Schwarz yields
+the projection term of \eqref{eq:weighted-gate}.
+
+Conditional on the history, the proxy indicators are independent
+across rows. Multiplying them by $a_i'$ preserves independence.
+For each weighted proxy $X_i$ we have $0\le X_i\le a_i(1+|h_i|)$
+and $\Ebb[\exp(X_i^2/(16a_i^2))\mid\text{history}]\le2$.
+For completeness, if $\Ebb e^{X^2/k^2}\le2$, an independent copy
+$X'$ gives $\Ebb e^{(X-X')^2/(4k^2)}\le2$ by Cauchy--Schwarz.
+By symmetry and expansion in even moments,
+\[
+ \Ebb e^{\lambda(X-\Ebb X)}
+ \le \Ebb e^{\lambda(X-X')}
+ \le 1+2\sum_{j\ge1}\frac{(4k^2\lambda^2)^j}{j!}
+ \le e^{8k^2\lambda^2}.
+\]
+In the middle inequality use $(2j)!\ge (j!)^2$.
+Apply this conditionally with $k=4a_i$ and use exponential
+Markov for the sum to get a deviation at most
+$\sqrt{512v}\|a\|_2/n$. On the projection norm event, each
+actual crossing is contained in its proxy event. This proves
+\eqref{eq:weighted-gate}.
+\end{proof}
+
+\subsection{Induction and transport}
+\begin{proof}[Proof of \Cref{thm:weighted}]
+Use \Cref{lem:prob-event} at budget $\beta/2$. On this event,
+$Z\le1+\sqrt2$ and $u\le C_{\rm in}\sqrt{v/m}$, as in the proof
+of \Cref{thm:mixed}. Also $\sqrt{v/n}\le u$.
+For $-1\le t\le T$, set
+\[
+ a_i^t=1+\sum_{s=0}^t |h_i^s|,
+ \qquad
+ \|z\|_{1,t}=\frac1n\sum_i a_i^t |z_i|.
+\]
+For $t=-1$ the sum is empty. When restricted to a class, the norm
+uses the same denominator $n$. The Gaussian norm event gives
+$\|a^t\|_2/\sqrt n\le J$ for every $t$, by the triangle inequality
+and by stacking the two classes.
+
+An available row discrepancy $z$ before reveal $t$ is fixed
+conditional on its history. The map
+$h\mapsto n^{-1}\sum_i |z_i||h_i|$ has Euclidean Lipschitz
+constant $\|z\|_2/n$. Conditional Gaussian concentration gives
+an event of failure at most $\exp(-v)$ on which
+\begin{equation}\label{eq:weighted-enlarge}
+ \|z\|_{1,t}\le2\|z\|_{1,t-1}+\sqrt{2v/n}\,\|z\|_2/\sqrt n .
+\end{equation}
+Intersect these events for the stored score-field and residual
+columns at each forward reveal, and the events in
+\Cref{lem:weighted-crossings} for $1\le t<T$.
+There are at most $4(T+1)^2+T$ extra events, each with unconditional
+failure probability at most $\exp(-v)$ by averaging the conditional
+bound. The resulting comparison event has probability at least
+$1-\beta$.
+
+\medskip\noindent\emph{Row envelopes and one-reveal bounds.}
+Before a reveal, suppose each entering feature error is at most $e$
+in normalized Euclidean norm and each row error is at most $e$ in
+its current weighted norm. Suppose each available row column is
+bounded coordinatewise by $H_*a_i$, where $a_i$ is the same weight
+and $H_*\le H$. For row columns $F_1,F_2$ this gives
+\[
+ \left|n^{-1}\widehat F_1^\top\widehat F_2
+             -n^{-1}\Ebb F_1^\top F_2\right|
+ \le a_0+H_*(\|\widehat F_1-F_1\|_{1,t}
+                    +\|\widehat F_2-F_2\|_{1,t}),
+\]
+with $t$ chosen for the current weight. The feature bracket error
+is at most $a_0+2b_*^\circ e+e^2$. Thus $a=c_*(u+e)$ bounds
+the raw bracket discrepancies in operator norm when $e\le1$.
+If $a\le\ell/2$, the empirical inverses cost at most $2/\ell$ and
+every column used has normalized Euclidean size at most $B_*$.
+In either norm the difference-of-normal-equations calculation in
+the proof of \Cref{lem:mixed-radii} gives
+\[
+ \|\widehat\alpha-\alpha\|\le c_\alpha a,\quad
+ \|\widehat\zeta-\zeta\|\le c_\zeta a,\quad
+ |\widehat s-s|\le c_s(a+e+p_*).
+\]
+The scale calculation uses the positive reference innovation
+at nonterminal reveals. At the terminal forward reveal it
+uses the norm comparison for the feature query residual,
+which only requires feature Euclidean errors.
+
+At the forward reveal, unfold the empirical projection:
+$\Pi_{\widehat G}h=\widehat G\widehat G^\dagger h$.
+The Gram test gives
+$\|\widehat G^\dagger h\|_2\le\sqrt{2/\ell}\,p_*$.
+When $u\le1$, a row bound $H_t a_i^{t-1}$ for the old columns,
+the coefficient bounds $A_\alpha,A_\zeta$, and
+$\widehat s\le B_*$ imply the score bound $R_t^\uparrow a_i^t$
+in \eqref{eq:weighted-envelope}. In this step the reference
+intercept has magnitude at most $|b^0|+\eta TB$ and the weight sizes
+are at most $B_*+1$ after normalization, provided the current
+parameter errors are at most one. The same envelope bounds
+the reference score. Residual growth is bounded by $C_f(1+|r|)$,
+giving the envelope $H_{t+1}a_i^t$ for the new row history.
+This argument includes empty histories and needs no Gaussian
+maximum estimate.
+
+For the size of an output row history, Cauchy--Schwarz bounds each
+column in the new weighted norm by $JB_*$. For the error of an
+old output column, \eqref{eq:weighted-enlarge} and the Euclidean
+size bound give error at most
+$2e+2\sqrt2 B_*u\le(2+2\sqrt2 B_*)(e+u)$.
+The Gaussian scale and projection terms cost at most
+$JZ|\widehat s-s|$ and $JB_*p_*$ in the weighted norm.
+Splitting both memory terms into history and coefficient errors as in
+\Cref{lem:mixed-radii} therefore bounds the forward output error by
+$K_*(u+e)$. The sum of the conditional-mean error in the previous
+weighted norm and $J$ times the absolute scale error is also
+at most $K_*(u+e)$, since $Z\ge1$. For the backward output, the Euclidean feature bound
+from the same calculation needs neither $J$ nor the enlargement
+factor, and is in particular bounded by $K_*(u+e)$.
+
+\medskip\noindent\emph{Induction.}
+Let $E_t$ be the maximum of the intercept, weight and stored
+history errors before the forward reveal, using normalized
+Euclidean norm on feature columns and $\|\cdot\|_{1,t-1}$ on row
+columns. Put $x_t=E_t+u$. Initially all errors agree, including
+the time-zero forward scores and residuals. The envelope at
+time zero follows from the initial Gaussian with scale at most $B$.
+The first backward bracket discrepancies are at most $h a_0$.
+The smallness test gives $h a_0\le\ell/2$, so applying the
+one-reveal bound with $e=0$ gives backward errors at most $K_*u$,
+and the scalar feedback errors are at most $a_0$. The updates
+give $x_1\le U_*u$.
+
+Suppose $x_t\le C_t\sqrt{v/m}$. The transformed query error is at
+most $\sqrt A E_t$. Use $e=\max(1,\sqrt A)E_t$ in the forward
+bound. The smallness condition gives $c_*(u+e)\le\ell/2$,
+since $G_*F_*\ge\max(1,\sqrt A)$ and $C_t\le C_T$.
+Adding the intercept and overlap errors, including the signal-bracket
+fluctuation at most $a_0\le u$, the full score weighted error at time
+$t$ is at most $F_*x_t$. The previous weighted
+conditional-mean discrepancy plus the classwise scale
+discrepancies weighted by $n^{-1}\sum_{i:Y_i=c}a_i^{t-1}$ is also
+at most $F_*x_t$. Indeed this latter mass is at most $J$, which
+is covered by Cauchy--Schwarz in the $J$ factor of the
+forward scale estimate.
+
+At $t<T$, \eqref{eq:weighted-gate} and the rowwise residual jump
+inequality bound the residual error in $\|\cdot\|_{1,t}$ by
+$y_t=G_*F_* x_t$. The old row errors enlarged by
+\eqref{eq:weighted-enlarge}, the new forward products, and the
+feature inputs are also bounded by $y_t$. By the smallness condition,
+$c_*(u+y_t)\le\ell/2$ and $y_t\le1$. The backward products
+therefore have normalized Euclidean error at most $2K_*y_t$.
+Both scalar feedback errors cost at most $y_t+a_0\le2y_t$
+by the row $\ell^1$ bound and concentration of the reference
+feedbacks. The parameter updates and the definition of $U_*$
+give
+\[
+ x_{t+1}\le U_*y_t=U_*G_*F_*x_t\le C_{t+1}\sqrt{v/m}.
+\]
+This closes the induction and the row envelopes. At $t=T$ only
+the forward estimate is used.
+
+\medskip\noindent\emph{Transport and tail.}
+Match coordinates or rows by their index. The weight squared
+cost is at most $T C_T^2 v/m$. The score squared cost is
+bounded using the row envelopes:
+\begin{equation}\label{eq:weighted-row-l2}
+ \sum_{t=1}^T\frac1n\sum_i |\widehat r_i^t-r_{{\rm ref},i}^t|^2
+ \le 2H\sum_{t=1}^T\|\widehat r^t-r_{\rm ref}^t\|_{1,t}
+ \le 2TH F_* C_T\sqrt{v/m}.
+\end{equation}
+The same argument applied to the difference of score squares
+bounds the discrepancy in second moments by $2H F_* C_t\sqrt{v/m}$.
+The difference of the squared means costs at most $2HJ F_* C_t\sqrt{v/m}$
+by the mean bound and the unweighted $\ell^1$ error. This proves
+the stated variance rate. For the tail in \eqref{eq:weighted-tail},
+set $v$ to $m$ times the displayed minimum if that value exceeds
+$\log C_0$ and use $\beta=C_0 e^{-v}$. Otherwise the tail bound
+equals one. The same norm and rank estimates are valid for a pooled
+block, since the number of blocks used in the bounds is at most two.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{prop:weight-sharp}]
+Take $\Sigma_\pm=I_d$, $\mu=0$, $b^0=0$, $w^0=\1_d$,
+$\lambda=0$ and squared loss $\ell(y,r)=(r-y)^2/2$.
+Take $n=d$, all four type fractions equal to $1/4$, $0<\pi<1$,
+and cutoffs $\pm2$. The initial scores $Z_i$ are independent
+$N(0,1)$. Put $f(z)=(z-\operatorname{sign}(z))\1_{\{|z|\ge2\}}$,
+so the unlabeled derivative has a jump at each cutoff.
+Projecting \eqref{eq:weight} onto
+$d^{-1}\1_d$ gives the coordinate mean
+\[
+ d^{-1}\1_d^\top w^1
+   =1-\frac{\eta}{N}\sum_{\Delta_i=1}(Z_i^2-Y_i Z_i)
+      -\frac{\eta\pi}{N}\sum_{\Delta_i=0}Z_i f(Z_i).
+\]
+The labeled summands have the same distribution for either label and
+have mean one and variance three. In the reference, the
+first backward memory term uses the expected inner product
+of $q_c^0,g_c^0$, and the reference noise has squared scale
+$\Ebb\|g_c^0\|^2/n$. For $Z\sim N(0,1)$ the common centering of
+the coordinate means is $1-\eta(1+\pi\Ebb[Z f(Z)])$.
+After centering and multiplying by $\sqrt N$, the empirical mean
+converges by the classical central limit theorem to $N(0,\sigma^2)$,
+and the reference mean has law $N(0,\sigma_{\rm ref}^2)$ at every
+dimension, with
+\[
+ \sigma^2=\eta^2[3+\pi^2\Var(Z f(Z))],\qquad
+ \sigma_{\rm ref}^2=\eta^2[2+\pi^2\Ebb f(Z)^2].
+\]
+Because $|f(z)|\le |z|$, the variance gap is at least
+$\eta^2(1-\pi^2)>0$. Denote the two scaled means by $U, U_{\rm ref}$.
+For any $a>0$ and $e\in(0,a(1-\sigma_{\rm ref}/\sigma))$, every
+coupling satisfies
+\[
+ \liminf_{n\to\infty}\Pbb\{|U-U_{\rm ref}|> e\}
+ \ge \Phi((a-e)/\sigma_{\rm ref})-\Phi(a/\sigma)>0,
+\]
+by comparing $\{U>a\}$ to $\{U_{\rm ref}>a-e\}$, where $\Phi$ is
+the standard normal cdf. Testing the empirical laws with the coordinate
+projection onto the time-one weight gives
+$|U-U_{\rm ref}|\le\sqrt N W_2(\widehat\nu_w,\widehat\nu_{w,\rm ref})$.
+Here $N=m/2$.
+Projection proves the same assertion for any trajectory
+containing time one.
+\end{proof}

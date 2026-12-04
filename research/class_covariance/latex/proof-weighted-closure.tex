@@ -1,0 +1,222 @@
+\section{Weighted bounds for the deterministic reference comparison}
+\label{app:weighted-closure}
+
+\paragraph{Row envelope and norms.}
+Couple the two scalar row recursions for each type using the same
+standard normals $h^0,\ldots,h^T$. Write $a=1+\sum_{t=0}^T|h^t|$,
+so that $\|a\|_{L^2}\le T+2$. The norm for a row difference is
+$\Ebb(a|F-\bar F|)$. Feature differences retain the normalized
+root mean square $(d^{-1}\Ebb\|F-F^\circ\|^2)^{1/2}$.
+
+For the common envelope $H$, apply the following rules to both
+row recursions. Begin with a size bound of one for each $h^t$ and
+for the deterministic column $1$. Give a linear combination
+the sum of its column size bounds multiplied by the absolute
+coefficients. In particular, for the forward memory
+$Q\alpha+\delta^{-1/2}G\zeta$ use the sum of the individual bounds
+for its two terms, with $\alpha,\zeta$ from \Cref{app:half-step-inputs}
+and \eqref{eq:closure-coeff-rate}. Add $|b^t|+|m^t|$ to bound
+$M_{c,e}^t$, and $s_{{\rm f},c}^t$ to bound $r_{c,e}^t$.
+From a score bound $H_r$ use $C_f(1+H_r)$ for the residual, where
+$C_f$ bounds $|f_{c,e}(x)|/(1+|x|)$ in both systems. Take $H$
+as the maximum of one and all the resulting bounds. Thus the
+absolute value of each row column, score, or conditional score
+mean, in either system, is at most $Ha$. One may use
+$B_{\rm path}^2=(T+1)H^2(T+2)^2$.
+
+\paragraph{Gain recursion.}
+The following formulas specify the constants in
+\Cref{prop:weighted-closure}. Each $K(F)$ bounds the discrepancy
+of $F$ divided by $D_{\rm in}$ in its prescribed norm. The
+recursion is defined without division by $D_{\rm in}$, including
+when $D_{\rm in}=0$. Initially $K(b^0)=1$ and the gains of the
+primitive feature inputs are zero. Use the right sides of
+\eqref{eq:closure-multipliers} with $d_\delta,d_{\rm type}$ set to
+one for the four ratio and normalization gains. In the formulas
+below the sizes are those of the actual current and barred
+systems, or upper bounds from the column size rules of
+\Cref{app:closure}. Use $H(T+2)^2$ for the weighted size
+$\Ebb(a|F|)$ of an individual row history column.
+
+For a feature bracket apply \eqref{eq:closure-feature-rate},
+replacing $D$ by $K$ and the frozen defect term by one.
+For a row bracket set
+\begin{equation}\label{eq:weighted-closure-row-brackets}
+ K([F,L]_c)=H\sum_e p_{c,e}\bigl(K(F_{c,e})+K(L_{c,e})\bigr)
+                +2H^2(T+2)^2.
+\end{equation}
+For either feedback in \eqref{eq:ref-update}, use the right side
+of \eqref{eq:weighted-closure-row-brackets} with the first sum
+over $c,e$, $F=1$ or $F=c$, and $L=g^t$. The gains of
+the deterministic marks $1,c$ are zero. For vectors or
+matrices of brackets use the Euclidean norm of the entry gains.
+Apply \eqref{eq:closure-feature-ops} with $K$ in place of $D$
+for the feature operations.
+
+At each reveal, obtain $K(\alpha),K(\chi),K(\zeta)$ and the
+squared-scale gain $V$ by \eqref{eq:closure-coeff-rate} with $K$
+in place of $D$ and $l_H=l_J=\ell$ for nonempty histories.
+An empty regression contributes zero. At every forward and
+backward reveal before the terminal score use $K(s)=V/(2\sqrt\ell)$.
+For the output apply \eqref{eq:closure-product-rate} with $K$ in
+place of $D$. Use the weighted sizes in place of $\|\cdot\|_*$ on
+the output row side, taking the square root of the sum of the
+squared bounds for a history. The innovation term in that formula
+is $K(s)$ on the feature side and $(T+2)K(s)$ on the row side.
+For the terminal forward reveal record $K_{{\rm var},c}^T=V$
+and compute only the gain of the memory part of the output.
+
+For each forward reveal let $K(M_{c,e}^t)$ be the gain of
+its memory part plus $(T+2)(K(b^t)+K([\mu,w^t]_w))$. At $t<T$
+use
+\begin{align}
+ K(r_{c,e}^t)&=K(M_{c,e}^t)+(T+2)K(s_{{\rm f},c}^t),\notag\\
+ K(g_{c,e}^t)
+ &=\left(L_f+\frac{4(1-e)J_f}{\sqrt\ell}\right)K(r_{c,e}^t)\notag\\
+ &\quad+C_\ell(1+H)(T+2)^2
+   \left(\frac{e}{\rho\bar\rho}
+   +\frac{\pi(1-e)}{(1-\rho)(1-\bar\rho)}\right).
+ \label{eq:weighted-closure-gate}
+\end{align}
+Use the within-interval Lipschitz and jump bounds $L_f,J_f$
+and the loss growth constant $C_\ell$ in
+\eqref{eq:closure-gate-rate}; common upper bounds for the two
+systems also suffice. After the backward reveal compute the
+next parameter gains by \eqref{eq:closure-update-rate}, with
+$K$ in place of $D$. This completes the deterministic
+calculation of the constants.
+
+\begin{proof}[Proof of \Cref{prop:weighted-closure}]
+The feature and parameter update rules bound errors by the same
+norm inequalities as in \Cref{lem:closure-transport}. The row
+bracket estimate follows from the envelope:
+\[
+ \Ebb|FL-\bar F\bar L|
+ \le H\bigl(\Ebb(a|F-\bar F|)+\Ebb(a|L-\bar L|)\bigr).
+\]
+The change of type weights is bounded by $2d_{\rm type}$ times
+the largest $\Ebb|\bar F\bar L|$, at most $H^2(T+2)^2$. For row
+linear combinations with deterministic coefficient vectors,
+triangle and Cauchy--Schwarz give the history size and gain rules.
+Also $\Ebb(a|h^t|)\le T+2$ and $\Ebb a\le T+2$.
+
+Each used Gram is a principal submatrix of one of the assumed
+history Grams. Each nonterminal squared scale is the corresponding
+Schur complement in an augmented Gram that is also bounded
+below by $\ell I$. Indeed, the quadratic form of the augmented
+Gram on the vector consisting of the negative regression
+coefficients and a final coordinate one is the squared scale
+and is at least $\ell$. Subtracting the normal equations and
+the squared-scale formulas now gives the gains in
+\eqref{eq:closure-coeff-rate}; the standard-deviation gain
+follows from $s+\bar s\ge2\sqrt\ell$.
+
+For the gate, condition on $h^0,\ldots,h^{t-1}$ within a type.
+Write $r=M+s h^t$ and $\bar r=\bar M+\bar s h^t$. The conditional
+expectation of the full row weight given $h^t=z$ is $a_*+|z|$,
+where
+\[
+ a_*=1+\sum_{u<t}|h^u|+(T-t)\Ebb|h^t|.
+\]
+At one cutoff $\kappa$, the conditional weighted crossing
+probability is the integral of $(a_*+|z|)\phi(z)$ between
+$(\kappa-M)/s$ and $(\kappa-\bar M)/\bar s$, with the endpoints
+put in increasing order. Here $\phi$ is the standard normal
+density. Interpolate the pairs $(M,s)$ and $(\bar M,\bar s)$
+along the straight segment. The scale on the segment is at
+least $\sqrt\ell$. The derivatives of the weighted
+Gaussian integral with upper endpoint $(\kappa-M)/s$ have
+absolute values at most $2a_*/\sqrt\ell$ in both variables,
+since $a_*\ge1$ and $\sup_z(1+|z|)^2\phi(z)\le2$.
+Summing the two cutoff bounds and averaging gives
+\[
+ \Ebb\!\left(a\,\1_{\{C(r)\ne C(\bar r)\}}\right)
+ \le \frac4{\sqrt\ell}
+       \bigl(\Ebb(a|M-\bar M|)+(T+2)|s-\bar s|\bigr).
+\]
+For a fixed normalization the residual difference is bounded
+by the within-interval Lipschitz constant times $|r-\bar r|$
+plus the jump bound times the crossing indicator for an
+unlabeled row. For the change in normalization alone,
+$|f_{c,e}(\bar r)-\bar f_{c,e}(\bar r)|$ is bounded by
+$C_\ell(1+|\bar r|)$ times
+$e|\rho^{-1}-\bar\rho^{-1}|+\pi(1-e)|(1-\rho)^{-1}-
+(1-\bar\rho)^{-1}|$. Since
+$\Ebb(a(1+|\bar r|))\le(1+H)(T+2)^2$, the stated gate rule
+follows. Induction in reveal order proves the gain inequalities
+through the last update and terminal forward memory.
+
+The terminal score uses a fresh normal independent of both
+conditional means. Hence its same-type squared transport cost
+under the shared-normal coupling is bounded by
+\begin{align}
+ \Ebb|r_{c,e}^T-\bar r_{c,e}^T|^2
+ &\le 2H K(M_{c,e}^T) D_{\rm in}
+       +\bigl|s_{{\rm f},c}^T-\bar s_{{\rm f},c}^T\bigr|^2,\notag\\
+ \bigl|s_{{\rm f},c}^T-\bar s_{{\rm f},c}^T\bigr|^2
+ &\le
+ \min\left\{K_{{\rm var},c}^T D_{\rm in},\
+  \frac{(K_{{\rm var},c}^T D_{\rm in})^2}
+       {(s_{{\rm f},c}^T+\bar s_{{\rm f},c}^T)^2}\right\}
+ \label{eq:weighted-closure-terminal}
+\end{align}
+when the scale sum is positive. If it is zero the last
+term of the first line is zero. At each earlier time the squared
+cost is at most $2HK(r_{c,e}^t)D_{\rm in}$ by the row envelope.
+Couple the type marks by matching their common masses and use
+the independent row path coupling on the remaining masses, as
+in \eqref{eq:closure-transport-r}. This proves
+\eqref{eq:weighted-closure-r}; one may use the minimum in
+\eqref{eq:weighted-closure-terminal} before summing the costs.
+Coordinate matching and the triangle inequality with the frozen
+mean coordinate law give \eqref{eq:weighted-closure-w}.
+
+Finally the two systems' used coefficients and normalized
+column moments are bounded in reveal order by their size rules,
+using the Gram lower bound, the covariance operator bounds,
+and the loss and penalty growth bounds. The same rules with
+barred coefficients bound the frozen feature sizes. Consequently
+each gain in the finite recursion is bounded in terms of the
+stated uniform inputs. No smallness test on the input errors
+is needed for this deterministic comparison.
+\end{proof}
+
+\paragraph{Score moments.}
+The same calculation bounds the deterministic mean and covariance
+errors linearly in $D_{\rm in}$. In each type replace the terminal
+score by its conditional mean when bounding the first moment or
+a cross-moment with an earlier score. For a cross-moment use
+$H D_{\rm in}$ times the sum of the two weighted gains, as in
+\eqref{eq:weighted-closure-row-brackets}. For the terminal second
+moment use
+\[
+ \Ebb(r_{c,e}^T)^2
+ =\Ebb(M_{c,e}^T)^2+(s_{{\rm f},c}^T)^2.
+\]
+Its discrepancy is at most
+$D_{\rm in}(2HK(M_{c,e}^T)+K_{{\rm var},c}^T)$, including
+when the terminal scale vanishes. The type mixture introduces
+at most $2H(T+2)d_{\rm type}$ in a first moment and
+$2H^2(T+2)^2d_{\rm type}$ in a raw second moment.
+
+\paragraph{Coupled block inputs.}
+For common fixed-size blocks, the proof also applies directly on
+the coupled block space of \Cref{lem:block-transport}. Use the
+norm $(k^{-1}\Ebb\|\cdot\|^2)^{1/2}$ on feature columns and let
+$D_{\rm in}$ now be the sum of $d_\delta,d_b,d_{\rm type}$,
+$d_{\rm block}/\sqrt k$, and the bracketed covariance modulus in
+\eqref{eq:closure-block-op}, for a chosen $R>0$. Take
+$K(\mu)=K(w^0)=1$, omit the frozen defect term from the feature
+bracket gain, and use
+$K(\Sigma_c^{1/2}V)=\sqrt A K(V)+C(\bar V)$.
+All row and coefficient gains are unchanged. The score bound
+is \eqref{eq:weighted-closure-r} with these inputs. Coupling a
+uniformly chosen coordinate in the paired blocks gives
+\[
+ W_2(\nu_{w,\rm ref},\nu_w)
+ \le D_{\rm in}\left(1+\sum_{t=0}^T K(w^t)^2\right)^{1/2},
+\]
+where $\nu_w$ is the target block coordinate law. For fixed
+covariance marks the covariance modulus is zero, so the input
+only uses the joint initialization and type law discrepancies,
+the aspect ratio, and the initial intercept.

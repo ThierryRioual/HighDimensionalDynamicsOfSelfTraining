@@ -1,6 +1,9 @@
 \section{Setting}
 \label{sec:setting}
 
+We write $\mathbb N=\{0,1,2,\ldots\}$,
+$[\![a,b]\!]=\{a,a+1,\ldots,b\}$ for integers $a\leq b$,
+and $\mathscr L(X)$ for the law of a random element $X$.
 Unless otherwise specified, finite-dimensional quantities depend
 on $d$, with this dependence suppressed when unambiguous.
 We write $\mathscr P_2(E)$ for the Borel probability measures on
@@ -22,7 +25,7 @@ generated according to
 \begin{equation}
     X_i
     =
-    \frac{Y_i\mu}{\sqrt d}+\sigma U_i,
+    \frac{Y_i}{\sqrt d} \mu +\sigma U_i,
     \qquad
     U_i\stackrel{\mathrm{i.i.d.}}{\sim}
     \mathcal N(0_d,I_d),
@@ -39,7 +42,7 @@ partially labeled dataset
     \{(X_i,\Delta_iY_i):i\in[\![1,n]\!]\}.
 \]
 \end{definition}
-For later use, define the labeled and unlabeled index sets
+Recall the labeled and unlabeled index sets
 \[
     I_{\mathcal L}
     :=
@@ -67,28 +70,13 @@ sample-type laws
 \end{equation}
 General empirical-measure notation is introduced in
 Section~\ref{subsec:empirical-measures}.
-Classical asymptotic statistics typically considers a fixed
-parameter dimension as the sample size grows.
-When the dimension is comparable to the sample size,
-classical approximations may fail~\cite{sur2019modern}.
-Nevertheless, aggregate quantities can exhibit predictable
-limiting behavior even when individual coordinates remain random.
-This motivates the \emph{proportional asymptotic regime}, in which
-\[
-    n,d\longrightarrow\infty,
-    \qquad
-    \frac nd\longrightarrow\bar\delta\in(0,\infty).
-\]
-More precisely, the proportional asymptotic regime considers
-a sequence of statistical models indexed by the dimension $d$,
-rather than a single fixed-dimensional model.
-The sample size $n=n(d)$, signal vector $\mu=\mu(d)$,
-labels $Y=Y(d)$, and supervision indicators
-$\Delta=\Delta(d)$ all depend on $d$.
-By imposing suitable conditions on their asymptotic behavior,
-we can obtain precise limiting descriptions as $d\to\infty$.
-We suppress this dependence on $d$ in the notation and
-formalize these conditions in the following assumption.
+We work in the proportional asymptotic regime, where
+$n,d\to\infty$ with $n/d$ converging to a positive finite
+constant. More precisely, we consider a sequence of models
+indexed by $d$, with $n=n(d)$, $\mu=\mu(d)$, $Y=Y(d)$,
+and $\Delta=\Delta(d)$. We suppress this dependence
+on $d$ and impose the following asymptotic conditions.
+
 \begin{assumption}[Asymptotic Regime]
 \label{assumption:asymptotic-regime}
 As $d\to\infty$, assume that
@@ -101,7 +89,7 @@ As $d\to\infty$, assume that
     \xrightarrow{W_2}\bar\nu_{(Y,\Delta)},
     \label{eq:finite-dim-limits}
 \end{equation}
-with $\bar \delta\in(0,\infty)$.
+where $\bar \delta\in(0,\infty)$, $\bar \nu_\mu \in \mathscr{P}_2(\mathbb{R})$ and $\bar \nu_{(Y, \Delta)} \in \mathscr{P}_2(\{ -1, 1\} \times \{ 0,1 \})$.
 In particular, the positive-class and labeled proportions
 converge:
 \begin{equation}
@@ -119,7 +107,7 @@ for which $N,M\ge1$.
 
 \subsection{Self-Training Algorithm}
 
-We now formalize the self-training algorithm introduced in
+We now specify the self-training algorithm outlined in
 Section~\ref{sec:introduction}.
 For $\theta=(b,w)\in\mathbb R^{d+1}$, define the
 augmented feature vector and score function
@@ -152,12 +140,34 @@ We write
     \qquad 
     S_\kappa(r) := \mathbf1_{ \{ r \le \kappa_-\} } + \mathbf1_{ \{ r \ge \kappa_+\} }.
 \]
+For binary logistic classification, the score $r$ corresponds
+to the logits $(r,0)$ for classes $+1$ and $-1$.
+Consequently, the class-specific probability thresholds
+$\tau_+,\tau_-\in(1/2,1)$ introduced in
+Section~\ref{sec:introduction} correspond to
+\[
+    \kappa_+
+    =
+    \log\frac{\tau_+}{1-\tau_+},
+    \qquad
+    \kappa_-
+    =
+    \log\frac{1-\tau_-}{\tau_-}.
+\]
 For a teacher parameter $\vartheta \in \mathbb{R}^{d+1}$ and $j \in I_{\mathcal U}$, the associated pseudo-label is $\widehat Y_j(\vartheta):=\operatorname{sign}(r_j(\vartheta))$, and
 the confidence-selection step in \eqref{eq:pl-dataset}
 can be expressed through the selection indicator $S_j(\vartheta) := S_\kappa(r_j(\vartheta))$. 
 The indicator $S_j(\vartheta)$ ensures that unselected
 observations do not contribute to the training objective.
-We use the convention $\operatorname{sign}(0)=+1$.
+In this binary setting, the classifier is
+\[
+    f_\theta(x)
+    :=
+    \operatorname{sign}
+    \left(b+\frac{x^\top w}{\sqrt d}\right),
+\]
+with the convention $\operatorname{sign}(0)=+1$.
+
 
 Fix dimension-independent coefficients $\lambda,\pi\ge0$.
 The self-training objective, with teacher parameter
@@ -175,10 +185,10 @@ $\vartheta$ and student parameter $\theta$, is
     \frac{\lambda}{d}J(w).
     \label{eq:ST-objective}
 \end{align}
-At iteration $t$, this is the objective
-$L(\theta;\mathcal D_L,\mathcal P_t)$ introduced in
-\eqref{eq:pl-gd-step}, with
-$\vartheta=\theta^t$ held fixed.
+This is the binary specialization of the augmented
+objective introduced in Section~\ref{sec:introduction},
+with $\vartheta=\theta^t$ held fixed when computing
+the gradient at iteration $t$.
 
 We study the procedure in which the teacher is refreshed
 after every gradient step. Starting from
@@ -217,7 +227,7 @@ Fix $d\ge1$ with $N,M\ge1$.
     $(b^{\mathrm{init}},w^{\mathrm{init}})$,
     number of iterations $T\in\mathbb N$,
     and hyperparameters
-    $\eta$, $\lambda,\pi\ge0$ and $\kappa_-<0<\kappa_+$.
+    $\eta>0$, $\lambda,\pi\ge0$, and $\kappa_-<0<\kappa_+$.
 
     \item \textbf{Initialization:}
     Set
@@ -288,3 +298,58 @@ are satisfied by the logistic loss and ridge penalty
     j(u):=\frac{u^2}{2}.
     \label{eq:logistic-loss-ridge-penalty}
 \end{equation}
+
+
+
+\subsection{Modeling choices and interpretation}
+
+Our model is motivated by the observation that relatively simple
+high-dimensional statistical models can capture important aspects
+of neural-network behavior. In particular, the representations
+learned by deep neural networks often exhibit a clustered structure,
+with the final classification layer acting as a linear classifier.
+Papyan et al.~\cite{papyan2020prevalence} document this phenomenon
+through neural collapse, whereby learned representations become
+increasingly concentrated around class-specific means.
+Furthermore, Seddik et al.~\cite{seddik2020random} establish
+Gaussian-mixture equivalences for certain high-dimensional
+representations of GAN-generated data, while
+Loureiro et al.~\cite{loureiro2021} demonstrate that
+Gaussian-mixture models can accurately predict the learning
+curves of linear classifiers on real datasets.
+
+These observations motivate the Gaussian-mixture model as a
+tractable approximation to learned feature representations,
+with the affine classifier representing the final classification
+layer of a neural network with a frozen feature extractor.
+We restrict attention to binary isotropic Gaussian mixtures,
+although learned representations generally need not have isotropic
+or class-independent covariance matrices.
+More general covariance structures have been considered by
+Loureiro et al.~\cite{loureiro2021}.
+Our primary objective, however, is to characterize the dynamics
+of self-training and the feedback induced by pseudo-labeling,
+rather than to construct a fully realistic model of learned
+representations. We therefore retain the isotropic assumption
+to simplify the analysis and isolate these mechanisms.
+
+We consider full-batch gradient descent to isolate the feedback
+induced by pseudo-labeling and confidence selection from
+minibatch sampling noise, while reusing the same observations
+throughout training to preserve temporal dependencies.
+For our mean-field analysis, the initialization is independent
+of the Gaussian noise in the training data, but may be
+correlated with the signal vector. This accommodates,
+for instance, a classifier pretrained on independent data,
+provided the required initialization assumptions hold.
+It does not directly cover initialization obtained by
+supervised training on the same observations subsequently
+reused for self-training. A possible extension would be to
+incorporate a preliminary supervised phase, with $\pi=0$,
+followed by self-training with a potentially time-dependent
+pseudo-label weight. We leave this extension for future work.
+
+Finally, numerical experiments on suitably transformed
+representations extracted by pretrained vision models
+illustrate the applicability of our effective-process
+approximation to real image data.

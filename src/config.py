@@ -1,13 +1,17 @@
+from __future__ import annotations
+
 import torch
 torch.set_default_dtype(torch.float64)
 
 import math
 from dataclasses import dataclass, field
-from typing import Callable, Optional
+from numbers import Real
+from typing import Callable, ClassVar, Optional, Sequence
 
 from src.objectives import (
-    LossFunction, Penalty, LogisticLoss, RidgePenalty, HardSelection
+    ContrastCrossEntropy, LossFunction, Penalty, LogisticLoss, RidgePenalty, HardSelection,
 )
+from src.primitives import logit_gap_teacher, sign_with_positive_tie
 
 
 @dataclass(frozen=True)
@@ -98,9 +102,16 @@ class AlgorithmConfig:
         """Select raw scores at or beyond either confidence margin."""
         return HardSelection()(scores, self.positive_margin, self.negative_margin)
 
-    def get_bias_step_size(self) -> float:
+    def predict(self, scores: torch.Tensor) -> torch.Tensor:
+        """Predict signed classes from raw binary margins."""
+        return sign_with_positive_tie(scores)
+
+    def step_size_at(self, t: int) -> float:
+        return self.step_size
+
+    def get_bias_step_size(self, t: int = 0) -> float:
         """Use the weight learning rate unless a bias rate is prescribed."""
-        return float(self.step_size if self.bias_step_size is None else self.bias_step_size)
+        return float(self.step_size_at(t) if self.bias_step_size is None else self.bias_step_size)
 
     def get_bias_pseudo_label_weight(self) -> float:
         """Use the ordinary pseudo-label coefficient unless overridden for bias."""
@@ -108,3 +119,66 @@ class AlgorithmConfig:
             self.pseudo_label_param
             if self.bias_pseudo_label_param is None else self.bias_pseudo_label_param
         )
+
+
+@dataclass(frozen=True)
+class MulticlassAlgorithmConfig:
+    """Helmert cross-entropy GD with a positive logit-gap threshold per class."""
+
+    n_iterations: int
+    step_size: float | Sequence[float]
+    penalty_param: float
+    pseudo_label_param: float
+    logit_gap_thresholds: Sequence[float]
+    penalty_function: Penalty = field(default_factory=RidgePenalty)
+
+    loss_function: ContrastCrossEntropy = field(init=False, repr=False, compare=False)
+    train_bias: ClassVar[bool] = True
+
+    def __post_init__(self):
+        if self.n_iterations < 0:
+            raise ValueError("n_iterations must be nonnegative")
+        if isinstance(self.step_size, Real):
+            rates = (float(self.step_size),)
+            step_size = rates[0]
+        else:
+            rates = tuple(float(eta) for eta in self.step_size)
+            if len(rates) != self.n_iterations:
+                raise ValueError("step_size schedule must contain one value per update")
+            step_size = rates
+        if not all(math.isfinite(eta) and eta > 0 for eta in rates):
+            raise ValueError("step sizes must be finite and positive")
+        for name in ("penalty_param", "pseudo_label_param"):
+            value = getattr(self, name)
+            if not math.isfinite(value) or value < 0:
+                raise ValueError(f"{name} must be finite and nonnegative")
+        thresholds = tuple(float(tau) for tau in self.logit_gap_thresholds)
+        if len(thresholds) < 2 or not all(math.isfinite(tau) and tau > 0 for tau in thresholds):
+            raise ValueError("provide a finite positive logit-gap threshold for each of at least two classes")
+        object.__setattr__(self, "step_size", step_size)
+        object.__setattr__(self, "logit_gap_thresholds", thresholds)
+        object.__setattr__(self, "loss_function", ContrastCrossEntropy(len(thresholds)))
+
+    @property
+    def n_classes(self) -> int:
+        return len(self.logit_gap_thresholds)
+
+    def step_size_at(self, t: int) -> float:
+        return self.step_size[t] if isinstance(self.step_size, tuple) else self.step_size
+
+    def get_bias_step_size(self, t: int = 0) -> float:
+        return self.step_size_at(t)
+
+    def get_bias_pseudo_label_weight(self) -> float:
+        return self.pseudo_label_param
+
+    def predict(self, scores: torch.Tensor) -> torch.Tensor:
+        """Predict one-based classes and choose the lowest index at ties."""
+        return self.loss_function.logits(scores).argmax(dim=-1) + 1
+
+    def teacher(self, scores: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        logits = self.loss_function.logits(scores)
+        return logit_gap_teacher(logits, logits.new_tensor(self.logit_gap_thresholds))
+
+    def selection_mask(self, scores: torch.Tensor) -> torch.Tensor:
+        return self.teacher(scores)[1]

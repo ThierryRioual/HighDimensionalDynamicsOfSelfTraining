@@ -12,18 +12,15 @@ from typing import Callable, Optional
 
 import torch
 
-from src.config import AlgorithmConfig
+from src.config import AlgorithmConfig, MulticlassAlgorithmConfig
 from src.environment import QuenchedEnvironment
 from src.initialization import SelfTrainingInitialization
-from src.primitives import (
-    compute_scores, pseudo_labels, pseudo_residual, selection_rate,
-    sign_with_positive_tie,
-)
+from src.primitives import compute_scores, pseudo_labels, pseudo_residual, selection_rate
 
 
 @dataclass(frozen=True)
 class FiniteStep:
-    """Frozen objects used by one finite objective/update."""
+    """Frozen objects for one update. ``g`` and ``bias_residual`` include the step size and descent sign."""
 
     t: int
     scores: torch.Tensor
@@ -42,7 +39,7 @@ class FiniteStep:
 class SelfTrainedGradientDescent:
     """Finite self-training gradient descent with frozen pseudo-label updates."""
 
-    cfg: AlgorithmConfig
+    cfg: AlgorithmConfig | MulticlassAlgorithmConfig
     callback: Optional[Callable[["SelfTrainedGradientDescent", int], None]] = None
 
     bias: Optional[torch.Tensor] = field(init=False, default=None)
@@ -64,6 +61,28 @@ class SelfTrainedGradientDescent:
     def selection_mask(self, scores: torch.Tensor) -> torch.Tensor:
         return self.cfg.selection_mask(scores)
 
+    def _encode_observed_labels(self, X: torch.Tensor, labels: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        observed = torch.as_tensor(labels, dtype=X.dtype, device=X.device).detach().clone()
+        if observed.shape != (X.shape[0],):
+            raise ValueError("y_observed must have shape (n,)")
+        if isinstance(self.cfg, MulticlassAlgorithmConfig):
+            valid = (0 <= observed) & (observed <= self.cfg.n_classes) & (observed.trunc() == observed)
+            if not torch.all(valid):
+                raise ValueError("y_observed entries must be integers in {0, ..., K}")
+            observed = observed.long()
+            return observed, observed
+        if not torch.all((observed == -1) | (observed == 0) | (observed == 1)):
+            raise ValueError("y_observed entries must belong to {-1, 0, +1}")
+        # Binary losses may require a signed placeholder for rows masked out of supervised loss.
+        return observed, observed.masked_fill(observed == 0, 1.)
+
+    def _freeze_teacher(
+        self, scores: torch.Tensor, t: int, initial_labels: Optional[torch.Tensor],
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        if isinstance(self.cfg, MulticlassAlgorithmConfig):
+            return self.cfg.teacher(scores)
+        return pseudo_labels(t, scores, initial_labels), self.selection_mask(scores)
+
     @torch.no_grad()
     def fit(
         self,
@@ -71,36 +90,33 @@ class SelfTrainedGradientDescent:
         y_observed: torch.Tensor,
         initialization: SelfTrainingInitialization,
     ) -> "SelfTrainedGradientDescent":
-        """Fit with labels in ``{-1, 0, +1}``; zero means unlabeled.
+        """Fit using observed classes, with zero marking unlabeled rows.
 
-        Initialization supplies the bias and weights. Pseudo-labels use score
-        signs from t=0 unless Y_init explicitly overrides the first step.
-        Hidden ground-truth labels and the signal vector are not training inputs.
+        ``MulticlassAlgorithmConfig`` uses classes 1 through K and a (d,K-1)
+        initial weight matrix. ``AlgorithmConfig`` uses signed binary labels,
+        a (d,) initial weight vector and an optional first-step Y_init override.
         """
 
         X = self._validate_X(X)
-        y_observed = torch.as_tensor(y_observed, dtype=X.dtype, device=X.device).detach().clone()
-        if y_observed.shape != (X.shape[0],):
-            raise ValueError("y_observed must have shape (n,)")
-        if not torch.all((y_observed == -1) | (y_observed == 0) | (y_observed == 1)):
-            raise ValueError("y_observed entries must belong to {-1, 0, +1}")
+        n, d = X.shape
+        channels = self.cfg.n_classes - 1 if isinstance(self.cfg, MulticlassAlgorithmConfig) else None
+        y_observed, training_labels = self._encode_observed_labels(X, y_observed)
         labeled = y_observed != 0
         n_labeled = int(labeled.sum().item())
         if n_labeled == 0:
             raise ValueError("finite self-training requires at least one labelled observation")
-        n, d = X.shape
+        if channels is not None and n_labeled == n:
+            raise ValueError("multiclass self-training requires at least one unlabelled observation")
         Delta = labeled.to(dtype=X.dtype)
         rho = n_labeled / n
         if not isinstance(initialization, SelfTrainingInitialization):
             raise ValueError(
                 "fit requires an explicit SelfTrainingInitialization for bias and weights"
             )
-        init = initialization.for_data(X, y_observed)
-        # Loss gradients take binary labels even where Delta later zeros them.
-        training_labels = torch.where(labeled, y_observed, torch.ones_like(y_observed))
+        init = initialization.for_data(X, y_observed, channels=channels)
         self.y_observed_ = y_observed
         self.initialization_ = init
-        self.bias = torch.as_tensor(init.b_init, dtype=X.dtype, device=X.device).detach().clone().reshape(())
+        self.bias = init.b_init.detach().clone()
         self.weights = init.w_init.detach().clone()
         self.update_records_ = []
         self.weight_history_ = [self.weights.detach().clone()]
@@ -116,13 +132,13 @@ class SelfTrainedGradientDescent:
             b_current = self.bias
             w_current = self.weights
             scores = compute_scores(X, b_current, w_current)
-            Yhat = pseudo_labels(t, scores, init.Y_init)
-            selection = self.selection_mask(scores)
+            Yhat, selection = self._freeze_teacher(scores, t, init.Y_init)
             # Labeled selection is irrelevant, but setting it to zero makes the
             # stored weights exactly the finite manuscript convention.
             selection = selection * (1.0 - Delta)
             omega = selection_rate(selection, Delta)
             pi = self.cfg.pseudo_label_param
+            eta = self.cfg.step_size_at(t)
             g = pseudo_residual(
                 scores=scores,
                 Y=training_labels,
@@ -130,14 +146,14 @@ class SelfTrainedGradientDescent:
                 Yhat=Yhat,
                 selection=selection,
                 pi=pi,
-                eta=self.cfg.step_size,
+                eta=eta,
                 rho=rho,
                 loss_function=self.cfg.loss_function,
             )
             bias_pi = self.cfg.get_bias_pseudo_label_weight()
-            bias_eta = self.cfg.get_bias_step_size()
+            bias_eta = self.cfg.get_bias_step_size(t)
             reuse_residual = not self.cfg.train_bias or (
-                bias_pi == pi and bias_eta == self.cfg.step_size
+                bias_pi == pi and bias_eta == eta
             )
             bias_residual = g if reuse_residual else pseudo_residual(
                 scores=scores,
@@ -150,7 +166,7 @@ class SelfTrainedGradientDescent:
                 rho=rho,
                 loss_function=self.cfg.loss_function,
             )
-            zeta = torch.mean(bias_residual)
+            zeta = bias_residual.mean(dim=0)
             tau = torch.linalg.vector_norm(w_current) / (d ** 0.5)
             record = FiniteStep(
                 t=t,
@@ -168,7 +184,7 @@ class SelfTrainedGradientDescent:
             self.update_records_.append(record)
 
             # g already contains -eta times the frozen score gradient.
-            decay = -self.cfg.step_size * self.cfg.penalty_param * self.cfg.penalty_function.gradient(w_current)
+            decay = -eta * self.cfg.penalty_param * self.cfg.penalty_function.gradient(w_current)
             self.prev_preactivations_ = scores[~labeled].detach().clone()
             self.weights = (w_current + decay + (d ** 0.5 / n) * (X.T @ g)).detach()
             self.bias = (b_current + zeta).detach() if self.cfg.train_bias else b_current.detach().clone()
@@ -179,11 +195,13 @@ class SelfTrainedGradientDescent:
         return self
 
     def macroscopic_observables(self, t: int, *, environment: QuenchedEnvironment) -> dict[str, torch.Tensor]:
-        """Finite observables attached to the exact objective at iteration ``t``."""
+        """Binary finite observables attached to the exact objective at iteration ``t``."""
 
         if t < 0 or t >= len(self.update_records_):
             raise IndexError("t must index an executed update")
         step = self.update_records_[t]
+        if step.weight.ndim != 1:
+            raise ValueError("these observables require signed binary margins")
         env = environment
         if (env.n, env.d) != (step.scores.numel(), step.weight.numel()):
             raise ValueError("environment must match the fitted data shape")
@@ -198,12 +216,14 @@ class SelfTrainedGradientDescent:
         }
 
     def finite_decomposition(self, X: torch.Tensor, U: torch.Tensor, t: int, *, sigma: float, environment: QuenchedEnvironment) -> dict[str, torch.Tensor]:
-        """Return the finite forward/backward decomposition at an executed step."""
+        """Return the isotropic binary forward/backward decomposition."""
 
         if self.y_observed_ is None:
             raise RuntimeError("fit must be called first")
         env = environment
         step = self.update_records_[t]
+        if step.weight.ndim != 1:
+            raise ValueError("this decomposition requires signed binary margins")
         X = torch.as_tensor(X, dtype=torch.float64, device=env.mu.device)
         U = torch.as_tensor(U, dtype=torch.float64, device=env.mu.device)
         if X.shape != (env.n, env.d) or U.shape != X.shape:
@@ -229,4 +249,4 @@ class SelfTrainedGradientDescent:
         return compute_scores(X, self.bias, self.weights)
 
     def predict(self, X: torch.Tensor) -> torch.Tensor:
-        return sign_with_positive_tie(self.decision_function(X))
+        return self.cfg.predict(self.decision_function(X))

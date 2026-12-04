@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from numbers import Integral
 import random
+from typing import TYPE_CHECKING
 
 import numpy as np
 import torch
@@ -19,14 +20,17 @@ import torch
 from experiments.plotting import plot_monte_carlo_experiment, plot_statistical_behavior
 
 from src.algorithms import SelfTrainedGradientDescent
-from src.asymptotics import MacroscopicStateEvolution
 from src.callbacks import TestEvaluatorCallback
 from src.config import AlgorithmConfig, DataConfig
-from src.dgp import IsotropicGaussian
+from src.dgp import ClassGaussianMixture
 from src.environment import FourCellSampleTypeLaw, QuenchedEnvironment, state_evolution_sample_base_sampler
+from src.evaluation import evaluate_selection
+from src.gaussian_reference import ClassGaussianReference
 from src.initialization import SelfTrainingInitialization
 from src.performance import bayes_parameters, population_error
-from src.primitives import sign_with_positive_tie
+
+if TYPE_CHECKING:
+    from src.dgp import IsotropicGaussian
 
 __all__ = [
     "ExperimentConfig",
@@ -114,7 +118,7 @@ def _sample_finite_training(
             np.random.seed((seed + 11) % 2**32)
             generator = torch.Generator(device="cpu").manual_seed(seed + 11)
             torch.set_rng_state(generator.get_state())
-            dgp = IsotropicGaussian(
+            dgp = ClassGaussianMixture.isotropic_binary(
                 cfg=config.data, n_train=config.n, dimensions=config.d, seed=seed + 23,
             )
             w_init = torch.randn(config.d, dtype=torch.float64, device="cpu")
@@ -245,7 +249,7 @@ def run_effective_process_sweep(
         data = replace(config.data, label_prior=p)
         law = FourCellSampleTypeLaw.product(label_prior=p, supervision_ratio=data.supervision_ratio)
         with _float64_defaults():
-            process = MacroscopicStateEvolution(
+            process = ClassGaussianReference.pooled_binary(
                 data_cfg=data, algo_cfg=config.algorithm,
                 K=particle_count, mc_seed=seed,
                 sample_base_sampler=state_evolution_sample_base_sampler(law),
@@ -338,7 +342,7 @@ def run_monte_carlo_experiment(
         algorithm.fit(X, y_observed, initialization)
 
         with _float64_defaults():
-            se = MacroscopicStateEvolution(
+            se = ClassGaussianReference.pooled_binary(
                 data_cfg=data_config, algo_cfg=algorithm_config, K=config.k,
                 mc_seed=seed + 47,
                 sample_base_sampler=state_evolution_sample_base_sampler(dgp.law),
@@ -353,16 +357,17 @@ def run_monte_carlo_experiment(
         if track_usage or track_selected_error:
             unlabeled = se.indicator == 0
             truth = se.label[unlabeled] if track_selected_error else None
-            usage, selected_errors = [], []
+            selection_history = []
             for scores in se.preactivation:
                 scores = scores[unlabeled]
-                selected = se.selection_mask(scores) > 0
-                if track_usage:
-                    usage.append(selected.double().mean().item() if scores.numel() else 0.0)
-                if track_selected_error:
-                    wrong = selected & (sign_with_positive_tie(scores) != truth)
-                    selected_errors.append(wrong.double().mean().item() if scores.numel() else 0.0)
-            effective_history.update(unl_usage=usage, unl_selected_error=selected_errors)
+                selection = evaluate_selection(
+                    scores, algorithm_config, truth, selection_mask=se.selection_mask(scores),
+                )
+                selection_history.append(selection)
+            if track_usage:
+                effective_history["unl_usage"] = [row.selection_rate for row in selection_history]
+            if track_selected_error:
+                effective_history["unl_selected_error"] = [row.selected_error_fraction for row in selection_history]
 
         for metric in config.metrics:
             results["self_training"].setdefault(metric, []).append(

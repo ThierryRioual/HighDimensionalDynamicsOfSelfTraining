@@ -1,0 +1,63 @@
+\section*{Three Wasserstein errors}
+\addcontentsline{toc}{section}{Three Wasserstein errors}
+Fix a horizon $T$ and write $x^{0:T}=(x^0,\ldots,x^T)$. The weight and
+score path measures are
+\begin{equation}\label{eq:emp-measures}
+ \widehat\nu_w=\frac1d\sum_{k=1}^d\delta_{(\mu_k,w_k^{0:T})},
+ \qquad
+ \widehat\nu_r=\frac1n\sum_{i=1}^n\delta_{(Y_i,\Delta_i,r_i^{0:T})}.
+\end{equation}
+Their spaces are $\R^{T+2}$ and $\{-1,1\}\times\{0,1\}\times\R^{T+1}$,
+respectively, with the Euclidean metric. Replace only the paths by those
+of the reference in \Cref{sec:ref} to define the random measures
+$\widehat\nu_{w,\rm ref}$ and $\widehat\nu_{r,\rm ref}$. The deterministic
+reference measures use the current dimension and type proportions:
+\begin{equation}\label{eq:mean-measures}
+ \nu_{w,\rm ref}=\frac1d\sum_{k=1}^d\mathcal L(\mu_k,w_{{\rm ref},k}^{0:T}),
+ \qquad
+ \nu_{r,\rm ref}=\frac1n\sum_{i=1}^n\mathcal L(Y_i,\Delta_i,r_{{\rm ref},i}^{0:T}).
+\end{equation}
+In particular, $\nu_{s,\rm ref}=\Ebb\widehat\nu_{s,\rm ref}$ for $s=w,r$.
+When $\nu_s$ is a fixed limiting trajectory law, the triangle inequality gives
+\begin{equation}\label{eq:three-errors}
+\boxed{\begin{aligned}
+ W_2(\widehat\nu_s,\nu_s)
+ \le {}&
+ \underbrace{W_2(\widehat\nu_s,\widehat\nu_{s,\rm ref})}_{\text{1. Trajectory coupling}}\\
+ &+\underbrace{W_2(\widehat\nu_{s,\rm ref},\nu_{s,\rm ref})}_{\text{2. Reference sampling}}
+ +\underbrace{W_2(\nu_{s,\rm ref},\nu_s)}_{\text{3. Deterministic limit}},
+ \qquad s\in\{w,r\}.
+\end{aligned}}
+\end{equation}
+In the first term $\widehat\nu_s$ is evaluated on a copy of the learner
+with its original joint law. This copy and the empirical reference are
+constructed on a common probability space. The sampling term compares a
+realized reference measure to its mean. The third term is deterministic.
+
+\medskip
+\noindent
+\begin{tabular}{@{}p{0.20\linewidth}p{0.73\linewidth}@{}}
+\textbf{Error} & \textbf{Sufficient inputs for its bound}\\[3pt]
+1. Coupling &
+The finite model, the reference history gaps used for the inversions,
+and bounds on the reference moments and forward innovation scales. The confidence
+tests use these values at the current dimension. The population
+covariance bounds in \Cref{ass:elliptic} give a certificate for these
+inputs. See \Cref{sec:main}.\\[4pt]
+2. Sampling &
+Independent marked score rows with moment bounds, and a Lipschitz map
+of the feature Gaussians with bounded average squared coordinate means
+for the weights. The constants are inputs of \Cref{sec:sampling}.\\[4pt]
+3. Limit &
+Stability of the deterministic recursion and convergence moduli for the
+type proportions, aspect ratio, intercept and feature brackets.
+The weight law also requires a coordinate-law modulus in the penalty
+basis. See \Cref{sec:cov-closure}.
+\end{tabular}
+\medskip
+
+The first two bounds apply to the current covariance pair and can be
+used along sequences whose covariance geometry varies with dimension.
+Their sum bounds the error to the deterministic reference at the current
+dimension. \Cref{sec:combined} gives the simultaneous probability bound
+and the specialization to the manuscript's common spherical model.

@@ -1,0 +1,82 @@
+\section{Finite-sample convergence and statistical consequences}
+
+\begin{proposition}[Finite-sample convergence]\label{cc:finite}
+Fix a design as in \Cref{sec:setting}. Suppose
+$\lambda,\pi>0$, $\kappa_-<0<\kappa_+$, and assume the manuscript's
+Assumption~4.1: the nonnegative $C^2$ losses obey $y\ell'(y,r)<0$,
+$0<\ell''(y,r)\le L_\ell$, and the nonnegative coercive $C^2$ penalty
+obeys $0<j''\le L_j$. Write $Z_{\mathcal A}=[\mathbf1,X_{\mathcal A}]$
+for $\mathcal A=\mathcal L,\mathcal U$, to express the curvature in
+Euclidean coordinates $(b,w/\sqrt d)$. Put
+\[
+ \Lambda=\left\|L_\ell Z_{\mathcal L}^{\top} Z_{\mathcal L}/N+
+ \pi L_\ell Z_{\mathcal U}^{\top} Z_{\mathcal U}/M+
+ \lambda L_j\operatorname{diag}(0,I_d)\right\|_{\rm op}.
+\]
+For $0<\eta<2/\Lambda$, the active configuration is eventually constant.
+The parameter converges, geometrically after identification in the norm
+$(b^2+\|w\|^2/d)^{1/2}$, to the unique unconstrained minimizer of the
+identified branch objective, in its branch closure.
+\end{proposition}
+
+
+\begin{proposition}[Test error, optimal threshold and Bayes benchmark]\label{cc:risk}
+Let $(b,w)$ be training-measurable. For an independent test draw write
+$p=\mathbb P(Y=+1)$, $m=\mu^\top w/d$ and
+$v_c=w^\top\Sigma_c w/d$. Given the fit and test class $c$, the score has
+law $\mathcal N(b+cm,v_c)$. For $v_\pm>0$ the conditional error is
+\[
+ R(b,w)=p\,\Phi\!\left(\frac{-b-m}{\sqrt{v_+}}\right)
+       +(1-p)\,\Phi\!\left(\frac{b-m}{\sqrt{v_-}}\right).
+\]
+For zero $v_+$ replace the first Gaussian probability by
+$\mathbf1_{\{b+m<0\}}$, and for zero $v_-$ replace the second by
+$\mathbf1_{\{b-m\ge0\}}$. Under the fixed-horizon closure of
+Theorem~\ref{thm:cov-closure} this error converges in probability at each
+fixed $t$ to the same expression in the limiting observables whenever the
+limiting variances are positive and the test prior converges, as it does
+for the manuscript choice $p=n^{-1}\sum_i\mathbf1_{\{Y_i=+1\}}$.
+\end{proposition}
+
+
+\paragraph{Selection and drift.}
+The unlabeled selection and selected-error fractions
+\[
+\varepsilon^t=\frac1M\sum_{\Delta_i=0}|C(r_i^t)|,\qquad
+e^t=\frac1M\sum_{\Delta_i=0}\mathbf1_{\{C(r_i^t)=-Y_i\}}
+\]
+converge under \Cref{thm:cov-closure} to the corresponding probabilities
+conditional on $\Delta=0$ at times when the limiting score puts no
+mass at either cutoff. This includes every fixed time under
+\Cref{ass:nd} and fixed-law closure by the innovation bounds.
+If $-y\ell'(y,r)\ge0$, the contribution of each unlabeled row to the
+intercept gradient before averaging and multiplication by $\pi$ is
+$-C(r)|\ell'(C(r),r)|$. Multiplication by the true $Y$
+therefore counts errors positively and correct selections negatively, with
+weight $|\ell'(C(r),r)|$. These identities also hold after passage
+to the sample law by linear growth and $W_2$ convergence. The complete
+finite-sample overlap increment satisfies
+\[
+ m^{t+1}-m^t=-\eta\left[
+ \frac{\lambda}{d}\mu^\top j'(w^t)
+ +\frac{\|\mu\|^2}{d}\frac{Y^\top g^t}{n}
+ +\frac1{d\sqrt\delta}\sum_c \mu^\top\Sigma_c^{1/2}p_c^t
+ \right].
+\]
+It follows by taking the signal inner product of the shared weight update.
+
+\begin{proposition}[Covariance-swap symmetry]\label{cc:symmetry}
+Suppose $\kappa_-=-\kappa_+$,
+$\ell'(-y,-r)=-\ell'(y,r)$, and an orthogonal $O$ obeys
+\[
+ O\mu=\mu,\quad Ow^0=w^0,\quad O\Sigma_cO^\top=\Sigma_{-c},
+ \qquad J(Ow)=J(w) \text{ for all }w .
+\]
+Under $b^0=0$ and exact class balance in each supervision group, reflecting all labels
+and all scores preserves the law of the joint empirical sample trajectory,
+and $b^{0:T}$ has the same law as $-b^{0:T}$. With limiting balance,
+$b^0\to0$, and the full-sequence closure in Theorem~\ref{thm:cov-closure},
+the limiting sample law is reflection invariant and the limiting intercept
+vanishes at every fixed time.
+\end{proposition}
+

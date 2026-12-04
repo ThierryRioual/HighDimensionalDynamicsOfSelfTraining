@@ -1,0 +1,139 @@
+\section{Term 2. Sampling the deterministic reference measures}
+\label{sec:sampling}
+\begin{theorem}[Empirical sampling of the reference laws]\label{lem:ref-sampling}
+Use the mean reference measures \eqref{eq:mean-measures} at the
+current dimensions. Let $p=T+2$ and $q=T+1$ be the weight and score
+path dimensions, excluding the discrete marks on the score side.
+Use the corresponding inputs in \Cref{ass:sampling} and take
+$0<\beta_w,\beta_r<1$. For $T\ge1$ define
+\begin{align*}
+ A_p&=\frac1{1-2^{1-p/2}}+\frac43,
+ &\kappa_p&=\frac{\sqrt p\,6^{p/2}}4,\\
+ \widetilde C_p^{\,2}
+ &=2p+24p\sqrt{2p}\\
+ &\quad+768p A_p \kappa_p^{4/(p+2)}
+  \left[32^{p/(p+2)}+16^{p/(p+2)}
+       \left(1+\frac{1}{(p+2)\log 2}\right)^{2/(p+2)}\right].
+\end{align*}
+The weight bound
+\begin{align}
+ W_2(\widehat\nu_{w,\rm ref},\nu_{w,\rm ref})
+ &\le \widetilde C_p B_w\,d^{-1/(p+2)}\log^{p/[2(p+2)]}(ed)
+            +L\sqrt{2\log(1/\beta_w)/d}
+ \label{eq:sampling-weight-multiscale}
+\end{align}
+holds with probability at least $1-\beta_w$. The single-grid weight
+radius \eqref{eq:sampling-weight} can also be used at that same
+confidence. At $T=0$ the weight sampling distance is zero.
+
+\medskip\noindent
+For the scores, put $\ell_*=\lfloor(\log_2 n)/q\rfloor$ and define
+\begin{align}
+ S_{q,n}
+ &=\sum_{\ell=0}^{\infty}4^{-\ell}
+     \min\{1,2^{q\ell/2}/\sqrt n\}
+  =\frac{1}{\sqrt n}\sum_{\ell=0}^{\ell_*}2^{(q/2-2)\ell}
+      +\frac{4^{-\ell_*}}{3},
+ \label{eq:sampling-score-scale}\\
+ C_{\rm shell}
+ &=1+\sqrt 2\sum_{k=1}^{\infty}4^k e^{-4^{k-1}/2}.
+ \notag
+\end{align}
+Under the sixth-moment condition in \Cref{ass:sampling},
+\begin{equation}\label{eq:sampling-score-multiscale-mean}
+ \Ebb W_2^2(\widehat\nu_{r,\rm ref},\nu_{r,\rm ref})
+ \le 144q B_{r,6}^2S_{q,n}.
+\end{equation}
+In particular the distance is at most
+$12\sqrt q\,B_{r,6}\sqrt{S_{q,n}/\beta_r}$
+with probability at least $1-\beta_r$.
+Under the uniform exponential-moment condition \eqref{eq:score-unif-exp},
+with $v=\log(1/\beta_r)$ and with probability at least $1-\beta_r$,
+\begin{equation}\label{eq:sampling-score-multiscale}
+ W_2^2(\widehat\nu_{r,\rm ref},\nu_{r,\rm ref})
+ \le 8qJ^2\left[2C_{\rm shell}S_{q,n}
+          +32\left(2\sqrt{\frac{2v}{n}}+\frac{v}{n}\right)\right].
+\end{equation}
+No positive lower bound on the fractions of the four types is required.
+The single-grid alternatives in \Cref{app:single-grid-score} apply
+under weaker moment hypotheses.
+\end{theorem}
+
+With uniform reference envelopes and $T\ge1$, the weight rate is
+\[
+ O_{\Pbb}\bigl(d^{-1/(T+4)}\log^{(T+2)/[2(T+4)]}(ed)\bigr).
+\]
+The score bound is $O_{\Pbb}(n^{-1/4})$ for $q<4$,
+$O_{\Pbb}(n^{-1/4}\sqrt{\log(en)})$ for $q=4$, and
+$O_{\Pbb}(n^{-1/q})$ for $q>4$. At $T=0$ the Gaussian initial scores
+give the following sharper bound. If $\sigma_{\max}$ is the largest
+initial forward innovation standard deviation, then with probability
+at least $1-\beta_r$,
+\begin{equation}\label{eq:sampling-score-initial}
+ W_2(\widehat\nu_{r,\rm ref},\nu_{r,\rm ref})
+ \le \frac{\sigma_{\max}}{\sqrt n}
+        \left(C\sqrt{\log\log(e^e n)}+
+                      \sqrt{2\log(1/\beta_r)}\right)
+ \qquad (T=0),
+\end{equation}
+with an absolute constant $C$.
+
+Write $F_k=(\mu_k,w_{{\rm ref},k}^{0:T})$ and
+$x_i=r_{{\rm ref},i}^{0:T}$.
+
+\begin{assumption}[Reference sampling inputs]\label{ass:sampling}
+For the weights, the stacked map of the feature standard normals into
+$(F_k)_{k=1}^d$ is $L$-Lipschitz for the Euclidean norms, and
+$d^{-1}\sum_k\|\Ebb F_k\|^2<\infty$. Put
+\[
+ B_w=\max\{1,L,(d^{-1}\textstyle\sum_k\|\Ebb F_k\|^2)^{1/2}\}.
+\]
+For the scores, conditional on the marks, the row paths $x_i$ are
+independent. The moment bound
+\eqref{eq:sampling-score-multiscale-mean} uses
+\[
+ B_{r,6}=\max\left\{1,
+       \left(n^{-1}\sum_i\Ebb\|x_i\|^6\right)^{1/6}\right\}<\infty.
+\]
+The confidence bound \eqref{eq:sampling-score-multiscale} uses $J>0$
+with
+\begin{equation}\label{eq:score-unif-exp}
+ \max_i\Ebb\exp(\|x_i\|^2/J^2)\le2 .
+\end{equation}
+The single-grid alternatives use
+$B_r=\max\{1,(n^{-1}\sum_i\Ebb\|x_i\|^4)^{1/4}\}<\infty$ or
+the weaker exponential moment condition
+\begin{equation}\label{eq:score-path-exp}
+ \frac1n\sum_i\Ebb\exp(\|x_i\|^2/J^2)\le2 .
+\end{equation}
+\end{assumption}
+These inputs concern only the reference. In \eqref{eq:refq} the row
+histories carry their own Gaussian inputs and the coefficients are
+deterministic. In \eqref{eq:refp}--\eqref{eq:ref-update} the feature
+Lipschitz constants propagate through linear combinations,
+bounded operators and $j'$. In particular, the certificate of
+\Cref{lem:elliptic-reference} gives
+\begin{align}
+ L&\le\left(\sum_{t=1}^TB_t^2\right)^{1/2},&
+ B_w&\le\max\!\left\{1,L,\left(\mu_*^2+\sum_{t=0}^TB_t^2\right)^{1/2}\right\},
+ \notag\\
+ B_r&\le\max\!\left\{1,\left(\sum_{t=0}^T(R_t^{\rm up})^2\right)^{1/2}\right\},
+ &J&=\sqrt q\,B_{\rm row}\quad\text{is admissible}.
+ \label{eq:sampling-certificate}
+\end{align}
+The bound for $B_r$ uses Minkowski's inequality for $\sum_t(r_i^t)^2$ in
+$L^2$. The bound for $J$ gives \eqref{eq:score-unif-exp} by H\"older's
+inequality on the $q$ exponentials of individual score squares.
+Either exponential moment condition also gives
+$B_{r,6}\le\max\{1,12^{1/6}J\}$, using $u^3\le 6e^u$ for $u\ge0$. At $T=0$ the feature
+map is deterministic and the weight sampling error is zero.
+
+
+The score proof combines transport at all dyadic resolutions with
+concentration of the marked cell discrepancies. The weight proof uses
+compatible multilinear interpolation kernels on nested grids.
+Gaussian Poincar\'e controls their mass fluctuations for dependent
+coordinates, and grouping coordinates by the size of their means
+uses only the averaged second moment in \Cref{ass:sampling}.
+The reference bounds can vary with dimension. Under \Cref{ass:nd}
+they are uniform at each fixed horizon by \Cref{lem:reference}.

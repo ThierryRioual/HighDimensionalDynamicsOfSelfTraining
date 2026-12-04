@@ -16,13 +16,43 @@ def sign_with_positive_tie(scores: torch.Tensor) -> torch.Tensor:
 
 
 def compute_scores(X: torch.Tensor, b: float | torch.Tensor, w: torch.Tensor) -> torch.Tensor:
-    """Compute ``r=b 1 + Xw/sqrt(d)`` without mutating inputs."""
+    """Compute scores for a vector or a matrix of feature weights."""
 
-    if X.ndim != 2 or w.ndim != 1 or X.shape[1] != w.numel():
-        raise ValueError("require X.shape == (n, d) and w.shape == (d,)")
+    if X.ndim != 2 or w.ndim not in (1, 2) or X.shape[1] != w.shape[0]:
+        raise ValueError("require X.shape == (n, d) and w.shape == (d,) or (d, k)")
     if X.device != w.device:
         raise ValueError("X and w must share a device")
-    return X @ w / (w.numel() ** 0.5) + torch.as_tensor(b, dtype=X.dtype, device=X.device)
+    return X @ w / (w.shape[0] ** 0.5) + torch.as_tensor(b, dtype=X.dtype, device=X.device)
+
+
+def helmert_contrasts(
+    n_classes: int, *, dtype: Optional[torch.dtype] = None, device=None,
+) -> torch.Tensor:
+    """Return the (K,K-1) orthonormal contrast matrix with centered columns."""
+    if n_classes < 2:
+        raise ValueError("Helmert contrasts require at least two classes")
+    contrasts = torch.zeros(n_classes, n_classes - 1, dtype=dtype, device=device)
+    for j in range(1, n_classes):
+        normalizer = (j * (j + 1)) ** 0.5
+        contrasts[:j, j - 1] = 1 / normalizer
+        contrasts[j, j - 1] = -j / normalizer
+    return contrasts
+
+
+def winning_logit_gap(logits: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """Return the zero-based winner and its lead over the runner-up."""
+    winner = logits.argmax(dim=-1)  # torch.argmax selects the first tied index.
+    largest_two = logits.topk(2, dim=-1).values
+    return winner, largest_two[..., 0] - largest_two[..., 1]
+
+
+def logit_gap_teacher(
+    logits: torch.Tensor, thresholds: torch.Tensor,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Return one-based pseudo-labels (zero on rejection) and a selection mask."""
+    winner, gap = winning_logit_gap(logits)
+    selected = gap >= thresholds[winner]
+    return torch.where(selected, winner + 1, 0), selected.to(dtype=logits.dtype)
 
 
 def pseudo_labels(t: int, scores: torch.Tensor, Y_init: Optional[torch.Tensor] = None) -> torch.Tensor:
@@ -77,6 +107,10 @@ def frozen_score_gradient(
 ) -> torch.Tensor:
     """Manuscript residual g: frozen score gradient, without a learning rate."""
 
+    # Matrix-valued scores share one supervision/selection coefficient per row.
+    if scores.ndim == Y.ndim + 1:
+        Delta = Delta.unsqueeze(-1)
+        selection = selection.unsqueeze(-1)
     labelled = torch.zeros_like(scores) if rho == 0 else Delta / rho * loss_function.gradient(scores, Y)
     if pi == 0 or rho >= 1 or not torch.any((1 - Delta) * selection != 0):
         return labelled

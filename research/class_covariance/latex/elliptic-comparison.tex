@@ -1,0 +1,258 @@
+\section{Covariance certificates and the Euclidean master bound}
+\label{sec:elliptic-comparison}
+
+\begin{assumption}[Uniform population covariance bounds]\label{ass:elliptic}
+For fixed constants $0<a\le A<\infty$, independently of the dimension,
+\begin{equation}\label{eq:elliptic-cov}
+ a I_d\preceq\Sigma_c\preceq A I_d,\qquad c\in\{-1,+1\}.
+\end{equation}
+\end{assumption}
+
+For instance, $\Sigma_c=\sigma_c^2 I_d+V_c\Lambda_cV_c^\top$ with
+$V_c^\top V_c=I$ and $\Lambda_c\succeq0$ satisfies
+\eqref{eq:elliptic-cov} with
+$a=\min_c\sigma_c^2$ and
+$A=\max_c(\sigma_c^2+\|\Lambda_c\|_{\rm op})$ whenever these give
+uniform bounds. The spike directions can differ across classes.
+
+Fix $T\ge1$. Use the setting and update of \Cref{sec:setting} and the
+reference of \eqref{eq:refq}--\eqref{eq:refp}. Use the actual finite
+values of $\delta=n/d$, $\rho=N/n$, and
+\begin{equation}\label{eq:elliptic-model-inputs}
+ h=T+2,\qquad m=\min(n,d),\qquad
+ W=\frac{\|w^0\|}{\sqrt d}>0,\qquad
+ \mu_*=\frac{\|\mu\|}{\sqrt d},\qquad
+ N_c=\#\{i:Y_i=c,\ \Delta_i=1\}.
+\end{equation}
+In particular, $N_c>0$ by the standing class-presence convention.
+Write $L_\ell>0$ for a common Lipschitz bound on the two supervised
+loss derivatives, and $L_j$ for the Lipschitz bound for $j'$. The
+constants $L_f,J_f,C_f$ of \Cref{thm:quant} can be taken as
+\begin{align}
+ L_f&=L_\ell\max\{\rho^{-1},\pi/(1-\rho)\},\notag\\
+ J_f&=\frac{\pi}{1-\rho}\bigl(
+     |\ell'(-1,\kappa_-)|+|\ell'(+1,\kappa_+)|
+     \bigr),\notag\\
+ C_f&=\max\{L_\ell,\max_c|\ell'(c,0)|\}
+             \max\{\rho^{-1},\pi/(1-\rho)\}.
+ \label{eq:elliptic-loss-inputs}
+\end{align}
+For each $c$ choose $x_c,y_c\in\R$ with different supervised derivative
+values, and set
+\begin{equation}\label{eq:elliptic-loss-separation}
+ \Delta_{\ell,c}=|\ell'(c,x_c)-\ell'(c,y_c)|>0,\qquad
+ e_c=\frac{\Delta_{\ell,c}}{4L_\ell},\qquad
+ M_c=\max(|x_c|,|y_c|)+e_c.
+\end{equation}
+These choices quantify the nonconstancy already assumed for the loss.
+
+\paragraph{Innovation and history bounds.}
+Initialize $B_0=\max\{1,|b^0|,\mu_*,W,\sqrt A\,W\}$,
+$\nu_0=aW^2$ and $\ell_0=1$. For $0\le t<T$ use, in this order,
+\begin{align}
+ \ell_t
+ &=\frac{\prod_{s=0}^{t-1}\min\{1,\nu_s,\upsilon_s\}}{(hB_t^2)^t},
+ &
+ \ell_t^+
+ &=\ell_t\,\frac{\min(1,\nu_t)}{h B_t^2},
+ \label{eq:elliptic-history-gaps}\\
+ \mathcal B(B,l,k)
+ &=3^{1/4}B+\frac{\sqrt h\,B^2}{\sqrt l}
+                    +\frac{hk B^3}{l},
+ &
+ R_t^{\rm up}
+ &=(1+\mu_*)B_t+\mathcal B(B_t,\ell_t,\delta^{-1/2}),
+ \label{eq:elliptic-forward-upper}\\
+ B_t^+&=\max\{B_t,R_t^{\rm up},C_f(1+R_t^{\rm up})\},&
+ P_t^{\rm up}&=\mathcal B(B_t^+,\ell_t^+,\sqrt\delta).
+ \label{eq:elliptic-backward-upper}
+\end{align}
+An empty product is one. The backward and next forward variance
+lower bounds are
+\begin{align}
+ \upsilon_{c,t}
+ &=\frac{N_c}{2n}
+   \left(\frac{\Delta_{\ell,c}}{2\rho}\,
+         \frac{2e_c}{\sqrt{2\pi}\,B_t}\right)^2
+   \exp\left(-\frac{(\sqrt2 R_t^{\rm up}+M_c)^2}{\nu_t}\right),
+ \qquad \upsilon_t=\min_c\upsilon_{c,t},
+ \label{eq:elliptic-backward-lower}\\
+ \nu_{t+1}
+ &=\frac{\eta^2 a^2}{\delta}\sum_{b=\pm1}\upsilon_{b,t}.
+ \label{eq:elliptic-forward-lower}
+\end{align}
+For a bounded positive semidefinite covariance pair one can instead use
+the actual energies and overlaps in both forward bounds:
+\begin{equation}\label{eq:overlap-certificate}
+\begin{aligned}
+ \nu_0&=\min_c (w^0)^\top\Sigma_c w^0/d,\\
+ \nu_{t+1}
+   &=\min_c \frac{\eta^2}{\delta}\sum_{b=\pm1}
+      \upsilon_{b,t}\frac{\tr(\Sigma_c\Sigma_b)}d .
+\end{aligned}
+\end{equation}
+This certificate requires $\nu_0>0$ and
+$\min_c\sum_b\tr(\Sigma_c\Sigma_b)/d>0$ at the current dimensions.
+The upper envelopes for the next step in either certificate are
+\begin{align}
+ W_{t+1}^{\rm up}
+ &=(1+\eta\lambda L_j)B_t+\eta\lambda |j'(0)|
+          +\eta\mu_*B_t^++2\eta\sqrt{A/\delta}\,P_t^{\rm up},
+ \notag\\
+ B_{t+1}
+ &=\max\bigl\{B_t^+,P_t^{\rm up},B_t+\eta B_t^+,
+                  W_{t+1}^{\rm up},\sqrt A\,W_{t+1}^{\rm up}\bigr\}.
+ \label{eq:elliptic-next-envelope}
+\end{align}
+After this recursion, compute $\ell_T$ by \eqref{eq:elliptic-history-gaps}
+and $R_T^{\rm up}$ by \eqref{eq:elliptic-forward-upper}. Put
+\begin{equation}\label{eq:elliptic-final-inputs}
+ \ell_*=\ell_T,\qquad B=\max\{B_T,R_T^{\rm up}\},\qquad
+ B_{\rm row}=2hB,\qquad
+ D=\begin{cases}
+ 1,& T=1,\\[2pt]
+ \max\{1,\ 4/\sqrt{\min_{1\le t<T}\nu_t}\},& T\ge2.
+ \end{cases}
+\end{equation}
+
+\begin{lemma}[Reference Gram and envelope certificates]
+\label{lem:elliptic-reference}
+Suppose \Cref{ass:elliptic} holds with $W>0$, or use the positive
+energy and overlap certificate \eqref{eq:overlap-certificate} with
+$0\preceq\Sigma_c\preceq AI_d$. The reference is defined through the
+terminal forward reveal. For each $c$,
+\[
+ (s_{{\rm f},c}^{t})^2\ge\nu_t\quad(0\le t\le T),
+ \qquad
+ (s_{{\rm b},c}^{t})^2\ge\upsilon_{c,t}\quad(0\le t<T).
+\]
+At each forward reveal the two reference Grams are bounded below by
+$\ell_t I$ whenever nonempty. At each backward reveal they are bounded
+below by $\ell_t^+I$. In particular all used nonempty Grams are
+bounded below by $\ell_* I$. The numbers $B,B_{\rm row}$ satisfy the
+confidence-envelope conditions of \Cref{thm:quant}, and
+$D\ge4/s_{{\rm f},c}^t$ at all gates $1\le t<T$.
+\end{lemma}
+
+\paragraph{Uniform envelopes from reference Gram bounds.}
+Uniform bounds on the inputs of \Cref{thm:quant} and a common
+reference Gram gap $\ell_0>0$ control $B$ and $B_{\rm row}$ by deterministic
+induction through the reference equations. Starting with the
+initial parameters, Cauchy--Schwarz bounds the cross brackets
+in terms of the moments of the available columns. Each inverse
+costs at most $\ell_0^{-1}$, and each innovation variance is
+bounded above by the current query's second moment. Thus each
+half-step is a linear combination with bounded coefficients of
+columns already controlled and one Gaussian drive. The shared
+update uses a bounded covariance square root and a penalty
+derivative with specified Lipschitz constant and value at zero.
+On the row side the scalar residual has at most the specified
+linear growth. This gives bounds on the normalized feature
+moments, the feature Gaussian Lipschitz constants, and the
+pointwise row growth envelopes at each time. These furnish $B,B_{\rm row}$
+as in the confidence inputs. The Schur complement argument in
+the proof of part (ii) bounds the default $D$ using $\ell_0$.
+
+\paragraph{Master-bound constants.}
+Use either certificate in \Cref{lem:elliptic-reference}, or directly
+supply valid bounds $B,B_{\rm row}$ as in \Cref{thm:quant},
+$\ell_*\in(0,1]$ below the smallest used reference Gram eigenvalue,
+and $D\ge1$ with $D\ge4/s_{{\rm f},c}^t$ at all gates $1\le t<T$
+in each class with unlabeled rows.
+In the direct case one can use $D=\max\{1,4/\sqrt{\ell_*}\}$ when
+$T\ge2$, or $D=1$ when $T=1$. A superscript $\circ$ denotes a
+deterministic upper bound. Define
+\begin{equation}\label{eq:elliptic-propagation}
+ C_{\rm in}=\max\{64B^2,64B_{\rm row}^2,\sqrt{T+1}+\sqrt2,1\},
+ \qquad b_*^\circ=\sqrt{B^2+C_{\rm in}} .
+\end{equation}
+Evaluate $c_a,B_1,L,F,G,U$ in \eqref{eq:explicit-inputs} with
+$b_*=b_*^\circ$, $Z=1+\sqrt2$, and $\ell=\ell_*$. Denote the
+resulting bounds by $c_a^\circ,B_1^\circ,L^\circ,F^\circ,G,U^\circ$,
+respectively. The constant $G$ is the same in both calculations.
+For $1\le t\le T$, let $a_t=2^{-(t-1)}$ and set
+\begin{align}
+ C_{\rm path}
+ &=\max_{1\le t\le T}
+    \bigl(U^\circ G\sqrt{D F^\circ}\bigr)^{2(1-a_t)}
+    (U^\circ C_{\rm in})^{a_t},\notag\\
+ C_{\rm gate}
+ &=\begin{cases}0,&T=1,\\G\sqrt{D F^\circ C_{\rm path}},&T\ge2,\end{cases}
+ \notag\\
+ \xi_*
+ &=\min\Bigg\{\frac{1}{C_{\rm in}},\
+         \frac{1}{F^\circ C_{\rm path}},\notag\\
+ &\qquad\qquad
+ \frac{\ell_*}{2c_a^\circ
+    \bigl(C_{\rm in}+\max\{\max(1,\sqrt A)C_{\rm path},C_{\rm gate}\}\bigr)}
+ \Bigg\}.
+ \label{eq:elliptic-smallness}
+\end{align}
+Finally put $M_w=\sqrt T\,C_{\rm path}$,
+$M_r=\sqrt T\,F^\circ C_{\rm path}$ and $C_0=4\cdot10^4(T+2)^3$.
+
+\begin{theorem}[Master Wasserstein bound with explicit constants]
+\label{thm:elliptic-master}
+Fix $T\ge1$ and the finite model of \Cref{thm:quant}, with the bounds
+$B,B_{\rm row},\ell_*,D$ specified above. In particular the bounds can be
+computed from the covariance pair and the model inputs by
+\Cref{lem:elliptic-reference}. There is a coupling of the exact and
+Gaussian-driven trajectories at the current $n,d$. For $0<\beta<1$ put
+$x=\sqrt{\log(C_0/\beta)/m}$. If $x^{a_T}\le\xi_*$, then
+\begin{equation}\label{eq:elliptic-master}
+ \Pbb\left(
+ \begin{aligned}
+ W_2(\widehat\nu_w,\widehat\nu_{w,\rm ref})&\le M_w x^{a_T},\\
+ W_2(\widehat\nu_r,\widehat\nu_{r,\rm ref})&\le M_r x^{a_T}
+ \end{aligned}\right)\ge1-\beta .
+\end{equation}
+On the same event all the nonempty empirical Grams used through the
+terminal forward reveal are bounded below by $(\ell_*/2)I$.
+For $1\le t\le T$ the individual intercept and normalized weight
+errors are at most $C_{\rm path}x^{a_t}$.
+In particular, for $0<\varepsilon\le M_r\xi_*$,
+\begin{equation}\label{eq:elliptic-tail}
+\begin{aligned}
+ &\Pbb\bigl(\max\{W_2(\widehat\nu_w,\widehat\nu_{w,\rm ref}),
+                  W_2(\widehat\nu_r,\widehat\nu_{r,\rm ref})\}>\varepsilon\bigr)\\
+ &\qquad\le \min\left\{1,\ C_0
+         \exp\left[-m\left(\frac{\varepsilon}{M_r}\right)^{2^T}\right]\right\}.
+\end{aligned}
+\end{equation}
+The constants and tolerance range are given by
+\eqref{eq:elliptic-propagation}--\eqref{eq:elliptic-smallness} from
+the supplied bounds. At $T=0$ both empirical distances vanish
+on the initial coupling by \Cref{thm:quant}.
+\end{theorem}
+
+Under \Cref{ass:elliptic} with a uniform lower bound for $W$ and the two
+labeled proportions, or under \Cref{ass:nd} with the overlap certificate,
+the constants are uniform provided the input upper bounds and the
+lower bound for $1-\rho$ are uniform. The master bound then applies
+eventually for any $\log(1/\beta)=o(m)$.
+
+\paragraph{Sharper residual variances from a lower slope bound.}
+The exponential lower bound in \eqref{eq:elliptic-backward-lower}
+applies to every loss in the model setup. If
+\[
+ |\ell'(c,x)-\ell'(c,y)|\ge m_\ell |x-y|
+ \qquad\text{for all }x,y\in\R,\quad c=\pm1,
+\]
+one can replace \eqref{eq:elliptic-backward-lower} by
+$\upsilon_{c,t}=(N_c/n)(m_\ell/\rho)^2\nu_t$. Then
+\begin{equation}\label{eq:elliptic-global-slope}
+ \nu_t=aW^2\left(\frac{\eta^2 a^2m_\ell^2}{\delta\rho}\right)^t,\qquad
+ \upsilon_t=\left(\min_c\frac{N_c}{n}\right)
+                      \frac{m_\ell^2}{\rho^2}\nu_t .
+\end{equation}
+This applies to unit-scale squared loss with $m_\ell=1$.
+For a lower slope $m_{\ell,c,t}$ valid on the compact interval
+$[-\sqrt2 R_t^{\rm up}-B_t,\sqrt2 R_t^{\rm up}+B_t]$, the replacement is
+\begin{equation}\label{eq:elliptic-compact-slope}
+ \upsilon_{c,t}
+ =\frac{N_c}{2n}\left(\frac{m_{\ell,c,t}}{\rho}\right)^2
+       \nu_t\,(2\Phi(1)-1)\bigl(2\Phi(1)-1-2\phi(1)\bigr).
+\end{equation}
+Here $\Phi,\phi$ are the standard Gaussian distribution and density.
+For logistic loss $\ell(c,x)=\log(1+\exp(-cx))$, one can use
+$m_{\ell,c,t}=[2+2\cosh(\sqrt2 R_t^{\rm up}+B_t)]^{-1}$.

@@ -38,6 +38,24 @@ def test_selected_error_boundaries_and_empty_selection(threshold, expected):
     assert cb.history_["unl_usage"] == pytest.approx([omega])
 
 
+@pytest.mark.parametrize("threshold", [1., 3.])
+def test_pseudo_label_error_uses_selected_denominator(threshold):
+    X, env, cfg, init, _ = _problem(threshold=threshold)
+    callback = EvaluatorCallback(
+        X_unl=X[env.I_U], Y_unl=env.Y[env.I_U],
+        metrics={"unl_usage", "unl_selected_error", "unl_pseudo_label_error"},
+    )
+    SelfTrainedGradientDescent(cfg, callback).fit(X, env.Y * env.Delta, init)
+    if threshold == 1.:
+        assert callback.history_["unl_pseudo_label_error"] == [2 / 4]
+        assert callback.history_["unl_selected_error"] == [2 / 6]
+        assert callback.history_["unl_usage"] == [4 / 6]
+    else:
+        assert torch.isnan(torch.tensor(callback.history_["unl_pseudo_label_error"])).all()
+        assert callback.history_["unl_selected_error"] == [0.]
+        assert callback.history_["unl_usage"] == [0.]
+
+
 def test_selected_error_tracks_current_scores_and_does_not_change_training():
     X, env, cfg, init, cb = _problem(T=3)
     learner = SelfTrainedGradientDescent(cfg, callback=cb).fit(X, env.Y * env.Delta, init)

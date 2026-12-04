@@ -1,0 +1,135 @@
+\section{Exact conditional laws and reference controls}\label{sec:conditioning}
+For a single class suppress $c$. Before the forward half-step let
+$\Omega,G,Q,P$ collect the columns $\omega^s,g^s,q^s,p^s$ for $s<t$.
+The subscript $+$ on a history appends its time-$t$ column.
+Use $\Pi_H$ for orthogonal projection onto $\operatorname{col}(H)$
+and ${}^\dagger$ for Moore--Penrose inversion. Empty histories contribute zero.
+We reveal \emph{each} forward and backward product in its own block.
+Predictable modifications of the residual, used below, are permitted in this construction.
+
+\begin{lemma}[Conditioning on the block transcripts]\label{lem:exact}
+Conditional on the transcript before the respective reveals, the products
+$q_c^t,p_c^t$ in \eqref{eq:queries} have the realizations
+\eqref{eq:forward} and \eqref{eq:backward}, respectively. The fresh normal
+vectors may be taken independent across blocks and reveals. Consequently
+the coupled-space exact trajectory has the joint law of the original
+trajectory at every finite horizon.
+\end{lemma}
+
+\begin{lemma}[Reference bounds and rank]\label{lem:reference}
+Under \Cref{ass:nd}, at each fixed horizon and all sufficiently large dimensions, the
+deterministic coefficients are bounded. All nonempty feature query
+Grams and all nonempty residual Grams used above have smallest
+eigenvalue bounded away from zero. Both innovation variances in the
+active blocks and the forward innovation variances in every block are
+bounded away from zero. The constants may depend on the horizon.
+Every row history has uniformly bounded moments of every fixed order.
+Each feature vector used in the recursion is a Lipschitz function of the
+concatenated feature Gaussian vectors, with dimension-independent Euclidean
+Lipschitz constant and norm at zero $O(\sqrt d)$.
+\end{lemma}
+
+
+\begin{lemma}[Concentration and continuity of the gate]\label{lem:concentration}
+Suppose the reference envelopes are uniform at a fixed horizon.
+At fixed times all normalized reference inner products used in
+\eqref{eq:refq}--\eqref{eq:refp} differ from their expectations by
+$o_{\mathbb P}(1)$. The same holds for the scalar feedback, the
+unweighted weight Gram, both covariance-weighted weight Grams, and the
+signal overlaps. At a time with a uniformly positive reference
+forward scale, for either boundary $\kappa$ and fixed $\gamma>0$,
+the fraction of reference scores in $[\kappa-\gamma,\kappa+\gamma]$
+is at most $C_T\gamma+o_{\mathbb P}(1)$. This conclusion holds
+within any type whose proportion is bounded below.
+\end{lemma}
+
+
+\begin{proof}[Proof of \Cref{lem:exact}]
+Initially the joint matrix law is a product of standard Gaussian laws.
+The queries at the next half-step are fixed conditional on the preceding
+transcript, and observations in each class are linear functions of that
+block alone. The conditional laws therefore disintegrate block by block.
+For a standard Gaussian vector in a Euclidean space, revealing a linear
+image fixes its orthogonal projection on the kernel's orthogonal complement
+and leaves an independent standard Gaussian on the kernel. This follows by
+choosing orthonormal bases in the two complementary spaces. Apply this
+fact successively in the Frobenius spaces of the two matrices. The
+fluctuation space before the forward step is
+$\{D:D\Omega=0,\ D^\top G=0\}$, whose projector sends $D$ to
+$(I-\Pi_G)D(I-\Pi_\Omega)$. The conditional mean is
+$U_c\Pi_\Omega+\Pi_G U_c(I-\Pi_\Omega)$: it satisfies both observed
+constraints and is orthogonal to this fluctuation space.
+After the forward reveal replace $\Omega$ by $\Omega_+$, and take the
+transpose in the backward calculation. The left and right projected
+parts of the mean are determined by the products
+$U_c\Omega=\sqrt d\,Q$ and $U_c^\top G=\sqrt n\,P$.
+For example, on the forward side the first term is
+$Q\Omega^\dagger\omega^t$ and the second is
+$\sqrt\delta\,G(G^\top G)^\dagger P^\top u$, where
+$u=(I-\Pi_\Omega)\omega^t$. The centered part is the image of a fresh
+Gaussian matrix under $D\mapsto (I-\Pi_G)D u/\sqrt d$.
+This gives the projected normal with scale $\|u\|/\sqrt d$.
+On the backward side the mean terms are $PG^\dagger g^t$ and
+$\delta^{-1/2}\Omega_+(\Omega_+^\top\Omega_+)^\dagger Q_+^\top v$
+with $v=(I-\Pi_G)g^t$, and the centered part has scale $\|v\|/\sqrt n$
+and projector $I-\Pi_{\Omega_+}$. Normalizing the Grams yields
+\eqref{eq:forward}--\eqref{eq:backward}. The same argument applies to
+linearly dependent queries.
+Successive sampling of the conditional kernels gives their joint-in-time
+realization. A query known to have zero output by virtue of its zero input
+can be omitted.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{lem:reference}]
+Use the energy and overlap certificate \eqref{eq:overlap-certificate}
+of \Cref{lem:elliptic-reference}. Under \Cref{ass:nd}, the initial
+energy and the sums of overlaps have positive lower limits. The
+labeled fractions are bounded below and both $\rho$ and $1-\rho$
+are bounded away from zero. Fix the two loss separation pairs in
+\eqref{eq:elliptic-loss-separation}. The certificate recursion
+gives uniform upper envelopes and uniform positive innovation
+and Gram lower bounds by induction at each fixed horizon.
+Cauchy--Schwarz and the Gram bounds control the memory coefficients.
+The row pointwise growth envelope in the certificate gives all
+fixed-order moments. On the feature side, a column with envelope
+$B$ has Gaussian Lipschitz constant at most $B$ and normalized
+root mean-square norm at most $B$. Its norm at zero divided by
+$\sqrt d$ is bounded by $B(1+\sqrt{2T})$, by the Lipschitz bound
+and the normalized expected norm of the concatenated Gaussian
+drivers. This proves the stated bounds.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{lem:concentration}]
+On the feature side write a cross product by polarization of squared
+norms. For feature expressions $F,H$, $\|F\pm H\|/\sqrt d$ is
+$O(d^{-1/2})$-Lipschitz in the concatenation of independent standard
+Gaussians and has bounded second moment by the envelope hypothesis.
+Gaussian Lipschitz concentration (Vershynin, Proposition 5.34, applied
+to the function and its negative) bounds its variance by $O(1/d)$
+by integration of the two tails. Its square consequently differs from
+its expectation by $o_{\mathbb P}(1)$. This also applies to deterministic
+columns $\mu,w^0$, and after applying either bounded square root.
+On the sample side the rows are independent, with bounded fourth moments,
+so the variance of a normalized sum of row products is $O(1/n)$.
+At the times covered by the band estimate, the reference score given the
+previous row normals is normal with standard deviation at least a
+fixed $s_T>0$. Its density is bounded by
+$1/(\sqrt{2\pi}s_T)$, regardless of its conditional mean.
+Apply the same independence argument to the band indicators.
+
+We record the perturbation estimate used below. Each type residual has
+uniform Lipschitz constant on each of three intervals. Along a segment
+between $x$ and $y$, its total change is bounded by $L|x-y|$ plus the
+sum of the fixed jump magnitudes at the boundaries hit or crossed.
+Use closed boundaries in this upper bound to include the specified ties.
+For two vectors $x,y$, the fraction crossing a boundary $\kappa$ is at
+most the fraction with $|y_i-\kappa|\le\gamma$ plus
+$\|x-y\|^2/(n\gamma^2)$ (using $n$ to normalize the counts).
+Squaring the preceding scalar inequality and summing proves that
+if $\|x-y\|/\sqrt n=o_{\mathbb P}(1)$ and $y$ satisfies the band bounds,
+then the normalized residual discrepancy is $o_{\mathbb P}(1)$.
+First take the dimension limit for fixed $\gamma$, then send $\gamma$
+to zero. The same argument controls the fraction of unequal configurations.
+A sequence $o_{\mathbb P}(\sqrt n)$ away from $y$ inherits the band
+bounds, with a doubled bandwidth. This proof also applies to zeroed types.
+\end{proof}

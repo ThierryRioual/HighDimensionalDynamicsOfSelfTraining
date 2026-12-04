@@ -1,0 +1,186 @@
+\section{Proof of the explicit covariance master bound}
+\label{app:elliptic-comparison}
+
+\begin{proof}[Proof of \Cref{lem:elliptic-reference}]
+Under \Cref{ass:elliptic} the covariance bounds imply
+\begin{equation}\label{eq:elliptic-energies}
+ \frac{(w^0)^\top\Sigma_c w^0}{d}\ge aW^2,\qquad
+ \frac{\tr(\Sigma_c\Sigma_b)}{d}
+ \ge a\,\frac{\tr(\Sigma_b)}{d}\ge a^2.
+\end{equation}
+The trace inequality follows by applying $\Sigma_c\succeq aI_d$
+inside the quadratic form of $\Sigma_b^{1/2}$. It permits any relative
+position of the eigenspaces. With \eqref{eq:overlap-certificate} the
+corresponding quantities are used at their actual values.
+
+Use the following envelope at each half-step. On the feature side it
+bounds the normalized root mean-square norm of each column and the
+Euclidean Lipschitz constant of the column as a function of all feature
+Gaussians. On the row side it bounds the fourth-moment norm of each entry
+and the coefficient of $1+\sum_{s=0}^T|h^s_{c,i}|$ in its pointwise
+growth bound. It also bounds the reference intercept in absolute value.
+The starting value $B_0$ has these properties for the deterministic
+inputs. The fixed feature columns $\mu,w^0$ and row test columns
+$\1,Y$ obey the same bounds at all later steps.
+
+For a history of $r\le T$ columns with envelope $B$ and innovation
+variance lower bounds $\sigma_1^2,\ldots,\sigma_r^2>0$, the successive
+Schur complements and the trace bound give
+\[
+ \lambda_{\min}(\mathrm{Gram})\ge
+ \frac{\prod_{j=1}^r\sigma_j^2}{(hB^2)^{r-1}}.
+\]
+Indeed the product of Schur complements equals the determinant, and
+every eigenvalue is at most the trace, bounded by $hB^2$. At the
+time-$t$ forward reveal this gives $\ell_t$ for both histories, using
+the $\nu_s,\upsilon_s$ already obtained for $s<t$. At the
+backward reveal the feature history appends $\omega^t$ and its
+last Schur complement is at least $\nu_t$. Its columns still have
+envelope $B_t$. The bound $\ell_t^+$ therefore holds for both histories
+in that reveal. The use of the minima with one in
+\eqref{eq:elliptic-history-gaps} gives lower bounds capped at one.
+
+To propagate the upper envelopes, use a half-step with input envelope
+$B$, both used Gram gaps at least $l$, and the absolute value $k$
+of the cross-history multiplier. Its first regression coefficient
+has norm at most $B/\sqrt l$ by the least-squares projection energy
+bound. For the second, the projected input residual has normalized
+mean-square size at most $B$. The operator norm of the other input
+history as a map from the coefficient space to normalized mean-square
+space is at most $\sqrt h B$. Thus the cross bracket with the projected
+residual has norm at most $\sqrt h B^2$, and solving the second
+regression bounds its coefficient norm by $\sqrt h B^2/l$. Taking
+linear combinations of at most $h$ output columns costs at most
+$\sqrt h B$ times either coefficient norm. The innovation scale is
+at most $B$. A scalar standard Gaussian has fourth-moment norm
+$3^{1/4}$, while the feature Gaussian has normalized root mean-square
+norm and Euclidean Lipschitz constant one. These facts give exactly
+$\mathcal B(B,l,k)$ for the output column under all the envelope conventions.
+No differentiability of the gate is used on the row side.
+
+The reference score adds the intercept, bounded by $B_t$, and the
+signal term, bounded by $\mu_*B_t$. The forward kernel therefore
+gives $R_t^{\rm up}$. By linear growth of $f_{c,e}$, the residual
+has envelope $C_f(1+R_t^{\rm up})$. This gives $B_t^+$ and hence
+$P_t^{\rm up}$ at the backward reveal. The expected signed and
+unsigned residual averages have magnitude at most $B_t^+$. The
+parameter updates then give the stated intercept bound and
+$W_{t+1}^{\rm up}$ for the weight. Here the Lipschitz bound for the
+penalty derivative gives the coefficient $1+\eta\lambda L_j$, and its
+constant term is bounded by $\eta\lambda|j'(0)|$ in normalized
+mean-square norm. Multiplying on the feature side by
+$\Sigma_c^{1/2}$ costs at most $\sqrt A$. This proves
+\eqref{eq:elliptic-next-envelope}.
+
+For the variance lower bound, consider a supervised class-$c$ row.
+Given its row past, write its score as $M+s h^t_{c,i}$.
+The conditional mean satisfies $\Ebb M^2\le (R_t^{\rm up})^2$,
+so $\Pbb(|M|\le\sqrt2 R_t^{\rm up})\ge1/2$. The innovation
+scale is deterministic with $\nu_t\le s^2\le B_t^2$. On this
+event the conditional probability of each interval
+$[x_c-e_c,x_c+e_c]$ and $[y_c-e_c,y_c+e_c]$ is at least
+\[
+ \frac{2e_c}{\sqrt{2\pi}\,B_t}
+ \exp\left(-\frac{(\sqrt2 R_t^{\rm up}+M_c)^2}{2\nu_t}\right),
+\]
+by the Gaussian density lower bound on the interval. On the two
+intervals the values of $\rho^{-1}\ell'(c,\cdot)$ differ by at
+least $\Delta_{\ell,c}/(2\rho)$. For independent copies $Z,Z'$ with
+the conditional residual law, $\Var(Z)=\Ebb[(Z-Z')^2]/2$.
+The two ways of assigning the copies to the two intervals thus give
+the product of the two interval probabilities times
+$(\Delta_{\ell,c}/(2\rho))^2$ as a variance lower bound. Any regression
+on the preceding row history leaves at least this conditional
+variance. Average over the conditional-mean event and the
+$N_c$ supervised rows, with denominator $n$, to obtain
+\eqref{eq:elliptic-backward-lower}.
+
+The fresh weight noise is the sum of the independent class
+innovations acted on by $\Sigma_b^{1/2}$ and multiplied by
+$-\eta/\sqrt\delta$. Acting on this noise by $\Sigma_c^{1/2}$
+and measuring normalized squared norm gives
+\[
+ (s_{{\rm f},c}^{t+1})^2\ge
+ \frac{\eta^2}{\delta}\sum_{b=\pm1}
+      (s_{{\rm b},b}^{t})^2\,\frac{\tr(\Sigma_c\Sigma_b)}{d}
+ \ge \nu_{t+1}.
+\]
+The first inequality follows because previous feature queries
+are measurable before the fresh backward Gaussians are drawn.
+The last bound follows from \eqref{eq:elliptic-energies} or
+\eqref{eq:overlap-certificate}. This completes the induction starting
+from $\nu_0$. The lower-slope alternative in the text
+follows from the same independent-copy identity, now using the
+slope inequality on the entire real line. For
+\eqref{eq:elliptic-compact-slope}, keep the conditional-mean event
+$|M|\le\sqrt2 R_t^{\rm up}$ and restrict the two independent standard
+normals $Z,Z'$ to $[-1,1]$. Both scores then lie in the specified
+compact interval. By symmetry and independence,
+\[
+ \frac12\Ebb[(Z-Z')^2\1_{\{|Z|\le1,\ |Z'|\le1\}}]
+ =\Pbb(|Z|\le1)\,\Ebb[Z^2\1_{\{|Z|\le1\}}]
+ =(2\Phi(1)-1)(2\Phi(1)-1-2\phi(1)).
+\]
+Multiply by $s^2(m_{\ell,c,t}/\rho)^2$ and average over the
+conditional-mean event and the supervised rows as before.
+
+The bounds $\ell_t,\ell_t^+$ decrease below one as $t$ increases
+because $B_{t+1}\ge B_t$ and the factors $\min\{1,\nu_t,\upsilon_t\}$
+are bounded by one. More precisely, $\ell_T\le\ell_t^+\le\ell_t$
+for $t<T$, so $\ell_*$ bounds every used gap. The terminal forward
+kernel supplies the last row-envelope bound $R_T^{\rm up}$.
+If an entry $F_i$ is bounded in absolute value by
+$B(1+\sum_{s=0}^T|h_{c,i}^s|)$, Cauchy--Schwarz gives
+\[
+ \Ebb \exp\left(\frac{F_i^2}{4h^2 B^2}\right)
+ \le e^{1/(4h)}(1-1/(2h))^{-(T+1)/2}
+ \le e^{1/2}<2 .
+\]
+This proves the condition on $B_{\rm row}$. The forward scale is at
+least $\sqrt{\nu_t}$, so the choice in \eqref{eq:elliptic-final-inputs}
+bounds the inverse scales in \Cref{lem:shared-crossings}.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{thm:elliptic-master}]
+Use the supplied $B,B_{\rm row}$ in \eqref{eq:prob-inputs},
+and write $v=\log(C_0/\beta)$ so $x=\sqrt{v/m}$. For $x\le1$,
+\[
+ a_0\le64\max(B^2,B_{\rm row}^2)x,\qquad
+ p_*\le(\sqrt{T+1}+\sqrt2)x,\qquad
+ \sqrt{\log(1/\epsilon_0)/n}\le x .
+\]
+Here $v\ge1$. Thus $u\le C_{\rm in}x$, $b_*\le b_*^\circ$
+and $Z\le1+\sqrt2$. Substituting the lower gap $\ell_*$ in
+\eqref{eq:explicit-inputs} gives
+$c_a\le c_a^\circ$, $L\le L^\circ$, $F\le F^\circ$ and
+$U\le U^\circ$. The supplied $D$ bounds the scaled inverse forward standard deviations,
+by \Cref{lem:elliptic-reference} when using either covariance
+certificate and by the hypothesis of the theorem otherwise.
+
+For $1\le t\le T$, the envelopes in \eqref{eq:explicit-envelopes}
+now give $\bar x_t\le C_{\rm path}x^{a_t}\le C_{\rm path}x^{a_T}$.
+For $1\le t<T$,
+\[
+ \bar y_t\le G\sqrt{D F^\circ C_{\rm path}}\,x^{a_t/2}\le C_{\rm gate}x^{a_T}.
+\]
+If $x^{a_T}\le\xi_*$, then $x\le1$, $u\le1$ and
+$F\max_{t<T}\bar x_t\le1$. The last entry in
+\eqref{eq:elliptic-smallness} gives
+\[
+ c_a\Bigl(u+\max\{\max(1,\sqrt A)\max_{1\le t\le T}\bar x_t,
+                              \max_{1\le t<T}\bar y_t\}\Bigr)
+ \le\ell_*/2 .
+\]
+This verifies the input test \eqref{eq:explicit-test} and hence
+\eqref{eq:apriori-path}. Summing the squared timewise upper bounds
+gives \eqref{eq:elliptic-master}.
+The same event bounds the empirical Gram perturbation by $\ell_*/2$
+at every reveal, so Weyl's inequality gives the asserted empirical
+Gram lower bound.
+
+For $0<\varepsilon\le M_r\xi_*$ choose
+$x=(\varepsilon/M_r)^{1/a_T}$ and
+$\beta=C_0\exp(-m x^2)$. When $\beta<1$, the condition for
+\eqref{eq:elliptic-master} is satisfied and $M_w\le M_r$ gives
+\eqref{eq:elliptic-tail}. When $\beta\ge1$ use the bound by one.
+\end{proof}

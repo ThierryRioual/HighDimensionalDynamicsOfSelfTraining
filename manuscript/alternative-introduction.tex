@@ -1,0 +1,381 @@
+
+\section*{0\quad Alternative Introduction}
+
+In supervised classification, we observe a labeled dataset
+$\mathcal D_{\mathcal L}:=\{(X_i,Y_i):i\in I_{\mathcal L}\}$,
+where $X_i\in\mathbb R^d$ is a feature vector,
+$Y_i\in\{1,\ldots,K\}$ is its class label, and
+$N:=|I_{\mathcal L}|$ is the number of labeled observations.
+We seek to construct a classifier
+$f_\theta:\mathbb R^d\to\{1,\ldots,K\}$,
+parameterized by $\theta\in\Theta$, that achieves
+low classification error on independent observations.
+Many classification methods estimate $\theta$ by minimizing
+a regularized empirical loss,
+\begin{equation}
+    \widehat\theta
+    \in
+    \operatorname*{argmin}_{\theta\in\Theta}
+    \left\{
+        L_{\mathcal L}(\theta)
+        +\frac{\lambda}{d}J(w)
+    \right\},
+    \qquad
+    L_{\mathcal L}(\theta)
+    :=
+    \frac1N\sum_{i\in I_{\mathcal L}}
+        \ell\bigl(Y_i,r_i(\theta)\bigr),
+    \label{eq:supervised}
+\end{equation}
+where $r_i(\theta)\in\mathbb R^K$ denotes the prediction
+scores of the classifier on observation $X_i$,
+$\ell$ is a classification loss, and
+$J(w)$ is a regularization penalty on the weights,
+with coefficient $\lambda\geq0$.
+
+A central challenge arises when the feature dimension
+$d$ is large relative to the number of labeled observations
+$N$.
+In many modern classification problems, feature representations
+are high-dimensional, while obtaining reliable labels
+requires expensive manual annotation.
+At the same time, large collections of unlabeled observations
+may be readily available.
+This motivates semi-supervised learning, which seeks to
+exploit unlabeled data to improve classification performance.
+
+One approach is to use the current classifier to assign
+predicted labels to unlabeled observations.
+Suppose that, in addition to $\mathcal D_{\mathcal L}$,
+we observe an unlabeled dataset
+$\mathcal D_{\mathcal U}:=\{X_j:j\in I_{\mathcal U}\}$,
+with $M:=|I_{\mathcal U}|$.
+For a classifier with parameter $\vartheta$, define
+the predicted label of an unlabeled observation by
+\begin{equation}
+    \widehat Y_j(\vartheta)
+    :=
+    \operatorname*{argmax}_{1\leq k\leq K}
+        [r_j(\vartheta)]_k,
+    \qquad j\in I_{\mathcal U}.
+    \label{eq:intro-pseudo-label}
+\end{equation}
+These predictions, called pseudo-labels, provide additional
+training targets without requiring the true labels.
+Some pseudo-labels may be correct, while others may introduce
+errors into the training procedure.
+A natural strategy is therefore to retain only those
+predictions in which the classifier has sufficiently
+high confidence.
+
+To quantify confidence, the prediction scores can be
+converted into class probabilities through the softmax
+function,
+\[
+    \operatorname{softmax}(r)_k
+    :=
+    \frac{e^{r_k}}{\sum_{\ell=1}^K e^{r_\ell}},
+    \qquad k=1,\ldots,K.
+\]
+Given class-specific confidence thresholds
+$\tau_1,\ldots,\tau_K\in(1/K,1)$, define the
+selection indicator
+\begin{equation}
+    S_j(\vartheta)
+    :=
+    \mathbf1\left\{
+        \operatorname{softmax}(r_j(\vartheta))_
+            {\widehat Y_j(\vartheta)}
+        \geq\tau_{\widehat Y_j(\vartheta)}
+    \right\}.
+    \label{eq:intro-confidence-selection}
+\end{equation}
+Thus, an unlabeled observation contributes to training
+only when its predicted class probability exceeds the
+corresponding threshold.
+This confidence-selection mechanism is widely used in
+self-training methods
+\cite{lee2013pseudolabel,sohn2020fixmatch}.
+
+We can now augment the supervised objective
+\eqref{eq:supervised} with the selected pseudo-labeled
+observations.
+For a teacher parameter $\vartheta$ and a student
+parameter $\theta$, define
+\begin{equation}
+\begin{aligned}
+    L_{\mathrm{ST}}(\theta;\vartheta)
+    :=
+    &L_{\mathcal L}(\theta)
+    +\frac{\pi}{M}\sum_{j\in I_{\mathcal U}}
+        S_j(\vartheta)
+        \ell\bigl(\widehat Y_j(\vartheta),r_j(\theta)\bigr)
+    +\frac{\lambda}{d}J(w),
+\end{aligned}
+\label{eq:ST-objective}
+\end{equation}
+where $\pi\geq0$ controls the contribution of the
+pseudo-labeled observations.
+The teacher determines which unlabeled observations
+are selected and how they are labeled, while the
+student is trained on the resulting augmented objective.
+The supervised objective is recovered when $\pi=0$.
+
+This formulation suggests an alternating optimization
+procedure.
+Starting from an initial classifier $\theta^0$, we
+first generate pseudo-labels and selection indicators
+using the current parameter $\vartheta=\theta^t$.
+Holding these quantities fixed, we could then
+retrain the classifier by solving
+\[
+    \theta^{t+1}
+    \in
+    \operatorname*{argmin}_{\theta\in\Theta}
+        L_{\mathrm{ST}}(\theta;\theta^t).
+\]
+The resulting parameter would generate a new collection
+of pseudo-labels, and the procedure could be repeated.
+This viewpoint is closely related to alternating
+optimization formulations of confidence-based
+self-training~\cite{zou2018classbalanced,zou2019confidence}.
+
+In high-dimensional problems, however, repeatedly solving
+the full optimization problem can be computationally
+expensive, particularly for nonconvex models.
+Moreover, the selection and pseudo-labeling decisions
+are discrete and depend on the current classifier.
+A computationally simpler approach is to replace
+each full minimization by a single gradient step.
+
+To motivate this update, fix the teacher parameter
+$\vartheta=\theta^t$ and consider the first-order
+approximation
+\[
+    L_{\mathrm{ST}}(\theta;\theta^t)
+    \approx
+    L_{\mathrm{ST}}(\theta^t;\theta^t)
+    +
+    \left\langle
+        \nabla_1L_{\mathrm{ST}}(\theta^t;\theta^t),
+        \theta-\theta^t
+    \right\rangle,
+\]
+where $\nabla_1$ denotes differentiation with respect
+to the student parameter, holding the teacher fixed.
+Adding a quadratic proximal term yields the local
+optimization problem
+\[
+    \theta^{t+1}
+    =
+    \operatorname*{argmin}_{\theta}
+    \left\{
+        \left\langle
+            \nabla_1L_{\mathrm{ST}}(\theta^t;\theta^t),
+            \theta-\theta^t
+        \right\rangle
+        +
+        \frac{1}{2\eta}
+        \|\theta-\theta^t\|_{P_d^{-1}}^2
+    \right\},
+\]
+where $\eta>0$ is a step size and $P_d\succ0$
+is a preconditioning matrix.
+The minimizer is explicit:
+\begin{equation}
+    \theta^{t+1}
+    =
+    \theta^t
+    -
+    \eta P_d
+    \nabla_1L_{\mathrm{ST}}(\theta^t;\theta^t).
+    \label{eq:pl-gd-step}
+\end{equation}
+
+This leads to the following self-training algorithm:
+starting from $\theta^0$, at every iteration $t$,
+\begin{enumerate}
+    \item Compute the prediction scores on the
+    unlabeled observations and assign pseudo-labels
+    $\widehat Y_j^t:=\widehat Y_j(\theta^t)$.
+
+    \item Select sufficiently confident predictions
+    using $S_j^t:=S_j(\theta^t)$.
+
+    \item Update the classifier by the gradient step
+    \eqref{eq:pl-gd-step}, holding the pseudo-labels
+    and selection indicators fixed during
+    differentiation.
+\end{enumerate}
+The pseudo-labels and selection indicators are then
+refreshed, and the procedure is repeated using the
+same labeled and unlabeled observations.
+In this sense, self-training can be viewed as an
+inexact first-order alternating procedure in which
+the auxiliary pseudo-labeling variables are updated
+after every parameter step.
+
+Despite its simple formulation, the resulting learning
+dynamics are difficult to characterize.
+The classifier determines the pseudo-labels and
+selection decisions, which in turn affect the
+subsequent classifier updates.
+Because the same observations are reused, these
+dependencies accumulate throughout training.
+Furthermore, hard pseudo-labeling and confidence
+selection introduce discontinuities into the update
+rule, even when the loss is smooth.
+Consequently, the evolution of classification
+performance depends on the coupled dynamics of the
+parameters, prediction scores, and selected pseudo-labels.
+
+In this paper, we develop a rigorous high-dimensional
+characterization of these dynamics.
+We consider binary classification with an affine
+classifier,
+\[
+    f_\theta(x)
+    :=
+    \operatorname{sign}
+    \left(b+\frac{x^\top w}{\sqrt d}\right),
+    \qquad \theta=(b,w)\in\mathbb R^{d+1},
+\]
+and model the feature vectors through a two-component
+isotropic Gaussian mixture,
+\[
+    X_i
+    =
+    \frac{Y_i\mu}{\sqrt d}
+    +\sigma U_i,
+    \qquad
+    U_i\sim\mathcal N(0_d,I_d).
+\]
+Here $\mu\in\mathbb R^d$ is the signal vector and
+$\sigma>0$ is the noise scale.
+We study the proportional asymptotic regime in which
+the dimension $d$ and sample size $n$ tend to infinity
+with $n/d\to\bar\delta\in(0,\infty)$.
+
+Our main result provides an asymptotically exact
+description of the self-training trajectory over
+every fixed number of iterations.
+We characterize the limiting empirical laws of the
+parameter-coordinate trajectories and training-score
+trajectories through coupled effective stochastic
+processes.
+These processes account for the temporal correlations
+and memory generated by repeated data reuse.
+The resulting characterization also determines the
+asymptotic evolution of macroscopic quantities,
+including the classifier's signal alignment,
+weight norm, confidence-selection rate, and
+population classification error.
+
+The characterization allows us to investigate
+how self-training performance changes throughout
+the learning process.
+In particular, class imbalance can produce
+nonmonotone classification-error trajectories,
+where early improvements are followed by
+deterioration at later iterations.
+Figure~\ref{fig:intro-dynamics} illustrates this
+phenomenon for different class proportions.
+The high-dimensional predictions closely track
+finite-dimensional simulations and capture the
+corresponding evolution of the intercept and
+signal alignment.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{
+        figures/class_imbalance_effective_trajectories.pdf
+    }
+    \caption{
+        Evolution of population classification error,
+        normalized intercept, and normalized signal
+        alignment for different class proportions.
+        Solid curves represent the high-dimensional
+        predictions, while dotted curves and shaded
+        bands represent the means and interquartile
+        ranges of finite-dimensional Gaussian
+        simulations.
+    }
+    \label{fig:intro-dynamics}
+\end{figure}
+
+These findings have implications for the use of
+self-training in practice.
+In particular, the number of training iterations
+can affect classification performance substantially,
+and continued training need not yield further
+improvements.
+This motivates monitoring validation performance
+when selecting the duration of self-training,
+especially in imbalanced classification problems.
+Our numerical analysis further decomposes the excess
+classification error into contributions associated
+with the intercept and signal alignment, providing
+a more detailed interpretation of the observed
+deterioration.
+
+More broadly, the analysis raises questions about
+the interaction between pseudo-label errors,
+confidence selection, and the evolving classifier.
+Understanding these interactions requires accounting
+for the dependencies generated by repeated data reuse,
+the discontinuous selection mechanism, and the
+long-time behavior of the learning dynamics.
+Our results provide a mathematical framework for
+investigating these questions.
+
+\subsection*{0.1 \quad Contributions}
+
+Our main theoretical contributions are threefold.
+
+\begin{enumerate}
+    \item \emph{Finite-dimensional convergence.}
+    For arbitrary fixed feature vectors, with both classes
+    represented among the labeled observations and under
+    suitable conditions on the loss, penalty, and algorithm,
+    we prove that pseudo-labels and selection decisions
+    eventually stabilize.
+    After this identification, the parameter iterates
+    converge geometrically to the unique minimizer
+    of the corresponding branch objective.
+
+    \item \emph{Asymptotically exact dynamics.}
+    In the proportional high-dimensional regime,
+    we characterize the self-training dynamics over
+    every fixed iteration horizon.
+    The empirical laws of the weight-coordinate and
+    training-score trajectories converge in probability
+    in $2$-Wasserstein distance to the laws of two
+    coupled effective stochastic processes.
+    The intercept converges to a deterministic trajectory,
+    and the characterization yields limiting predictions
+    for classification error and selection statistics.
+
+    \item \emph{Long-time convergence.}
+    Under additional assumptions, we establish
+    convergence of the effective parameters and
+    training scores as the number of iterations
+    tends to infinity.
+    We also prove almost-sure eventual stabilization
+    of the active pseudo-label state of a representative
+    unlabeled observation.
+\end{enumerate}
+
+Section~\ref{sec:related-work} reviews related theoretical
+and empirical work.
+Section~\ref{sec:setting} specifies the model and
+self-training algorithm.
+Section~\ref{sec:main-result} presents our theoretical
+results, with proofs in
+Appendices~\ref{sec:proof-finite-dim},
+\ref{sec:proof-mean-field}, and
+\ref{sec:proof-long-time}.
+Section~\ref{sec:numerical} presents numerical validation
+and statistical interpretation, with proofs in
+Appendix~\ref{sec:proof-numerical}.
+Appendix~\ref{sec:math-prelim} collects mathematical
+preliminaries.

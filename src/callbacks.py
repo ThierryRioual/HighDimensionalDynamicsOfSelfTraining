@@ -4,8 +4,11 @@ from dataclasses import dataclass, field
 from typing import List, Dict, Set, Optional, Literal
 
 from src.algorithms import SelfTrainedGradientDescent
-from src.performance import oracle_calibrated_bias_and_error, population_error
-from src.primitives import compute_abstract_pseudo_residual_from, sign_with_positive_tie
+from src.config import MulticlassAlgorithmConfig
+from src.evaluation import (
+    binary_population_metrics, binary_weight_metrics, classification_error, evaluate_selection,
+)
+from src.primitives import compute_abstract_pseudo_residual_from
 
 MetricName = Literal[
     # Error terms
@@ -31,6 +34,7 @@ MetricName = Literal[
     # Selection terms
     "unl_usage", 
     "unl_selected_error",
+    "unl_pseudo_label_error",
     "unl_flipping_rate"
 ]
 
@@ -64,12 +68,17 @@ class TestEvaluatorCallback:
     - "unl_usage": Fraction selected by current unlabeled scores, including t=0
       (requires X_unl)
     - "unl_selected_error": Fraction of all unlabeled samples selected with an
-      incorrect score-sign label, evaluated at the current scores (including t=0)
+      incorrect predicted label, evaluated at the current scores (including t=0)
+    - "unl_pseudo_label_error": Fraction of selected unlabeled samples whose
+      predicted label is incorrect, or NaN if no rows are selected
     - "unl_flipping_rate": Rate of label flipping in unlabeled data across iterations
 
     Score-based diagnostics use the current model state at t=0,...,T.
     Training residual diagnostics use the residual frozen in update t-1,
     with zero residuals at t=0.
+    Contrast fits use the score error and selection metrics, plus the weight
+    norm. The overlap, intercept and residual diagnostics use signed-binary
+    units.
     """
 
     X_lab: Optional[torch.Tensor] = None
@@ -128,6 +137,8 @@ class TestEvaluatorCallback:
             assert self.Y_unl is not None, "Y_unl required for unl_error."
         if "unl_selected_error" in self.metrics:
             assert self.X_unl is not None and self.Y_unl is not None, "X_unl and Y_unl required for unl_selected_error."
+        if "unl_pseudo_label_error" in self.metrics:
+            assert self.X_unl is not None and self.Y_unl is not None, "X_unl and Y_unl required for unl_pseudo_label_error."
         if {"test_error", "test_label_residual_alignment", "test_mean_residual"} & self.metrics:
             assert self.X_test is not None and self.Y_test is not None, "X_test and Y_test required for test metrics."
         if "train_error" in self.metrics:
@@ -141,7 +152,15 @@ class TestEvaluatorCallback:
         """
         Evaluate requested metrics initially and after each gradient step.
         """
-        
+        if isinstance(learner.cfg, MulticlassAlgorithmConfig):
+            scalar_metrics = {
+                "lab_error", "unl_error", "train_error", "test_error", "weight_vector_norm",
+                "unl_usage", "unl_selected_error", "unl_pseudo_label_error", "unl_flipping_rate",
+            }
+            unsupported = self.metrics - scalar_metrics
+            if unsupported:
+                raise ValueError(f"These callback metrics use signed binary units: {sorted(unsupported)}")
+
         cache = {}
         y_observed = learner.y_observed_
 
@@ -162,24 +181,14 @@ class TestEvaluatorCallback:
             return g[y_observed == 0] if g is not None and y_observed is not None else None
 
         # --- Lazy Getters ---
-        def get_preactivations_lab():
-            if "preactivations_lab" not in cache:
-                cache["preactivations_lab"] = learner.decision_function(self.X_lab)
-            return cache["preactivations_lab"]
-
-        def get_preactivations_unl():
-            if "preactivations_unl" not in cache:
-                cache["preactivations_unl"] = learner.decision_function(self.X_unl)
-            return cache["preactivations_unl"]
-
-        def get_preactivations_test():
-            if "preactivations_test" not in cache:
-                cache["preactivations_test"] = learner.decision_function(self.X_test)
-            return cache["preactivations_test"]
+        def get_scores(group):
+            if group not in cache:
+                cache[group] = learner.decision_function(getattr(self, f"X_{group}"))
+            return cache[group]
 
         def get_test_residual():
             if "test_residual" not in cache:
-                scores = get_preactivations_test()
+                scores = get_scores("test")
                 # Held-out residuals use true labels with no pseudo-label term.
                 cache["test_residual"] = compute_abstract_pseudo_residual_from(
                     preactivation=scores, label=self.Y_test,
@@ -190,31 +199,13 @@ class TestEvaluatorCallback:
                 )
             return cache["test_residual"]
 
-        def get_preds_lab():
-            if "preds_lab" not in cache:
-                cache["preds_lab"] = sign_with_positive_tie(get_preactivations_lab())
-            return cache["preds_lab"]
-
-        def get_preds_unl():
-            if "preds_unl" not in cache:
-                cache["preds_unl"] = sign_with_positive_tie(get_preactivations_unl())
-            return cache["preds_unl"]
-
-        def get_preds_train():
-            if "preds_train" not in cache:
-                cache["preds_train"] = learner.predict(self.X_train)
-            return cache["preds_train"]
-        
-        def get_preds_test():
-            if "preds_test" not in cache:
-                cache["preds_test"] = sign_with_positive_tie(get_preactivations_test())
-            return cache["preds_test"]
+        for group in ("lab", "unl", "train", "test"):
+            name = f"{group}_error"
+            if name in self.metrics:
+                error = classification_error(get_scores(group), getattr(self, f"Y_{group}"), learner.cfg)
+                self.history_[name].append(error)
 
         # --- 1. Labeled Metrics ---
-        if "lab_error" in self.metrics:
-            error = (get_preds_lab() != self.Y_lab).double().mean().item()
-            self.history_["lab_error"].append(error)
-        
         if "lab_label_residual_alignment" in self.metrics:
             g = get_actual_g_lab()
             self.history_["lab_label_residual_alignment"].append(torch.mean(self.Y_lab * g).item())
@@ -224,10 +215,6 @@ class TestEvaluatorCallback:
             self.history_["lab_mean_residual"].append(torch.mean(g).item())
 
         # --- 2. Unlabeled Metrics ---
-        if "unl_error" in self.metrics:
-            error = (get_preds_unl() != self.Y_unl).double().mean().item()
-            self.history_["unl_error"].append(error)
-
         if "unl_label_residual_alignment" in self.metrics:
             g = get_actual_g_unl()
             self.history_["unl_label_residual_alignment"].append(torch.mean(self.Y_unl * g).item())
@@ -236,11 +223,7 @@ class TestEvaluatorCallback:
             g = get_actual_g_unl()
             self.history_["unl_mean_residual"].append(torch.mean(g).item())
 
-        # --- 3. Train Metrics (Error Only!) ---
-        if "train_error" in self.metrics:
-            error = (get_preds_train() != self.Y_train).double().mean().item()
-            self.history_["train_error"].append(error)
-
+        # --- 3. Train Residual Metrics ---
         n_lab = self.X_lab.shape[0] if self.X_lab is not None else 0
         n_unl = self.X_unl.shape[0] if self.X_unl is not None else 0
         rho = n_lab / (n_lab + n_unl) if (n_lab + n_unl) > 0 else 1.0
@@ -256,10 +239,6 @@ class TestEvaluatorCallback:
             self.history_["train_label_residual_alignment"].append(rho * lab + (1 - rho) * unl)
 
         # --- 4. Test Metrics ---
-        if "test_error" in self.metrics:
-            error = (get_preds_test() != self.Y_test).double().mean().item()
-            self.history_["test_error"].append(error)
-                
         if "test_label_residual_alignment" in self.metrics:
             g = get_test_residual()
             self.history_["test_label_residual_alignment"].append(torch.mean(self.Y_test * g).item())
@@ -270,62 +249,45 @@ class TestEvaluatorCallback:
 
 
         # --- 5. Pseudo-labeling Selection Metrics ---
-        if "unl_selected_error" in self.metrics:
-            scores = get_preactivations_unl()
-            selected = learner.selection_mask(scores) > 0
-            incorrect = selected & (get_preds_unl() != self.Y_unl)
-            error = incorrect.double().mean().item() if scores.numel() else 0.0
-            self.history_["unl_selected_error"].append(error)
-
-        if "unl_usage" in self.metrics:
-            scores = get_preactivations_unl()
-            usage = (
-                (learner.selection_mask(scores) > 0).double().mean().item()
-                if scores.numel() else 0.0
+        selection_fields = {
+            "unl_usage": "selection_rate",
+            "unl_selected_error": "selected_error_fraction",
+            "unl_pseudo_label_error": "pseudo_label_error",
+        }
+        requested_selection = self.metrics.intersection(selection_fields)
+        if requested_selection:
+            scores = get_scores("unl")
+            labels = self.Y_unl if requested_selection - {"unl_usage"} else None
+            selection = evaluate_selection(
+                scores, learner.cfg, labels, selection_mask=learner.selection_mask(scores),
             )
-            self.history_["unl_usage"].append(usage)
+            for name in requested_selection:
+                self.history_[name].append(getattr(selection, selection_fields[name]))
 
         if "unl_flipping_rate" in self.metrics:
             if learner.prev_preactivations_ is not None:
-                prev_preds = torch.where(learner.prev_preactivations_ >= 0, 1, -1)
-                flipping_rate = (get_preds_unl() != prev_preds).double().mean().item()
+                prev_preds = learner.cfg.predict(learner.prev_preactivations_)
+                flipping_rate = classification_error(get_scores("unl"), prev_preds, learner.cfg)
                 self.history_["unl_flipping_rate"].append(flipping_rate)
             else:
                 self.history_["unl_flipping_rate"].append(0.0)
 
 
         # --- 6. Internal State Metrics ---
-        if "bias_term" in self.metrics:
-            bias_val = learner.bias.item() if isinstance(learner.bias, torch.Tensor) else float(learner.bias)
-            self.history_["bias_term"].append(bias_val)
-        
-        if "weight_vector_norm" in self.metrics:
-            # Dimension-normalized norm tau = ||w|| / sqrt(d).
-            d = len(learner.weights)
-            norm = (torch.linalg.norm(learner.weights) / (d**0.5)).item()
-            self.history_["weight_vector_norm"].append(norm)
-            
-        if "weight_signal_alignment" in self.metrics:
-            alignment = torch.mean(learner.weights * self.mu).item()
-            self.history_["weight_signal_alignment"].append(alignment)
+        weight_fields = self.metrics & {"bias_term", "weight_vector_norm", "weight_signal_alignment"}
+        if weight_fields:
+            current = binary_weight_metrics(learner.weights, learner.bias, self.mu, metrics=weight_fields)
+            for name, value in current.items():
+                self.history_[name].append(value)
 
         if "population_error" in self.metrics:
-            alignment = self.history_["weight_signal_alignment"][-1]
-            weight_scale = self.history_["weight_vector_norm"][-1]
-            pop_err = population_error(
-                b=self.history_["bias_term"][-1],
-                m=alignment,
-                tau=weight_scale,
-                sigma=self.sigma,
-                p=self.p
-            )
-            self.history_["population_error"].append(pop_err)
-            oracle_bias, oracle_error = oracle_calibrated_bias_and_error(
-                alignment,
-                weight_scale,
+            current = binary_population_metrics(
+                self.history_["bias_term"][-1],
+                self.history_["weight_signal_alignment"][-1],
+                self.history_["weight_vector_norm"][-1],
                 self.sigma,
                 self.p,
                 machine_epsilon=torch.finfo(learner.weights.dtype).eps,
             )
-            self.history_["oracle_bias"].append(oracle_bias)
-            self.history_["oracle_error"].append(oracle_error)
+            for name, value in current.items():
+                self.history_[name].append(value)

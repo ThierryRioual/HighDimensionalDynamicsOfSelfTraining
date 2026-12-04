@@ -1,0 +1,43 @@
+\subsection{Rematching the empirical score paths}\label{sec:score-rematching}
+
+\begin{theorem}[Score transport using intermediate rows]\label{thm:score-rematching}
+Fix $T\ge2$. Use the shared-innovation coupling and the score-path laws of
+\Cref{thm:weighted}. Suppose that $n\asymp d$, that the model inputs,
+reference envelopes and inverse Gram gaps there are uniformly bounded,
+and that all reference forward scales through time $T$, including the
+terminal scales, are bounded below by a fixed $s_->0$.
+For every $0<\sigma<\min\{1/(2T),1/(T+3)\}$,
+\begin{equation}\label{eq:score-rematch-rate}
+ W_2(\widehat\nu_r,\widehat\nu_{r,\rm ref})
+ =O_{\Pbb}\!\left(n^{-1/4-\sigma/2}\right).
+\end{equation}
+For example, $\sigma=1/(4T)$ gives the exponent $1/4+1/(8T)$.
+\Cref{lem:score-rematch-finite} gives a finite-confidence radius and its
+input tests. The reference and original trajectory distributions
+are those of \Cref{thm:weighted}.
+\end{theorem}
+
+The second-order transport cost is reduced by matching score paths
+within each label and supervision type. Most rows can be matched by
+index at the scale of the error before a threshold crossing. For a
+pair of paths separated by a crossing, reassign the matches through
+nearby rows along a grid path. The sum of the squared distances of
+many short assignments is smaller than the squared length of the
+original assignment. The probability of a threshold-band event in
+the tails controls the rows beyond the grid.
+The terminal scale assumption gives a density for the whole reference
+score path. The sufficient proportional-regime conditions in
+\Cref{ass:nd} verify it by \Cref{lem:elliptic-reference}.
+
+\begin{corollary}[Scores when jumps do not enter the comparison]
+\label{cor:score-without-jumps}
+Use the assumptions and confidence level of \Cref{thm:weighted}.
+If $T=1$ or $J_f=0$, then on the event of \eqref{eq:weighted-master},
+\begin{equation}\label{eq:score-without-jumps}
+ W_2(\widehat\nu_r,\widehat\nu_{r,\rm ref})
+ \le \sqrt T\,J\gamma,
+\end{equation}
+with $\gamma$ from \eqref{eq:rematch-clean-radius} at the same budget
+as \Cref{thm:weighted}. Under uniform inputs, $\gamma$ is bounded by
+a constant times $\sqrt{v/m}$. The terminal scale may vanish.
+\end{corollary}

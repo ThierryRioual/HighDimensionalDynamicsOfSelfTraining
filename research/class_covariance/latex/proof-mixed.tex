@@ -1,0 +1,336 @@
+\subsection{Proof of the mixed-norm comparison}\label{app:mixed}
+
+\subsubsection{Inputs and constants}\label{app:mixed-inputs}
+Fix $T\ge1$ and use the finite model and current reference of
+\Cref{thm:quant}. Let $\ell\in(0,1]$ be a lower bound on all used
+nonempty reference Gram eigenvalues. Use $B,B_{\rm row}$ and
+$L_f,J_f,C_f,L_j$ from the confidence inputs of \Cref{thm:quant}.
+One can use \Cref{lem:elliptic-reference} to supply these bounds.
+Use \eqref{eq:prob-inputs} at failure budget $\beta/2$ with
+$0<\beta<1$. In particular, $h=T+2$,
+$m=\min(n,d)$ and $\epsilon_0=\beta/(2\cdot10^4h^3)$.
+Write $\mu_*=\|\mu\|/\sqrt d$, $\delta=n/d$, and take
+$A\ge\max_c\|\Sigma_c\|_{\rm op}$. Put
+\begin{align}
+ u&=\max\{a_0,p_*,\sqrt{\log(1/\epsilon_0)/n}\},
+ &\Lambda&=1+\sqrt{2\log(4n(T+1)/\beta)}+\sqrt n\,p_*,
+ \notag\\
+ b_*^\circ&=\left(B^2+64\max(B^2,B_{\rm row}^2)\right)^{1/2},
+ &B_*&=\left((b_*^\circ)^2+1\right)^{1/2},
+ \notag\\
+ A_\alpha&=B_*\sqrt{2/\ell},
+ & A_\zeta&=2\sqrt h\,B_*^2/\ell,\notag\\
+ k_*&=\max\{1,\sqrt\delta,\delta^{-1/2}\}.
+ \label{eq:mixed-inputs}
+\end{align}
+The quantities $A_\alpha,A_\zeta$ in this subsection bound coefficient
+norms. Set $H_0=1$ and for $0\le t\le T$ define
+\begin{align}
+ H_{t+1}=\max\{H_t,\ R_t^{\rm up},\ C_f(1+R_t^{\rm up})\},\qquad
+ R_t^{\rm up}
+ &= |b^0|+\eta T B+1+\mu_*(B_*+1)+B_* \notag\\
+ &\quad+\sqrt h\,H_t(A_\alpha+k_* A_\zeta).
+ \label{eq:mixed-envelope}
+\end{align}
+Use $H_*=H_{T+1}$. On the events used below, $H_*\Lambda$ bounds
+all coordinates of the relevant row columns in both processes.
+
+The following constants propagate the errors through the two reveals:
+\begin{align}
+ c_{\rm raw}&=h\max\{1,2H_*,2b_*^\circ+1\},&
+ c_\alpha&=\frac{2}{\ell}(1+A_\alpha),\notag\\
+ c_\zeta&=\frac{2}{\ell}(1+A_\alpha+h B_*^2c_\alpha+A_\zeta),\notag\\
+ c_s&=\frac{1+A_\alpha+\sqrt h\,B_*^2c_\alpha}{\sqrt\ell}
+       +(1+B)(1+\sqrt h\,A_\alpha)+\sqrt h\,B_*c_\alpha,\notag\\
+ L&=1+\sqrt h(A_\alpha+k_* A_\zeta)
+       +\sqrt h\,B_*(c_\alpha+k_*c_\zeta)+(2+\sqrt2)c_s+B_*,
+ & K&=L(c_{\rm raw}+1).
+ \label{eq:mixed-kernel-constants}
+\end{align}
+For $T\ge2$ take $D\ge\max\{1,\max_{c,\,1\le t<T}4/s_{{\rm f},c}^t\}$.
+One may use $D=\max\{1,4/\sqrt\ell\}$. For $T=1$ use $D=1$.
+Define
+\begin{align}
+ F &= 2+\mu_*+2K\max(1,\sqrt A),\notag\\
+ G &= \max\{1,\sqrt A,\ L_f+J_f[1+(\exp(1)-1)(D+4\sqrt{T+1})]\},\notag\\
+ U &= 1+\max\{1+2\eta,\,
+      1+\eta\lambda L_j+2\eta\mu_*+4\eta\sqrt{A/\delta}\,K,\,
+      2K\},\notag\\
+ \bar x_t &= Uu\,(UGF\Lambda^2)^{t-1},\qquad 1\le t\le T.
+ \label{eq:mixed-propagation}
+\end{align}
+
+\subsubsection{Timewise radii and their proof}
+\begin{lemma}[Mixed-norm timewise radii]\label{lem:mixed-radii}
+Use the inputs of \Cref{app:mixed-inputs} with $v/m\le1$. Suppose
+\begin{equation}\label{eq:mixed-test}
+ c_{\rm raw}\Lambda
+ \left(u+\max\left\{\max(1,\sqrt A)\bar x_T,\
+                       GF\Lambda\,\max_{1\le t<T}\bar x_t\right\}\right)
+ \le \ell/2 .
+\end{equation}
+An empty maximum is zero. On the shared-innovation coupling, with
+probability at least $1-\beta$, simultaneously
+\begin{align}
+ W_2(\widehat\nu_w,\widehat\nu_{w,\rm ref})
+    &\le \left(\sum_{t=1}^T\bar x_t^2\right)^{1/2},\notag\\
+ W_2(\widehat\nu_r,\widehat\nu_{r,\rm ref})
+    &\le \sqrt{2H_*F}\,\Lambda
+                     \left(\sum_{t=1}^T\bar x_t\right)^{1/2},\notag\\
+ |\widehat b^t-b_{\rm ref}^t|
+    &\le\bar x_t\qquad(1\le t\le T).
+ \label{eq:mixed-w2}
+\end{align}
+The empirical score variance discrepancies on the same event are at
+most $4H_*F\Lambda^2\bar x_t$.
+\end{lemma}
+
+\begin{proof}[Proof of \Cref{lem:mixed-radii}]
+\emph{Comparison event and column norms.}
+Use \Cref{lem:prob-event} with failure budget $\beta/2$ on the
+shared-innovation coupling. Intersect this event with
+\[
+ \max_{i,\,0\le t\le T}|h_i^t|
+ \le \sqrt{2\log(4n(T+1)/\beta)},
+\]
+where $h_i^t$ denotes the forward Gaussian drive in row $i$'s class.
+By the standard Gaussian tail and a union bound, the latter event
+has failure probability at most $\beta/2$. The two events thus hold
+jointly with probability at least $1-\beta$. In particular
+$\|h_c^t\|_\infty+\|\Pi h_c^t\|_\infty\le\Lambda$ for each projected
+forward innovation, by the bound $\|\Pi h_c^t\|\le\sqrt n\,p_*$.
+Since $v/m\le1$, the normalized Euclidean norms of the drawn
+reference columns are at most $b_*^\circ$ and $Z\le1+\sqrt2$.
+
+Measure feature column errors by $\|z\|/\sqrt d$. Measure row column
+errors by $\|z\|_1/n$, including for columns restricted to a class.
+For column \emph{sizes} we also use normalized Euclidean norms
+$\|z\|/\sqrt d$ or $\|z\|/\sqrt n$, respectively. Suppose the available
+row columns in both trajectories are bounded entrywise by $H_*\Lambda$
+and each column error needed in a reveal is at most $e\le1$.
+For two row columns $F,J$ in the same class,
+\begin{align*}
+ \left|\frac{\widehat F^\top\widehat J}{n}
+                -\frac{\Ebb F^\top J}{n}\right|
+ &\le
+   \frac{\|\widehat F-F\|_1}{n}\|\widehat J\|_\infty
+     +\|F\|_\infty\frac{\|\widehat J-J\|_1}{n}+a_0\\
+ &\le 2H_*\Lambda e+a_0 .
+\end{align*}
+Here the unhatted columns are drawn from the reference. The same
+argument covers the entries with either deterministic row test
+column $\1$ or $Y$. For feature columns, Cauchy--Schwarz gives
+$2b_*^\circ e+e^2+a_0$ after dividing by $d$. Hence
+\begin{equation}\label{eq:mixed-raw}
+ a=c_{\rm raw}\Lambda(u+e)
+\end{equation}
+bounds the raw Gram and cross-bracket errors in operator norm, since
+each involved matrix has at most $h$ rows and columns. It also bounds
+the raw diagonal-bracket errors of the available columns, including
+the output histories of that reveal. When $a\le\ell/2$, every
+used empirical Gram has minimum eigenvalue at least $\ell/2$ by
+Weyl's inequality. Every involved empirical column has normalized
+Euclidean norm at most $B_*$, since its squared norm differs by at
+most $a$ from a reference expectation bounded by $B^2$.
+
+\medskip\noindent\emph{A single reveal.}
+Use the history assignments in \Cref{app:half-step-inputs} and the half-step
+notation of the proof of \Cref{lem:kernel}. Thus $K_H=[H,H]$,
+$h_x=[H,x]$, $K_J=[J,J]$, $\alpha=K_H^{-1}h_x$,
+$\chi=[L,x]-[L,H]\alpha$, and $\zeta=K_J^{-1}\chi$. Empirical
+quantities have hats. The innovation variances are the corresponding
+least-squares residual energies. When the tests following
+\eqref{eq:mixed-raw} hold, least-squares projection gives
+\[
+ \|\widehat\alpha\|,\|\alpha\|\le A_\alpha,\qquad
+ \|\widehat\zeta\|,\|\zeta\|\le A_\zeta,\qquad
+ \widehat s,s\le B_* .
+\]
+For the bound on $\zeta$, the residual after the first regression
+has normalized Euclidean size at most $B_*$. Taking its cross
+bracket with $L$ costs at most $\sqrt h\,B_*^2$. The second inverse
+norm is at most $2/\ell$.
+
+Subtract the normal equations and use the raw error bound $a$.
+Since the operator norm of $\widehat{[L,H]}$ is at most $hB_*^2$,
+the two regressions give
+\[
+ \|\widehat\alpha-\alpha\|\le c_\alpha a,\qquad
+ \|\widehat\chi-\chi\|\le (1+A_\alpha+hB_*^2c_\alpha)a,\qquad
+ \|\widehat\zeta-\zeta\|\le c_\zeta a.
+\]
+Empty histories give zero contributions. For the scale, the
+difference of $s^2=[x,x]-h_x^\top\alpha$ and its empirical analogue
+has absolute value at most $(1+A_\alpha+\sqrt h\,B_*^2c_\alpha)a$.
+Each backward reference scale and each nonterminal forward reference
+scale is bounded below by $\sqrt\ell$, by the Schur complement of
+the corresponding augmented Gram used by the end of the proof.
+For these reveals, divide the variance difference by $\widehat s+s$.
+At the terminal forward reveal compare the empirical feature residual
+norm to the drawn reference feature residual norm and then to its
+root expected square, as in \eqref{eq:terminal-amplitude}. In this
+calculation the input history $H=\Omega$ is measured in normalized
+Euclidean norm. The first difference costs at most
+$(1+\sqrt h\,A_\alpha)e+\sqrt h\,B_*c_\alpha a$, and the second
+costs at most $B(1+\sqrt h\,A_\alpha)p_*$ on the comparison event.
+Together the cases give $|\widehat s-s|\le c_s(a+e+p_*)$.
+
+For an output history use its normalized row $\ell^1$ or feature
+Euclidean norm, as appropriate. Its size in either norm is at most
+its normalized Euclidean size. Splitting, for example,
+$\widehat F\widehat\alpha-F\alpha=(\widehat F-F)\alpha+
+\widehat F(\widehat\alpha-\alpha)$ bounds the two memory discrepancies
+by
+\[
+ \sqrt h(A_\alpha+k_* A_\zeta)e+
+             \sqrt h\,B_*(c_\alpha+k_* c_\zeta)a .
+\]
+The scale difference multiplies a Gaussian with norm at most $Z$.
+On the row side this uses $\|z\|_1/n\le\|z\|/\sqrt n$.
+The dropped projection costs at most $B_*p_*$. This proves that
+the output error is at most $L(a+e+p_*)\le K\Lambda(u+e)$.
+For the forward reveal the sum of the conditional-mean discrepancy
+in normalized row $\ell^1$ and the absolute scale discrepancy is
+also bounded by $K\Lambda(u+e)$, using the same memory and scale
+estimates and $Z\ge1$.
+
+\medskip\noindent\emph{Row envelopes and initial step.}
+Before time $t$, suppose the stored row columns of both trajectories
+are bounded entrywise by $H_t\Lambda$. Once the forward Gram tests
+pass, the coefficient norm bounds just proved and the forward
+kernel give the componentwise bound
+\[
+ \max(\|\widehat q_c^t\|_\infty,\|q_c^t\|_\infty)
+ \le \bigl(\sqrt h\,H_t(A_\alpha+k_*A_\zeta)+B_*\bigr)\Lambda.
+\]
+If the intercept and weight errors are at most one, the reference
+intercept is bounded by $|b^0|+\eta T B$ and the two intercepts by
+this quantity plus one. This follows by summing the reference
+feedbacks, each bounded by $B$ by Cauchy--Schwarz. The two signal
+overlaps have magnitude at most $\mu_*(B_*+1)$, using the normalized
+reference weight norm and the weight error. Thus the score and
+residual sup norms are bounded by $R_t^{\rm up}\Lambda$ and
+$C_f(1+R_t^{\rm up})\Lambda$, respectively. This proves the row
+envelope $H_{t+1}\Lambda$ before the backward reveal and before
+the next forward reveal. At $t=0$ the forward histories are empty,
+and the same bounds follow from the initial Gaussian score formula.
+
+The exact and reference initial scores and residuals agree. The raw
+bracket errors in the first backward reveal are therefore at most
+$ha_0$. The test \eqref{eq:mixed-test} implies $ha_0\le\ell/2$.
+Apply the single-reveal estimate with $e=0$ and $a=ha_0$ to get the
+feature product error at most $L(h+1)u\le Ku$. The signed and unsigned
+feedback errors are bounded by $a_0$. In the parameter update this
+gives the time-one intercept and weight errors bounded by $(U-1)u$.
+The time-zero backward products also meet this bound and the earlier
+columns agree. Thus $\bar x_1=Uu$ bounds $u$ plus the maximum of all
+the errors needed before the time-one forward reveal.
+
+\medskip\noindent\emph{Induction and transport.}
+Let $E_t$ be the maximal error of the current intercept and weight
+and the stored history columns before time $t$, in the corresponding
+norms. The base step established $E_1+u\le\bar x_1$. Suppose
+$x_t=E_t+u\le\bar x_t$. The current transformed feature query adds
+at most a factor $\max(1,\sqrt A)$ to $E_t$. The forward test follows
+from \eqref{eq:mixed-test}. The single-reveal estimate bounds each
+forward product discrepancy by $K\Lambda\max(1,\sqrt A)x_t$.
+Adding the intercept and overlap errors bounds the full score
+row $\ell^1$ error by $F\Lambda x_t$. The same upper bound holds
+for the average absolute conditional-mean error plus the average
+absolute scale error in \eqref{eq:conditional-crossings}, because
+each class scale is weighted there by at most one.
+
+For $t<T$ we now have the new row envelope and the crossing fraction
+is bounded by
+\[
+ (\exp(1)-1)\bigl(DF\Lambda x_t+4\sqrt{T+1}\,p_*\bigr)
+                       +\log(1/\epsilon_0)/n.
+\]
+Summing the per-row residual inequality in $\ell^1$ costs $L_f$
+times the score error plus $J_f$ times this fraction.
+Since $p_*\le u\le x_t$ and $\log(1/\epsilon_0)/n\le u^2\le u$,
+the residual and every input of the backward reveal have error
+at most $y_t=GF\Lambda x_t$. The second part of
+\eqref{eq:mixed-test} verifies the backward test with this budget.
+The feature backward product errors are at most $2K\Lambda y_t$.
+Each scalar feedback error is bounded by the row $\ell^1$ residual
+error plus $a_0\le u$, giving a bound $2y_t$. The parameters then
+obey the update estimate \eqref{eq:update-budget} with these
+feedback and product bounds. Its proof for the scalar feedback
+uses $|Y_i|\le1$ and the row $\ell^1$ error. Taking the maximum
+with all column errors and adding $u$ gives
+\[
+ x_{t+1}\le U\Lambda y_t=UGF\Lambda^2x_t\le\bar x_{t+1}.
+\]
+This also completes the row envelope induction. At $t=T$ only the
+forward reveal is needed.
+
+Match coordinates or rows by index on the shared coupling.
+On the score side each time-$t$ summand of the squared transport
+cost is bounded by
+\[
+ \frac{\|\widehat r^t-r_{\rm ref}^t\|^2}{n}
+ \le \|\widehat r^t-r_{\rm ref}^t\|_\infty
+             \frac{\|\widehat r^t-r_{\rm ref}^t\|_1}{n}
+ \le 2H_*F\Lambda^2\bar x_t .
+\]
+The feature-side cost is at most $\sum_{t=1}^T\bar x_t^2$ directly.
+The time-zero costs are zero and the marks agree by construction.
+Taking square roots proves \eqref{eq:mixed-w2}. For the score
+variance, the difference of the empirical second moments is at most
+$2H_*\Lambda\|\widehat r^t-r_{\rm ref}^t\|_1/n$, by factoring the
+difference of squares at each row. The same bound applies to the
+difference of squared empirical means. Adding the bounds and using
+the row error estimate above gives the variance discrepancy at most
+$4H_*F\Lambda^2\bar x_t$.
+\end{proof}
+
+\subsubsection{Closed-form bounds}
+\begin{proof}[Proof of \Cref{thm:mixed} and \eqref{eq:mixed-tail}]
+In \eqref{eq:prob-inputs} at budget $\beta/2$ the logarithm is exactly
+$v=\log(C_0/\beta)$. Since $1\le v\le m$,
+\[
+ a_0\le64\max(B^2,B_{\rm row}^2)\sqrt{v/m},
+ \qquad p_*\le(\sqrt{T+1}+\sqrt2)\sqrt{v/m},
+ \qquad \sqrt{\log(1/\epsilon_0)/n}\le\sqrt{v/m}.
+\]
+Thus $u\le C_{\rm in}\sqrt{v/m}$. Also
+$\log(4n(T+1)/\beta)\le \log n+v\le2L_\beta$.
+Using $L_\beta\ge v\ge1$ in \eqref{eq:mixed-inputs} gives
+$\Lambda\le C_\Lambda\sqrt{L_\beta}$. Consequently
+\begin{equation}\label{eq:mixed-closed-radius}
+ \bar x_t=Uu(UGF\Lambda^2)^{t-1}
+ \le C_t L_\beta^{t-1}\sqrt{v/m}\qquad (1\le t\le T).
+\end{equation}
+The radii are nondecreasing in $t$. When $T\ge2$,
+$GF\Lambda\,\bar x_{T-1}=\bar x_T/(U\Lambda)\le\bar x_T$.
+Hence the maximum in \eqref{eq:mixed-test} equals
+$\max(1,\sqrt A)\bar x_T$, also for $T=1$.
+Its left-hand side is bounded by
+\[
+ c_{\rm raw}C_\Lambda
+       (C_{\rm in}+\max(1,\sqrt A)C_T)
+             \sqrt{v/m}\,L_\beta^{T-1/2}.
+\]
+The stated smallness condition guarantees \eqref{eq:mixed-test}.
+Apply \Cref{lem:mixed-radii} and use
+$(\sum_{t=1}^T\bar x_t^2)^{1/2}\le\sqrt T\,\bar x_T$ and
+$\sum_{t=1}^T\bar x_t\le T\bar x_T$.
+Substitute \eqref{eq:mixed-closed-radius} and
+$\Lambda\le C_\Lambda\sqrt{L_\beta}$ to obtain
+\eqref{eq:mixed-master} and the closed-form variance bound.
+
+For the tail, the two terms in $\max\{L_n,v\}$ give the exact identity
+\[
+ v\max\{L_n,v\}^j\le z
+ \quad\Longleftrightarrow\quad v\le\Psi_j(z).
+\]
+If $v_\varepsilon>\log C_0$, take $\beta=C_0\exp(-v_\varepsilon)$.
+The first two terms in \eqref{eq:mixed-tail-v} ensure both
+smallness conditions. The last two ensure both radii in
+\eqref{eq:mixed-master} are at most $\varepsilon$ by squaring the
+weight radius and taking the fourth power of the score radius,
+respectively. Apply the joint probability bound at this $\beta$.
+If $v_\varepsilon\le\log C_0$ the right side of
+\eqref{eq:mixed-tail} equals one.
+\end{proof}

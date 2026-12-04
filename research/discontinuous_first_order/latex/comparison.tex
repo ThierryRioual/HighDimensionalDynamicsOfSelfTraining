@@ -1,0 +1,17 @@
+\subsection{Reference history gaps}
+When \(T\ge1\), concatenate the reference queries and residuals at
+times \(0,\ldots,T-1\) into \(\Omega_{c,\mathrm{ref}}\) and
+\(G_{c,\mathrm{ref}}\). The coupling uses the bounds
+\begin{equation}\label{eq:history-gaps}
+ \Ebb\langle\Omega_{c,\mathrm{ref}},\Omega_{c,\mathrm{ref}}\rangle_{I_d/d}
+ \succeq\ell I,
+ \qquad
+ \Ebb\langle G_{c,\mathrm{ref}},G_{c,\mathrm{ref}}\rangle_{I_{n_c}/n}
+ \succeq\ell I
+\end{equation}
+for a common \(\ell>0\) and every block \(c\). These bounds
+control the inverses used in the conditional regressions. The
+terminal forward innovation covariance may be singular. The
+condition is vacuous at \(T=0\). For self-training, \Cref{prop:certificate}
+gives sufficient conditions on the initialization, curvature and
+class covariances.

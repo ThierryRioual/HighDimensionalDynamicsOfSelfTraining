@@ -1,0 +1,284 @@
+\section{Reference Gram certificate}\label{app:certificate}
+
+\begin{proof}[Proof of \Cref{prop:certificate}]
+Denote the forward and backward reference innovation covariances by
+\[
+ V_{{\rm f},c}^t=\Ebb\langle u_c^t,u_c^t\rangle_{I_d/d},
+ \qquad
+ V_{{\rm b},c}^t=\Ebb\langle v_c^t,v_c^t\rangle_{I_{n_c}/n},
+\]
+where all arrays in this proof are reference arrays. At initialization
+\(V_{{\rm f},c}^0=\langle w^0,w^0\rangle_{\Sigma_c/d}\succeq\nu_0 I_k\).
+
+Suppose \(V_{{\rm f},c}^t\succeq\nu_t I_k\) for every class. For a
+supervised row in class \(c\), condition on its own previous forward
+drives, so its score has law \(R\sim N(M,V)\) with
+\(V=V_{{\rm f},c}^t\). For a unit contrast \(u\), scalar Gaussian
+integration by parts applied to the supervised loss gives
+\[
+ \Cov\bigl(u^\top\nabla_r\ell(Y_i,R),u^\top V^{-1}(R-M)\bigr)
+ =\Ebb\bigl[u^\top\nabla_r^2\ell(Y_i,R)u\bigr].
+\]
+These expectations are conditional on the past. The identity follows
+by writing \(R=M+V^{1/2}\xi\), integrating each coordinate of the
+standard Gaussian \(\xi\), and contracting with \(V^{-1/2}u\).
+The growth and Lipschitz bounds justify integration. By
+Cauchy--Schwarz and \(u^\top V^{-1}u\le 1/\nu_t\),
+\begin{equation}\label{eq:supervised-variance}
+ \Var\bigl(u^\top\nabla_r\ell(Y_i,R)\bigr)
+ \ge \nu_t\bigl(\Ebb[u^\top\nabla_r^2\ell(Y_i,R)u]\bigr)^2 .
+\end{equation}
+Let \(B_t\ge1\) bound the unconditional root mean squared conditional
+mean \(M\) uniformly over supervised rows, and bound
+\(\|(V_{{\rm f},c}^t)^{1/2}\|_{\rm op}\) for every class.
+Such bounds follow from reference envelope induction through the
+current forward reveal, using the previously certified history
+Grams. With probability at least \(1/2\) the conditional mean
+satisfies \(\|M\|\le\sqrt2 B_t\). On this event, a standard Gaussian
+drive of norm at most one puts \(R\) in the ball of radius
+\((1+\sqrt2)B_t\). At dimension \(d\), let \(h_{t,d}>0\) be the
+minimum eigenvalue of the supervised Hessians over this ball and all
+labels, and let \(p_k=\Pbb\{\|N(0,I_k)\|\le1\}\). Convexity gives
+nonnegative Hessians outside the ball, so the conditional Hessian
+expectation in \eqref{eq:supervised-variance} is at least
+\(h_{t,d}p_k\) on the conditional-mean event.
+
+The regression of the current residual on its past uses past
+row functions and deterministic coefficients. Its mean-square
+error is at least the average conditional variance. For a
+supervised row the gradient is divided by \(\rho\). Dropping the
+nonnegative contributions from other rows therefore gives
+\begin{equation}\label{eq:backward-certificate}
+ V_{{\rm b},c}^t\succeq \upsilon_{c,t} I_k,\qquad
+ \upsilon_{c,t}=
+ \frac{\#\{i:Y_i=c,\ \Delta_i=1\}}{2n\rho^2}\,
+ \nu_t(h_{t,d}p_k)^2.
+\end{equation}
+The fresh part of the weight update is
+\(-\eta_t\delta^{-1/2}\sum_b \Sigma_b^{1/2}z_b^t
+(V_{{\rm b},b}^t)^{1/2}\). It is centered and independent of the
+feature past. After multiplication by \(\Sigma_c^{1/2}\), it
+contributes to the query's residual covariance by
+\begin{equation}\label{eq:forward-certificate}
+ V_{{\rm f},c}^{t+1}\succeq
+ \frac{\eta_t^2}{\delta}\sum_b
+          \frac{\tr(\Sigma_c\Sigma_b)}d\,V_{{\rm b},b}^t .
+\end{equation}
+In fact,
+\(\Ebb[(z_b^t)^\top\Sigma_b^{1/2}\Sigma_c\Sigma_b^{1/2}z_b^t]
+ =\tr(\Sigma_c\Sigma_b)I_k\), and the cross terms across the
+independent drives have zero expectation. The past-query projection
+cannot remove this centered contribution. Equations
+\eqref{eq:backward-certificate}--\eqref{eq:forward-certificate}
+propagate positive innovation lower bounds: one can use
+\[
+ \nu_{t+1}=\min_c\frac{\eta_t^2}{\delta}\sum_b
+                  \frac{\tr(\Sigma_c\Sigma_b)}d\,\upsilon_{b,t}.
+\]
+
+The block Schur complements of an augmented history Gram
+\(\Gamma\) are precisely its innovation covariances. If the
+Gram has size \(j\), their determinants multiply to
+\(\det\Gamma\), so
+\[
+ \lambda_{\min}(\Gamma)\ \ge\
+ \frac{\det\Gamma}{(\tr\Gamma)^{j-1}} .
+\]
+The bounds can be computed chronologically. The initial certificate
+permits the first backward reveal, which gives
+\eqref{eq:backward-certificate}. Equation
+\eqref{eq:forward-certificate} then yields the next forward
+Schur complement. Between these
+steps the bounded reference coefficients and Gaussian drives give
+the upper moment envelopes by the induction described in
+\Cref{app:comparison}. This proves positivity at each dimension.
+Under the uniform hypotheses, each step of this induction gives a
+dimension-uniform bound on \(B_t\), so
+\eqref{eq:uniform-contrast-curvature} gives a uniform positive lower
+bound on \(h_{t,d}\). The covariance recursions then give uniform
+innovation bounds, and the determinant estimate gives uniform history
+gaps. For instance, \(a I_d\preceq\Sigma_c\) implies
+\(\tr(\Sigma_c\Sigma_b)/d\ge a^2\), while \eqref{eq:certificate-input}
+also permits a singular covariance with adequate initial energy
+and overlap.
+\end{proof}
+
+\subsection{Ridge and common block limits}\label{app:self-training-geometry}
+\begin{proof}[Proof of \Cref{cor:self-training-geometry}]
+With a ridge penalty, every frozen feature column is a finite
+linear combination of columns obtained by applying ordered words
+to deterministic input columns or to independent standard
+Gaussian feature columns. Right matrix multiplication only
+combines these columns. Deterministic terms in expected products
+are the anchored bilinear products in the statement. A pair
+using the same Gaussian column produces a normalized trace of
+the corresponding word product. Independent Gaussian columns
+give zero cross-terms, as does a pair of one deterministic and
+one centered Gaussian column. The transpose of a word reverses
+its order. Thus the stated joint moments give the feature-test
+limits and, through their moduli, the frozen bracket defects.
+
+For common blocks, the feature recursion at fixed reference
+coefficients acts within each block. Its expected normalized feature
+products are the expected products evaluated on a uniform block
+and divided by the block size \(h\). Couple the current and target
+tuples with cost \(d_{\rm block}=W_{p_+}(\pi_d,\bar\pi)\), where
+\(\pi_d,\bar\pi\) are the two block laws. Use the same independent
+feature drives in the two blocks and the norm
+\[
+ \|F\|_{p_+,h}=h^{-1/2}(\Ebb\|F\|_F^{p_+})^{1/p_+}.
+\]
+Each deterministic input error, including that of the combined
+mean marks, is bounded by \(d_{\rm block}/\sqrt h\) in this norm.
+Write \(M_B=h^{-1/2}(\sum_c\|\bar\mu_{c,B}\|+\|\bar w_B^0\|_F)\).
+Conditionally on the target tuple, each target block array has
+root \(p_+\)-th moment at most \(C(1+M_B)\) in the block norm.
+Inductively, bounded covariance operators, fixed coefficients,
+Lipschitz feature maps, and Gaussian moments preserve this envelope.
+
+For paired covariance marks \(S,\bar S\), the shifted square-root
+estimate from \Cref{lem:half-step} gives
+\[
+ \|S^{1/2}-\bar S^{1/2}\|_{\rm op}
+ \le \min\{2\sqrt A,\,2\|S-\bar S\|_F^{1/2}\}.
+\]
+Indeed, with \(\tau=\|S-\bar S\|_F/4>0\), bound the difference
+of the roots of \(S+\tau I_h,\bar S+\tau I_h\) by
+\(\|S-\bar S\|_F/(2\sqrt\tau)\) and each unshifting error by
+\(\sqrt\tau\). Identical marks have zero error. When both matrices
+have floor \(a>0\), the linear estimate
+\(\|S-\bar S\|_F/(2\sqrt a)\) is also available. Taking \(L^{p_+}\) norms
+gives \(q_{\rm block}=\min\{2\sqrt A,2d_{\rm block}^{1/2}\}\) as
+a bound for the root operator difference, with the additional
+option \(d_{\rm block}/(2\sqrt a)\) under the floor condition.
+
+Subtract the covariance actions as
+\[
+ S^{1/2}F-\bar S^{1/2}\bar F
+ =S^{1/2}(F-\bar F)+(S^{1/2}-\bar S^{1/2})\bar F .
+\]
+Condition on both tuples and use the conditional target envelope.
+Splitting at \(M_B=R\) bounds the norm of the second term by
+\(C\Delta_{{\rm op},p_+}(R)\), where
+\begin{equation}\label{eq:block-operator-defect}
+ \Delta_{{\rm op},p_+}(R)
+ =(1+R)q_{\rm block}
+     +2\sqrt A\bigl(\Ebb[(1+M_B)^{p_+}\1_{\{M_B>R\}}]\bigr)^{1/p_+}.
+\end{equation}
+For identically coupled covariance marks this action defect is
+zero. No commutativity is needed.
+
+At fixed coefficients these comparisons give convergence of the
+feature tests by Cauchy--Schwarz, since \(p_+\ge2\). First hold \(R\)
+fixed and then let it increase. This realizes the limiting feature
+tests by the target block program. For the comparison with moving
+coefficients, use \Cref{app:closure} in reveal order with the norm
+\(\|\cdot\|_{p_+,h}\). Each feature bracket error is bounded by
+Cauchy--Schwarz with the corresponding \(L^2\) errors, which the
+\(L^{p_+}\) errors dominate. The regression coefficients and all
+preterminal and backward innovation factors obey the linear bounds
+there. In the feature update, multiplying a coefficient discrepancy
+by an available block array or a Gaussian drive is controlled in
+\(\|\cdot\|_{p_+,h}\) by its uniform moment bound. The action defect
+\eqref{eq:block-operator-defect} is added at each covariance action.
+The same weighted-row and shared-state induction therefore bounds
+the root \(p_+\)-th moment error of the coupled feature paths, and the
+squared cost of the score plan, by a constant times
+\[
+ E_{\rm block}(R)=|\delta-\bar\delta|+\|b^0-\bar b^0\|+d_{\rm type}
+                   +d_{\rm block}/\sqrt h+\Delta_{{\rm op},p_+}(R).
+\]
+The terminal square-root step acts only on the final score. Its
+squared cost is linear in this defect as in \Cref{app:closure}.
+
+Choose the same uniform coordinate in the two blocks, and retain
+its mean mark and weight path. For any block difference \(F-\bar F\),
+the order-\(p\) cost root for this coordinate is at most
+\(h^{1/2-1/p_+}\|F-\bar F\|_{p_+,h}\). This uses the index moment
+comparison for \(p\le p_+\) and the unnormalized \(\ell^{p_+}\)-to-\(\ell^2\)
+comparison within the block. Thus the weight radius is \(O(E_{\rm
+block}(R))\) at fixed \(h\) and horizon. Applying
+\eqref{eq:score-cost-conversion} to the coupled scores gives the
+score radius \(O(h_p(E_{\rm block}(R)))\).
+If there is a remaining block of size less than \(h\), its
+contribution tends to zero provided its total order-\(p_+\) input
+moment divided by \(d\) tends to zero. The bounded operators and
+growth estimates propagate this to its feature path moments, and
+its vanishing mass can be coupled to target paths of bounded
+order-\(p_+\) moment.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{cor:pooled}]
+Use the single block \(U\) with query \(\omega^t=\sigma w^t\)
+and keep the mean shifts \(Y_i d^{-1}\mu^\top w^t\) separate.
+The backward update uses the single feature term \(\sigma p^t\).
+The initialization gives a positive limiting forward variance
+\(\sigma^2\Ebb|\bar w^0|^2\). To propagate positivity without a
+per-class labeled-mass bound, use the pooled backward bracket.
+For each supervised label choose two compact score intervals
+on which the values of the nonconstant scalar loss derivative
+are separated by a positive number. This is possible by
+continuity. Conditional on the row past, its current score has
+a Gaussian law. If the forward innovation standard deviation
+is bounded above and away from zero, and the conditional mean
+lies in a fixed compact interval, both score intervals have
+uniformly positive mass. The two-copy formula for variance
+then gives a uniform positive conditional variance of the
+supervised residual on that event. The bounded second moment
+of the conditional mean gives this event probability at least
+\(1/2\) for a large fixed interval. Averaging over both labels
+gives the pooled backward residual variance lower bound
+proportional to \(\rho\).
+The fresh backward drive contributes
+\(\eta_t^2\sigma^4 V_{{\rm b}}^t/\delta\) to the next forward
+innovation variance. These bounds, the reference envelope
+induction and the Schur complement identity give uniform gaps
+at the fixed horizon.
+
+Now use the common-block argument with \(h=1\), covariance mark
+\(\sigma^2\), and the single signal mark \(\mu\). The covariance
+action defect is zero, and the scalar block input defect is the
+\(W_{p_+}\) distance of the joint \((\mu,w^0)\) law to its limit.
+The typewise score paths still use the four original types.
+Thus the deterministic radii vanish, and the coupling and
+sampling radii vanish at each fixed confidence. The combined
+bounds for arbitrary positive failure budgets give the stated
+trajectory convergence. The shared-state estimate in
+\eqref{eq:induction} also gives \(\max_{t\le T}|b^t-b_{\mathrm{ref}}^t|
+=O_{\Pbb}(m^{-1/2})\) on the coupling. The deterministic comparison in
+\Cref{thm:transport-order} gives \(\max_{t\le T}|b_{\mathrm{ref}}^t-\bar b^t|
+\to0\), which proves the intercept convergence.
+
+Identify the fixed laws in reveal order, using the same marked limiting
+inputs and independent standard Gaussian drives for both recursions. Let
+\(\tilde q^t,\tilde p^t,\tilde w^t\) denote the original scalar forward
+field, backward field, and weight, and write
+\(q_{\mathrm{ref}}^t,p_{\mathrm{ref}}^t\) for the limiting pooled fields.
+In the original recursion the forward query is the weight, with
+\(\sigma\) multiplying the forward field in the score. In the pooled
+recursion the query is \(\sigma\tilde w^t\). The factor \(\sigma^2\)
+cancels in the forward projection equation. Both the forward
+cross-product with the orthogonal query and its innovation standard
+deviation scale by \(\sigma\), giving \(q_{\mathrm{ref}}^t=\sigma\tilde q^t\).
+The scores equal \(\bar b^t+\tilde Y\Ebb[\bar\mu\tilde w^t]+\sigma\tilde q^t\)
+on both sides, and applying the same scalar loss and gate gives the
+same residuals.
+
+Let \(W_+=(\tilde w^0,\ldots,\tilde w^t)\) and
+\(\widetilde Q_+=(\tilde q^0,\ldots,\tilde q^t)\) be row vectors, and
+let \(v^t\) be the residual after projection on the past residuals.
+The backward memory term in \eqref{eq:backward-ref} divided by
+\(\sqrt{\bar\delta}\) is
+\[
+ (\sigma W_+)\bigl(\sigma^2\Ebb[W_+^\top W_+]\bigr)^{-1}
+     \sigma\Ebb[\widetilde Q_+^\top v^t]
+ = W_+\bigl(\Ebb[W_+^\top W_+]\bigr)^{-1}
+     \Ebb[\widetilde Q_+^\top v^t].
+\]
+Both the residual projection and its innovation agree, giving
+\(p_{\mathrm{ref}}^t=\tilde p^t\). The intercept update and the weight
+update also agree, including the coefficient
+\(\sigma/\sqrt{\bar\delta}\) of the backward field. For a constant step size,
+iterating these one-step identities gives the cumulative-memory form of
+the original effective recursion.
+\end{proof}

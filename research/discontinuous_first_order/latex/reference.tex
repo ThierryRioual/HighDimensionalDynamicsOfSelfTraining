@@ -1,0 +1,104 @@
+\section{Gaussian reference and sampling inputs}\label{sec:reference}
+
+\subsection{Exact copy and Gaussian-driven reference}
+For each block and time, take independent matrices
+\(\xi_c^t\in\R^{n_c\times k}\) and \(z_c^t\in\R^{d\times k}\) with iid
+standard Gaussian entries, independent over classes, times, and
+directions. They are the forward and backward drives, respectively.
+The backward drives are used for \(t<T\).
+Write \(\Omega_c,G_c,Q_c,P_c\) for the concatenation of the
+\(\omega_c^s,g_c^s,q_c^s,p_c^s\) through time \(t-1\).
+The feature histories \(\Omega_c,P_c\) are \(d\times kt\) and the row
+histories \(G_c,Q_c\) are \(n_c\times kt\). The subscript \(+\) appends
+the current \(k\)-column block. Write \(\Pi_D\) for ordinary orthogonal
+projection onto the column space of \(D\), with \(\Pi_D=0\) for an empty
+history, and use \({}^\dagger\) for Moore--Penrose inversion.
+
+\paragraph{Exact copy.}
+Use hats for the exact copy, and suppress class indices on the
+histories within a block. The next forward query is computed via
+\eqref{eq:recursion}. Then
+\begin{align}
+ \widehat\alpha^t
+ &=\langle\widehat\Omega,\widehat\Omega\rangle_{I_d/d}^{\dagger}
+       \langle\widehat\Omega,\widehat\omega^t\rangle_{I_d/d},
+ &\widehat u^t&=\widehat\omega^t-\widehat\Omega\widehat\alpha^t,\notag\\
+ \widehat q_c^t
+ &=\widehat Q\widehat\alpha^t
+ +\delta^{-1/2}\widehat G
+    \langle\widehat G,\widehat G\rangle_{I_{n_c}/n}^{\dagger}
+    \langle\widehat P,\widehat u^t\rangle_{I_d/d}
+ +(I-\Pi_{\widehat G})\xi_c^t
+     \langle\widehat u^t,\widehat u^t\rangle_{I_d/d}^{1/2}.
+ \label{eq:forward}
+\end{align}
+Compute all scores and residuals to reveal the backward queries:
+\begin{align}
+ \widehat\beta^t
+ &=\langle\widehat G,\widehat G\rangle_{I_{n_c}/n}^{\dagger}
+       \langle\widehat G,\widehat g^t\rangle_{I_{n_c}/n},
+ &\widehat v^t&=\widehat g^t-\widehat G\widehat\beta^t,\notag\\
+ \widehat p_c^t
+ &=\widehat P\widehat\beta^t
+ +\sqrt\delta\,\widehat\Omega_+
+    \langle\widehat\Omega_+,\widehat\Omega_+\rangle_{I_d/d}^{\dagger}
+    \langle\widehat Q_+,\widehat v^t\rangle_{I_{n_c}/n}
+ +(I-\Pi_{\widehat\Omega_+})z_c^t
+     \langle\widehat v^t,\widehat v^t\rangle_{I_{n_c}/n}^{1/2}.
+ \label{eq:backward}
+\end{align}
+Use the realized feature summaries and row feedback in the shared
+and feature state updates. All square roots in these displays are
+symmetric positive-semidefinite matrix square roots.
+
+\paragraph{Reference.}
+Use the same \(\xi_c^t,z_c^t\). Within each half-step, replace the
+realized products in the coefficients by their reference expectations:
+\begin{align}
+ \alpha_{\mathrm{ref}}^t
+ &=\bigl(\Ebb\langle\Omega_{\mathrm{ref}},\Omega_{\mathrm{ref}}\rangle_{I_d/d}\bigr)^{-1}
+      \Ebb\langle\Omega_{\mathrm{ref}},\omega_{\mathrm{ref}}^t\rangle_{I_d/d},
+ &u_{\mathrm{ref}}^t&=\omega_{\mathrm{ref}}^t-
+                         \Omega_{\mathrm{ref}}\alpha_{\mathrm{ref}}^t,\notag\\
+ \beta_{\mathrm{ref}}^t
+ &=\bigl(\Ebb\langle G_{\mathrm{ref}},G_{\mathrm{ref}}\rangle_{I_{n_c}/n}\bigr)^{-1}
+      \Ebb\langle G_{\mathrm{ref}},g_{\mathrm{ref}}^t\rangle_{I_{n_c}/n},
+ &v_{\mathrm{ref}}^t&=g_{\mathrm{ref}}^t-
+                         G_{\mathrm{ref}}\beta_{\mathrm{ref}}^t.
+ \label{eq:ref-coefficients}
+\end{align}
+Here and below inverses on nonempty histories are ordinary inverses
+under \eqref{eq:history-gaps}. The forward and backward products are
+\begin{align}
+ q_{c,\mathrm{ref}}^t
+ ={}&Q_{\mathrm{ref}}\alpha_{\mathrm{ref}}^t
+ +\delta^{-1/2}G_{\mathrm{ref}}
+    \bigl(\Ebb\langle G_{\mathrm{ref}},G_{\mathrm{ref}}\rangle_{I_{n_c}/n}\bigr)^{-1}
+       \Ebb\langle P_{\mathrm{ref}},u_{\mathrm{ref}}^t\rangle_{I_d/d}\notag\\
+ &+\xi_c^t\bigl(\Ebb\langle u_{\mathrm{ref}}^t,u_{\mathrm{ref}}^t\rangle_{I_d/d}\bigr)^{1/2},
+ \label{eq:forward-ref}\\
+ p_{c,\mathrm{ref}}^t
+ ={}&P_{\mathrm{ref}}\beta_{\mathrm{ref}}^t
+ +\sqrt\delta\,\Omega_{\mathrm{ref},+}
+    \bigl(\Ebb\langle\Omega_{\mathrm{ref},+},\Omega_{\mathrm{ref},+}\rangle_{I_d/d}\bigr)^{-1}
+       \Ebb\langle Q_{\mathrm{ref},+},v_{\mathrm{ref}}^t\rangle_{I_{n_c}/n}\notag\\
+ &+z_c^t\bigl(\Ebb\langle v_{\mathrm{ref}}^t,v_{\mathrm{ref}}^t\rangle_{I_{n_c}/n}\bigr)^{1/2}.
+ \label{eq:backward-ref}
+\end{align}
+Between the reveals apply the same score and residual maps. Supply
+the deterministic inputs \(\Ebb s_{\mathrm{ref}}^t\) and
+\(\Ebb\gamma_{\mathrm{ref}}^t\) to the corresponding maps in
+\eqref{eq:recursion}, where the expectation is taken after evaluating
+the feature summary or row feedback on the reference arrays. This
+prescription makes the shared state and the feature-dependent score
+shifts deterministic. Each reference row's history is a function of
+its own Gaussian forward drives and the deterministic coefficients.
+The feature arrays are functions of the feature drives and
+deterministic inputs.
+
+The conditional channel covariance in \eqref{eq:forward-ref} is
+\(\Ebb\langle u_{\mathrm{ref}}^t,u_{\mathrm{ref}}^t\rangle_{I_d/d}\),
+and the rows of its fresh term are independent. In \eqref{eq:forward},
+the row cross-covariance between indices \(i,j\) of the fresh term is
+\((I-\Pi_{\widehat G})_{ij}
+\langle\widehat u^t,\widehat u^t\rangle_{I_d/d}\).

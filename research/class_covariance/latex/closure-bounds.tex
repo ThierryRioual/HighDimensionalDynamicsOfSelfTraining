@@ -1,0 +1,283 @@
+\subsection{Deterministic radius recursion}
+We compare the reference at the current dimensions to a well-defined
+barred recursion. On the row side use the same scalar standard normals
+for the two paths of each type $(c,e)$. Write a row column by its
+scalar versions $F_{c,e}$. On the feature side compare each current
+feature expression $F$ to $F^\circ$ on the same Gaussian vectors.
+The additional input for an expected feature bracket is an upper bound
+on the discrepancy
+\begin{equation}\label{eq:feature-defect}
+ \left|[F^\circ,H^\circ]_w-[\bar F,\bar H]_w\right|
+ =
+ \left|\frac1d\Ebb (F^\circ)^\top H^\circ-[\bar F,\bar H]_w\right|.
+\end{equation}
+At fixed $T$ this uses a finite list of pairs from the recursion through
+the terminal score. It can also be used for any additional observable
+brackets. In the common block setting below the feature columns can
+instead be compared directly on a coupled pair of blocks. The same
+radius recursion then uses the block bracket discrepancies.
+
+Use $D(F)$ for an upper bound on the error of an individual expression.
+For feature columns in the frozen comparison it bounds
+$(d^{-1}\Ebb\|F-F^\circ\|^2)^{1/2}$. For a row column of type $(c,e)$ it
+bounds $\|F_{c,e}-\bar F_{c,e}\|_{L^2}$, and for deterministic coefficients
+use the Euclidean or matrix operator norm. In the formulas below
+$\|F\|_*$ is the corresponding mean-square norm of an uncentered
+column. For a history use the square root of the sum of its squared
+column bounds, both for sizes and for errors. In expressions such as
+$\|\bar F\|_*$ on the feature side use the norm of the frozen expression,
+or the limiting block norm when comparing coupled blocks.
+
+Start with $D(b^0)=d_b$, $D(\delta)=d_\delta$ and $D(\rho)=d_{\rm type}$
+as bounds. In the frozen comparison the feature inputs have zero
+error, including $\mu,w^0$ and all Gaussian drives. One can use
+the exact multiplier discrepancies in the rules below. Alternatively,
+with $\delta_-=\min(\delta,\bar\delta)>0$, use
+\begin{align}
+ D(\delta^{-1/2})&=\frac{d_\delta}{2\delta_-^{3/2}},&
+ D(\sqrt\delta)&=\frac{d_\delta}{2\sqrt{\delta_-}},\notag\\
+ D(\rho^{-1})&=\frac{d_{\rm type}}{\rho\bar\rho},&
+ D((1-\rho)^{-1})&=\frac{d_{\rm type}}{(1-\rho)(1-\bar\rho)} .
+ \label{eq:closure-multipliers}
+\end{align}
+
+\paragraph{Brackets and linear operations.}
+For the error of a scalar feature bracket use
+\begin{align}
+ D([F,H]_w)
+ &=
+ D(F)\|H\|_*+\|\bar F\|_*D(H)
+ +\left|[F^\circ,H^\circ]_w-[\bar F,\bar H]_w\right| .
+ \label{eq:closure-feature-rate}
+\end{align}
+An upper bound can replace the absolute difference in the last term.
+For row brackets in block $c$, use
+\begin{align}
+ D([F,H]_c)
+ &=\sum_{e=0}^1 p_{c,e}
+   \bigl(D(F_{c,e})\|H_{c,e}\|_{L^2}
+           +\|\bar F_{c,e}\|_{L^2}D(H_{c,e})\bigr)\notag\\
+ &\quad+\sum_{e=0}^1|p_{c,e}-\bar p_{c,e}|
+            \|\bar F_{c,e}\|_{L^2}\|\bar H_{c,e}\|_{L^2}.
+ \label{eq:closure-row-rate}
+\end{align}
+For an expected signed or unsigned feedback, sum these bounds over all
+types with $F_{c,e}=1$ or $F_{c,e}=c$ and $H_{c,e}=g_{c,e}^t$. This
+uses $D(1)=D(c)=0$. For a vector or matrix of brackets take the
+square root of the sum of squared entry bounds. Linear and penalty
+operations, and the covariance action in the frozen comparison, use
+\begin{align}
+ D\left(\sum_j a_jF_j\right)
+ &=\sum_j \bigl(|a_j|D(F_j)+D(a_j)\|\bar F_j\|_*\bigr),\notag\\
+ D(j'(F))&=L_jD(F),\qquad
+ D(\Sigma_c^{1/2}F)=\|\Sigma_c^{1/2}\|_{\rm op}D(F).
+ \label{eq:closure-feature-ops}
+\end{align}
+Column sizes in these formulas may be replaced by upper bounds.
+Such bounds can be computed by addition of absolute coefficient
+times input size, with the factors $\|\Sigma_c^{1/2}\|_{\rm op}$
+for the square roots, $|j'(0)|+L_j\|F\|_*$ for a penalty derivative
+and $C_f(1+\|r\|_{L^2})$ for a row residual. A new standard normal
+has mean-square norm one in each convention. Begin with the actual
+normalized norms of $\mu,w^0,\1_d$, their target sizes when relevant,
+and the intercepts. These operations also bound the path sizes for
+any of the four types, including zero-mass types.
+
+\paragraph{Memory and scale in one reveal.}
+Use the history assignments $(H,x,L;J,F)$ and multiplier $k$ in
+the table of \Cref{app:half-step-inputs}. The forward multiplier is
+$k=\delta^{-1/2}$ and the backward multiplier is $k=\sqrt\delta$.
+Suppress the bracket subscripts in this paragraph and set
+\[
+ \begin{gathered}
+ K_H=[H,H],\quad h_x=[H,x],\quad K_J=[J,J],\qquad
+ \alpha=K_H^{-1}h_x,\\[-1pt]
+ \chi=[L,x]-[L,H]\alpha,\qquad \zeta=K_J^{-1}\chi,\qquad
+ s^2=[x,x]-h_x^\top\alpha .
+ \end{gathered}
+\]
+The output is $F\alpha+kJ\zeta+sz$ with the shared fresh normal $z$.
+The same definitions with bars apply in the target system. For the two
+nonempty current Grams use lower eigenvalue bounds $l_H,l_J>0$. Take
+\begin{align}
+ D(\alpha)
+ &=\frac{D(h_x)+D(K_H)\|\bar\alpha\|}{l_H},\notag\\
+ D(\chi)
+ &=D([L,x])+D([L,H])\|\bar\alpha\|+\|[L,H]\|_{\rm op}D(\alpha),\notag\\
+ D(\zeta)
+ &=\frac{D(\chi)+D(K_J)\|\bar\zeta\|}{l_J},\notag\\
+ V&=D([x,x])+D(h_x)\|\bar\alpha\|+\|h_x\|D(\alpha),\notag\\
+ D(s)&=\min\{\sqrt V,V/(s+\bar s)\}\quad(s+\bar s>0),
+ \qquad D(s)=0\quad(s+\bar s=0).
+ \label{eq:closure-coeff-rate}
+\end{align}
+If $H$ is empty the $\alpha$ terms are zero. If $J$ is empty omit
+the second regression and its memory terms. The output radius is
+\begin{align}
+ &D(F\alpha+kJ\zeta+sz) \notag\\
+ &\quad= D(F)\|\bar\alpha\|+\|F\|_*D(\alpha)
+       +|k|\bigl(D(J)\|\bar\zeta\|+\|J\|_*D(\zeta)\bigr)
+       +D(k)\|\bar J\|_*\|\bar\zeta\|+D(s).
+ \label{eq:closure-product-rate}
+\end{align}
+In a forward reveal compute the output error separately in each
+type, using the same coefficient bounds for the block.
+
+\paragraph{Score, gate, and parameter updates.}
+Use $D(m^t)=D([\mu,w^t]_w)$ and take
+\begin{equation}\label{eq:closure-score-rate}
+ D(r_{c,e}^t)=D(b^t)+D(m^t)+D(q_{c,e}^t).
+\end{equation}
+At $t=0$ the forward histories are empty, so the output error in
+$q_{c,e}^0$ is just the discrepancy of the initial forward scales.
+Its squared-scale discrepancy in the frozen comparison is the input
+\eqref{eq:feature-defect} for $F=H=\Sigma_c^{1/2}w^0$.
+For $t<T$ and $D(r_{c,e}^t)>0$, use any $\gamma>0$ and the bound
+\begin{align}
+ D(g_{c,e}^t)
+ &= L_fD(r_{c,e}^t)+C_\ell(1+\|\bar r_{c,e}^t\|_{L^2})
+                   \left(eD(\rho^{-1})
+                      +\pi(1-e)D((1-\rho)^{-1})\right)\notag\\
+ &\quad+(1-e)J_f
+    \sqrt{\min\left\{1,\
+     \Pbb\!\left(\min_{\kappa\in\{\kappa_-,\kappa_+\}}
+                            |\bar r_{c,e}^t-\kappa|\le\gamma\right)
+                         +D(r_{c,e}^t)^2/\gamma^2\right\}} .
+ \label{eq:closure-gate-rate}
+\end{align}
+Here $C_\ell=\max\{L_\ell,\max_c|\ell'(c,0)|\}$ and $L_f,J_f$
+use the current normalization. When $D(r_{c,e}^t)=0$ omit the
+jump term. A positive limiting forward scale $\bar s_{{\rm f},c}^t$
+bounds the band probability by $4\gamma/(\sqrt{2\pi}\bar s_{{\rm f},c}^t)$.
+For $D(r_{c,e}^t)>0$ one can choose
+$\gamma=(\sqrt{2\pi}\bar s_{{\rm f},c}^tD(r_{c,e}^t)^2/4)^{1/3}$.
+The two terms inside the square root before capping at one then
+sum to $2(4/(\sqrt{2\pi}\bar s_{{\rm f},c}^t))^{2/3}D(r_{c,e}^t)^{2/3}$.
+
+After the backward reveal, write $\zeta^t=\sum_{c,e}p_{c,e}\Ebb g_{c,e}^t$
+and $\chi^t=\sum_{c,e}cp_{c,e}\Ebb g_{c,e}^t$ for the two feedbacks.
+The updates give
+\begin{align}
+ D(b^{t+1})
+ &=D(b^t)+\eta D(\zeta^t),\notag\\
+ D(w^{t+1})
+ &=(1+\eta\lambda L_j)D(w^t)
+       +\eta\bigl(|\chi^t|D(\mu)+D(\chi^t)\|\bar\mu\|_*\bigr)\notag\\
+ &\quad+\eta\sum_c\left(\delta^{-1/2}D(\Sigma_c^{1/2}p_c^t)
+               +D(\delta^{-1/2})\|\overline{\Sigma_c^{1/2}p_c^t}\|_*\right).
+ \label{eq:closure-update-rate}
+\end{align}
+Here the barred column inside the size has the meaning used in
+\eqref{eq:closure-feature-ops}. The computation continues in the
+order $\omega_c^t,q_c^t,r_c^t,g_c^t,p_c^t,b^{t+1},w^{t+1}$,
+stopping at $r_c^T$.
+
+In particular, \eqref{eq:closure-transport-r} is a finite bound from
+the supplied bracket discrepancies and $d_{\rm type},d_\delta,d_b$.
+\eqref{eq:closure-transport-w} additionally uses the geometry of the
+coordinate map in the penalty basis. Projection onto the initial
+marks gives lower bounds on the deterministic path errors:
+\begin{align*}
+ W_2^2(\nu_{r,\rm ref},\nu_r)&\ge d_{\rm type},\\
+ W_2(\nu_{w,\rm ref},\nu_w)&\ge
+ W_2\!\left(d^{-1}\textstyle\sum_k\delta_{(\mu_k,w_k^0)},\
+                        \mathcal L(\tilde\mu,\tilde w^0)\right),
+\end{align*}
+when $\nu_w$ has that initial marginal. The first bound follows
+because a mismatched score type has squared mark cost at least one
+and every type coupling mismatches mass at least $d_{\rm type}$.
+Convergence of input quantities alone prescribes no rate in dimension.
+Specifying numerical moduli in
+\eqref{eq:feature-defect} and \eqref{eq:coordinate-defect} gives a
+deterministic radius without a probability term.
+
+\subsection{A quantitative input condition in the common block case}
+Let both covariances be block diagonal for the same partition in the
+penalty basis, with all blocks of size $k$. Couple a uniformly chosen
+observed block tuple $(\Sigma_{+,B},\Sigma_{-,B},\mu_B,w_B^0)$ to
+its target block tuple under a joint $W_2$ coupling. Write $d_{\rm block}$
+for the joint $W_2$ distance with Frobenius matrix and Euclidean vector
+costs. Draw the same standard block normals for the two systems,
+independently of the pair of tuples. Use $\|V\|_*=(k^{-1}\Ebb\|V\|^2)^{1/2}$
+and compare feature columns directly to their barred block versions.
+The bracket \eqref{eq:closure-feature-rate} now uses only its first two
+terms, with no frozen discrepancy, since both feature brackets are
+normalized products on the coupled block space. Start with
+\[
+ D(\mu),D(w^0)\ \le\ \frac{d_{\rm block}}{\sqrt k}.
+\]
+For instance, the initial signal overlap satisfies
+\[
+ |m^0-\bar m^0|
+ \le (\|w^0\|_*+\|\bar\mu\|_*)\,\frac{d_{\rm block}}{\sqrt k}.
+\]
+In the scalar block case with fixed covariance marks,
+$d_{\rm block}$ is the $W_2$ error of the joint $(\mu,w^0)$ input law.
+
+Let $M_B=(\|\bar\mu_B\|+\|\bar w_B^0\|)/\sqrt k$ for the target block.
+For each target block expression $\bar V$ choose $C(\bar V)$ such
+that its normalized root conditional second moment given the target
+tuple is at most $C(\bar V)(1+M_B)$. Take $C=1$ for primitive columns,
+the sum of absolute coefficients times the input $C$'s for a linear
+combination, $\sqrt A\,C$ for a covariance square root, and
+$|j'(0)|+L_j C$ for the penalty derivative. For any $R>0$ take
+\begin{align}
+ D(\Sigma_c^{1/2}V)
+ &=\sqrt A D(V)+C(\bar V)
+ \left[(1+R)q_{\rm block}
+  +2\sqrt A\left\{\Ebb(1+M_B)^2\1_{\{M_B>R\}}\right\}^{1/2}\right],
+ \label{eq:closure-block-op}\\
+ q_{\rm block}
+ &=\min\{2\sqrt A,\ 2d_{\rm block}^{1/2}\}.\notag
+\end{align}
+When the covariance floor $a>0$ holds for both tuples one can include
+$d_{\rm block}/(2\sqrt a)$ in the minimum. When they have exactly the
+same covariance mark in the chosen coupling, use just $\sqrt A D(V)$
+for that operator. In particular no truncation is needed for fixed
+spherical matrices.
+
+\begin{lemma}[Block input bound]\label{lem:block-transport}
+In the preceding common block setting, compute the radii using
+\eqref{eq:closure-block-op} in place of the last rule in
+\eqref{eq:closure-feature-ops}. The score bound
+\eqref{eq:closure-transport-r} and the intercept radii remain valid.
+For $\nu_w$ given by the marked limiting block path and a uniform
+coordinate within the block, the direct bound is
+\begin{equation}\label{eq:closure-transport-block}
+ W_2^2(\nu_{w,\rm ref},\nu_w)
+ \le D(\mu)^2+\sum_{t=0}^T D(w^t)^2.
+\end{equation}
+\end{lemma}
+
+\subsection{Fixed spherical covariance marks}
+For scalar blocks, coupling these
+initial marks gives
+\[
+ |m^0-\bar m^0|\le
+ \bigl(\|w^0\|/\sqrt d+\|\tilde\mu\|_{L^2}\bigr)d_{\rm init},
+ \qquad
+ |s_{{\rm f},c}^0-\bar s_{{\rm f},c}^0|\le\sigma_c d_{\rm init}.
+\]
+The first inequality uses the two-product decomposition for
+$\mu w^0-\tilde\mu\tilde w^0$ and the second uses the reverse
+triangle inequality for the two weight norms. These estimates give
+the initial score radii with the additional error $d_b$.
+
+For the frozen-path bound \eqref{eq:closure-transport-w} in this
+case one can also compute a Lipschitz bound $L(F)$ in the two
+initial scalar marks of a frozen feature column $F$, with the
+Gaussian drives fixed. Start with $L(w^0)=L(\mu)=1$.
+If $\bar\beta_c(t,s)$ and $\bar\zeta_{{\rm b},c}(t,s)$ are the
+barred backward memory coefficients of \eqref{eq:backward-error},
+the recursion gives
+\begin{align*}
+ L(p_c^t)&=\sum_{s<t}|\bar\beta_c(t,s)|\,L(p_c^s)
+           +\sqrt{\bar\delta}\,\sigma_c
+                        \sum_{s\le t}|\bar\zeta_{{\rm b},c}(t,s)|\,L(w^s),\\
+ L(w^{t+1})&=(1+\eta\lambda L_j)L(w^t)
+             +\eta|\bar\chi^t|+\eta\bar\delta^{-1/2}\sum_c\sigma_c L(p_c^t).
+\end{align*}
+The additive Gaussian terms cancel when the marks are varied with
+the same drives. Thus the same input coupling proves
+$d_{\rm coord}\le (1+\sum_{t=0}^T L(w^t)^2)^{1/2}d_{\rm init}$.
+

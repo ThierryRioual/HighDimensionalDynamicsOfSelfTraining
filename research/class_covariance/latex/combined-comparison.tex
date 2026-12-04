@@ -1,0 +1,70 @@
+\section{Combined bounds and the common spherical model}
+\label{sec:combined}
+
+\begin{theorem}[Combined finite-confidence comparison]\label{cor:moving}
+Use the same current reference in the three terms of
+\eqref{eq:three-errors}. Take positive failure budgets
+$\beta_0+\beta_w+\beta_r\le\beta<1$. For $s=w,r$, take $B_{s,1}$
+from a common comparison event at confidence $1-\beta_0$.
+The radii in \eqref{eq:weighted-master} apply when its test passes,
+with \eqref{eq:score-without-jumps} available on the same event under
+the conditions of \Cref{cor:score-without-jumps}.
+Under the extra tests of \Cref{lem:score-rematch-finite}, one can use
+its score radius at budget $\beta_0$ and the weight and intercept
+radii from \eqref{eq:weighted-master} evaluated at its internal
+budget $\beta_0/3$. Other options for the common comparison event
+are \eqref{eq:quant-main}, \eqref{eq:elliptic-master},
+\eqref{eq:mixed-master} and \eqref{eq:mixed-w2}, each with its own tests.
+Let $B_{s,2}$ be an applicable radius from
+\Cref{lem:ref-sampling} for side $s$ at confidence $1-\beta_s$.
+Then on the trajectory coupling, with probability at least $1-\beta$,
+simultaneously for $s=w,r$,
+\begin{equation}\label{eq:combined-moving}
+ W_2(\widehat\nu_s,\nu_{s,\rm ref})\le B_{s,1}+B_{s,2}.
+\end{equation}
+For either side with a specified fixed law and deterministic radius
+$B_{s,3}$ from \Cref{prop:weighted-closure,lem:closure-transport,lem:block-transport},
+on the same event,
+\begin{equation}\label{eq:combined-fixed}
+ W_2(\widehat\nu_s,\nu_s)\le B_{s,1}+B_{s,2}+B_{s,3}.
+\end{equation}
+For the intercept, add $D_{\rm in}K(b^t)$ from \Cref{prop:weighted-closure},
+or $D(b^t)$ from \Cref{lem:closure-transport}, to the corresponding
+radius from the chosen comparison event. The radius in
+\eqref{eq:weighted-master} is $C_t\sqrt{v/m}$ evaluated at the
+budget of that event. The alternatives are
+$E_t$ with \eqref{eq:quant-main},
+$C_{\rm path}x^{a_T}$ with \eqref{eq:elliptic-master},
+$C_t L_{\beta_0}^{t-1}\sqrt{v/m}$ with \eqref{eq:mixed-master}
+using its values of $v$ and $C_t$, or $\bar x_t$ with \eqref{eq:mixed-w2},
+for $1\le t\le T$.
+The time-zero intercept error is $d_b$.
+\end{theorem}
+
+\begin{corollary}[The original spherical trajectory theorem]\label{cor:pooled-isotropic}
+Use the common spherical model and the original loss and penalty
+regularity. Write
+\begin{equation}\label{eq:isotropic-init-defect}
+ d_{\rm init}=W_2\left(
+ \frac1d\sum_{k=1}^d\delta_{(\mu_k,w_k^0)},\
+   \mathcal L(\tilde\mu,\tilde w^0)\right).
+\end{equation}
+Suppose $d_{\rm init},d_{\rm type},d_\delta,d_b\to0$,
+$\bar\delta\in(0,\infty)$, the limiting class and supervision
+marginals are in $(0,1)$, and $\Ebb[(\tilde w^0)^2]>0$.
+These are the original manuscript's asymptotic and initialization
+hypotheses. The pooled construction satisfies
+\Cref{cor:moving} with the covariance certificate
+\eqref{eq:pooled-certificate} and the deterministic block radii.
+In particular, each error in \eqref{eq:three-errors} tends to
+zero in probability for $s=w,r$, and
+$\max_{t\le T}|b^t-\bar b^t|\to0$ in probability. The fixed laws
+are those of the manuscript's effective processes, recovering its
+Theorem~4.7.
+\end{corollary}
+
+For the common spherical covariance, group all rows into one
+Gaussian block in the conditional recursion. The scores retain
+their row-specific shifts $Y_i m^t$. The pooled residual variance
+bound uses the combined mass of the labeled rows, allowing either
+labeled type to have zero limiting mass.

@@ -1,0 +1,241 @@
+\section{Proof of the reference sampling bounds}\label{app:sampling}
+
+\subsection{Independent score paths}
+Use the shells
+\[
+ A_0=[-1,1]^q,\qquad
+ A_j=[-2^j,2^j]^q\setminus[-2^{j-1},2^{j-1}]^q\quad(j\ge1).
+\]
+At level \(\ell\), partition the box of radius \(2^j\) into
+\(2^{q\ell}\) dyadic cubes of side \(2^{j+1-\ell}\), and intersect
+each cube with the shell and with each mark. Write \(\mathcal P_{j,\ell}\)
+for the resulting partition. For measures \(\widehat\nu,\nu\) with
+equal masses at each mark, define
+\[
+ D_{j,\ell}=\sum_{C\in\mathcal P_{j,\ell}}
+                       |\widehat\nu(C)-\nu(C)|,\qquad
+ F_p=\sum_{j,\ell\ge0}2^{p(j-\ell)}D_{j,\ell}.
+\]
+Match common mass within each finest cell at depth \(h\), then
+within each parent cell of the same mark. The mass moved in shell
+\(j\) at level \(\ell<h\) is at most \(D_{j,\ell+1}/2\),
+and its \(p\)-th cost per unit mass is at most
+\((2\sqrt q\,2^{j-\ell})^p\). Finally match all remaining excess
+and deficit shell masses at each mark. A transfer from shell \(j\)
+to shell \(j'\) costs at most \(C_{p,q}(2^{pj}+2^{pj'})\) per unit
+mass. The finest-level cost tends to zero since it is bounded by
+a constant times \(2^{-ph}\) times the sum of the \(p\)-th marginal
+moments. This gives the marked dyadic bound
+\citep[Lemma 5]{fournier2015rate}
+\begin{equation}\label{eq:marked-dyadic}
+ W_p^p(\widehat\nu,\nu)\le C_{p,q} F_p.
+\end{equation}
+
+For the empirical reference and its mean, put \(\rho_j=\nu(A_j)\),
+where the shell mass sums over marks. Independence of the rows
+gives \(\sum_{C\in\mathcal P_{j,\ell}}\Var(\widehat\nu(C))\le \rho_j/n\).
+Indeed, each row contributes an indicator vector with at most one
+nonzero entry, and the sum of its variances is at most its
+probability of lying in this shell. Thus
+\[
+ \Ebb D_{j,\ell}\le\min\{2\rho_j,\sqrt{N_{\rm type}}\,
+                          2^{q\ell/2}\sqrt{\rho_j/n}\}
+ \le C_{\rm type}\sqrt{\rho_j}\min\{1,2^{q\ell/2}/\sqrt n\}.
+\]
+After scaling the score coordinates by \(B_{r,u}^{-1}\),
+\(\rho_j\le2^{-u(j-1)}\) for \(j\ge1\). Hence
+\(\sum_j2^{pj}\sqrt{\rho_j}\le C_{p,u}\) for \(u>2p\).
+Substitution in \eqref{eq:marked-dyadic} and restoration of scale
+prove \eqref{eq:score-sampling-mean}. The polynomial and logarithmic
+orders in \eqref{eq:score-sampling-orders} follow by splitting
+the sum at \(\lfloor\log_2(n)/q\rfloor\).
+
+Under the exponential input, work instead with scores scaled by
+\(J_r^{-1}\), denoting the scaled rows by \(X_i\).
+Now \(\Ebb e^{\|X_i\|^2}\le2\), and \(\rho_j\le2e^{-4^{j-1}}\)
+for \(j\ge1\), so \(\Ebb F_p\le C_p C_{\rm type}S_{p,q,n}\).
+Replacing one row \(x\) by \(y\), keeping the mark fixed, changes
+\(F_p\) by at most
+\[
+ \frac{C_p}{n}\bigl(1+\|x\|^p+\|y\|^p\bigr).
+\]
+This follows by summing the geometric level weights in the two
+affected shells, whose outer radii are at most \(2(1+\|x\|)\)
+and \(2(1+\|y\|)\).
+
+For \(p\le2\), let \(D_i^*\) be the Doob increment of \(F_p\) on
+revealing row \(i\). The replacement estimate integrated against
+an independent copy gives
+\[
+ n|D_i^*|\le C_p(1+\|X_i\|^p+\Ebb\|X_i\|^p).
+\]
+Since \(\|X_i\|^p\le1+\|X_i\|^2\), its conditional moments satisfy
+\(\Ebb[|D_i^*|^a\mid X_1,\ldots,X_{i-1}]
+ \le(a!/2)\sigma^2 B^{a-2}\) for integers \(a\ge2\), with
+\(\sigma^2=C_p/n^2\) and \(B=C_p/n\). For \(p>2\),
+replace each row of norm greater than
+\(R=\sqrt{\log(2n)+v_r}\) by zero, preserving its mark. Use the
+same target measure in \(F_p\). The truncated statistic agrees
+with the original one except on an event of probability at most
+\(2ne^{-R^2}\le\beta_r/2\). The expectations of the statistics
+differ by at most \(C_pe^{-R^2/2}\), by summing the replacement
+bound and using the exponential input. Its truncated Doob
+increments have conditional variance at most \(C_p/n^2\) from
+the same replacement estimate and the bounded \(2p\)-th moments.
+Their absolute values are bounded by \(C_pR^p/n\), which gives
+the same conditional moment inequality with \(B=C_p R^p/n\).
+
+In either case, expand the conditional exponential using the
+zero conditional mean and iterate to bound the log moment
+generating function of the centered statistic by
+\(n\sigma^2\lambda^2/[2(1-B\lambda)]\) for \(0\le\lambda<1/B\).
+The Chernoff bound gives an upper deviation of
+\(\sqrt{2n\sigma^2v_r}+Bv_r\) with failure probability \(e^{-v_r}\).
+The truncation bias is bounded by \(C_p\sqrt{v_r/n}\).
+Combine the events, apply \eqref{eq:marked-dyadic}, and restore
+the scale \(J_r\) to obtain \eqref{eq:score-sampling}.
+
+\begin{proof}[Proof of \Cref{prop:initial-sampling}]
+Use the monotone quantile coupling within each type, which is
+optimal for convex powers of the absolute displacement on the
+line. For a standard normal and a type of size \(N\), its expected
+squared displacement is at most \(C\log\log(e^eN)/N\) by
+\citet[Theorem 1]{berthet2020exact} and finiteness for fixed \(N\).
+Sum with weights \(N/n\) after scaling by the type standard
+deviations. The resulting expected squared cost divided by
+\(\sigma_{\max}^2\) is at most
+\(C N_{\rm type}\log\log(e^e n)/n\).
+The claim is immediate if \(\sigma_{\max}=0\).
+
+For \(p\le2\), apply Jensen's inequality to the plan and then
+to the expected cost. For \(p>2\), the displacement divided by
+\(\sigma_{\max}\) has Gaussian tails under the joint law that
+first draws the empirical observations and then a pair from the
+plan. Both standardized marginals within every nondegenerate
+type are standard Gaussian under that joint law. On displacements
+of size at most a sufficiently large multiple of
+\(\sigma_{\max}\sqrt{L_n}\), bound the \(p\)-th cost by the
+squared cost times \(C_p(\sigma_{\max}\sqrt{L_n})^{p-2}\).
+The expected cost above this cutoff is \(O_p(\sigma_{\max}^p/n^2)\).
+Taking the corresponding roots gives the first term of
+\eqref{eq:initial-sampling} as an expectation bound.
+The Gaussian-input Lipschitz constant of the distance is at
+most \(\sigma_{\max}n^{-1/p_+}\) by equal-index matching and
+the normalized \(\ell^p\) bound. Gaussian concentration proves
+the result.
+\end{proof}
+
+\subsection{Dependent feature coordinates}
+Scale the paths by \(B_w^{-1}\) for the expectation estimate.
+Write \(F_j\) for a scaled path and \(M_j=\Ebb F_j\).
+The stacked map is \(1\)-Lipschitz and
+\(d^{-1}\sum_j\|M_j\|^2\le1\). Gaussian concentration applied to
+each coordinate gives, for every fixed \(a<\infty\),
+\[
+ \sup_j \Ebb\|F_j-M_j\|^a\le C_{a,D},\qquad
+ \Pbb(\|F_j-M_j\|_\infty>u)\le2D e^{-u^2/2}.
+\]
+We construct plans for cost order \(p_+\ge2\). For \(p<p_+\) the
+normalized \(p\)-th cost root is bounded by the \(p_+\)-th cost
+root on the same plan.
+
+For a deterministic subset of indices of mass \(\rho\), clip the
+paths and their marginals to the box \([-R,R]^D\). For the
+level-\(\ell\) grid of vertices \(\mathcal V_\ell\) with mesh
+\(h_\ell=2R2^{-\ell}\), use the multilinear rounding kernel
+\[
+ K_\ell(x,v)=\prod_{a=1}^D(1-|x_a-v_a|/h_\ell)_+,
+ \qquad v\in\mathcal V_\ell .
+\]
+The weights sum to one and satisfy, by multilinearity on the
+finer cells,
+\[
+ K_\ell(x,v)=\sum_{u\in\mathcal V_{\ell+1}}
+                  K_{\ell+1}(x,u)K_\ell(u,v).
+\]
+Let \(D_\ell\) be the sum of absolute differences between the
+empirical and mean grid masses. Match common mass at a fine
+level and use the kernels to move the remainder to coarser
+vertices. The signed difference at each coarser level is
+the difference of its own grid masses, by the displayed
+composition rule. Endpoints first matched at level \(\ell\)
+remain within \(\sqrt D\sum_{a\ge\ell}h_a\) of that vertex,
+and the mass first matched there is at most \(D_{\ell+1}/2\).
+At level zero finish any remaining transport within the box.
+Keeping the original endpoints and letting the finest mesh
+tend to zero gives a clipped cost of order \(p_+\) at most
+\[
+ C_{p_+,D}R^{p_+}\sum_{\ell\ge0}2^{-p_+\ell}D_\ell .
+\]
+
+For each vertex \(v\), the random mass is
+\(S_v=d^{-1}\sum_{j\in I}K_\ell(\operatorname{clip}_R(F_j),v)\).
+Each kernel is \(\sqrt D/h_\ell\)-Lipschitz, with derivative
+zero outside its closed support. By the stacked Lipschitz bound,
+the squared local Lipschitz constant of \(S_v\) is at most
+\(D/(d^2h_\ell^2)\) times the number of paths whose clipped
+locations lie in that support. At each location at most \(3^D\)
+closed supports overlap. Gaussian Poincar\'e and Cauchy--Schwarz,
+using \(|\mathcal V_\ell|\le2^D2^{D\ell}\), give
+\[
+ \sum_v\Var(S_v)\le D3^D\rho/(dh_\ell^2),
+ \qquad
+ \Ebb D_\ell\le C_D\rho
+    \min\left\{1,\frac{2^{(D/2+1)\ell}}{\sqrt{d\rho R^2}}\right\}.
+\]
+This step permits arbitrary dependence among the feature paths.
+
+Put \(\gamma=\min\{p_+/(D+2),1/2\}\) and \(A=A_{p_+,D,d}\).
+In the series for the clipped cost, write
+\(\alpha=D/2+1\), \(u=(d\rho R^2)^{-1/2}\) and split where
+\(u2^{\alpha\ell}\) reaches one. The series of \(2^{-p_+\ell}\)
+times the minimum is bounded by a constant times \(u^{p_+/\alpha}\)
+for \(p_+<\alpha\), by \(u[1+\log_+(1/u)]\) for \(p_+=\alpha\),
+and by \(u\) for \(p_+>\alpha\). Thus for radii polynomially
+bounded in \(d\), the expected clipped cost is at most
+\[
+ C_{p_+,D}A(\rho R^2)^{1-\gamma}R^{p_+-2}.
+\]
+
+Take \(R_0=\sqrt{C_{p_+} L_d}\) with \(C_{p_+}\) sufficiently large.
+Group the means into the central band \(\|M_j\|\le R_0\)
+and outer bands \(2^{h-1}R_0<\|M_j\|\le2^hR_0\). Retain bands
+through the first radius \(2^hR_0\ge H\), and clip in each
+band at twice its upper radius \(R_h\). A clipping displacement
+requires \(\|F_j-M_j\|_\infty>R_0\), and its norm is bounded by
+\(\|F_j-M_j\|\) because the box contains \(M_j\). The combined
+expected cost of clipping both marginals is \(O_{p_+,D}(d^{-2})\),
+by Cauchy--Schwarz and the centered tails. The omitted mass is
+at most \(H^{-2}\). Matching each omitted atom to its own marginal
+costs \(O_{p_+,D}(H^{-2})\) in expectation by the centered moment
+bound. For the retained paths glue the clipping, grid, and
+inverse clipping plans, using \((a_1+a_2+a_3)^{p_+}\le
+3^{p_+-1}\sum_i a_i^{p_+}\).
+
+The central band contributes expected clipped cost at most
+\(C_{p_+,D}A L_d^{p_+/2-\gamma}\), and
+\(\sum_{h\ge1}\rho_h R_h^2\le16\) by the squared mean bound.
+If \(p_+=2\), take \(H=d^{1/(D+2)}R_0\). There are \(O(L_d)\)
+outer bands. H\"older's inequality bounds their contribution
+by \(C_D A L_d^\gamma\), and \(\gamma\le1/2\). Including
+clipping and the omitted mass, the expected cost is bounded by
+\(C_D A L_d^{1-\gamma}=C_D\mathcal R_{p,D,d}^{\,2}\).
+If \(p_+>2\), sum the geometric factors \(R_h^{p_+-2}\) to
+bound the outer contribution by \(C_{p_+,D}AH^{p_+-2}\).
+Take \(H=A^{-1/p_+}\), which exceeds \(R_0\) for large \(d\).
+The sum of this cost and the omitted cost \(H^{-2}\) is
+\(O_{p_+,D}(A^{2/p_+})\), and the central and clipping costs
+are of smaller order. This gives an expected cost at most
+\(C_{p_+,D}\mathcal R_{p,D,d}^{\,p_+}\), with bounded dimensions
+handled by matching every atom to its own marginal.
+
+Restore \(B_w\) and take the \(p_+\)-th root to bound the
+expected distance of order \(p\).
+For two realizations of the feature drives, same-index matching
+bounds the distance between the corresponding empirical laws
+by \(L_wd^{-1/p_+}\) times the Euclidean distance between the
+drives. This follows from the normalized \(\ell^p\) comparison
+with the stacked Euclidean norm. The reverse triangle inequality
+gives the same Lipschitz constant for distance to the fixed
+mean reference. Gaussian concentration yields
+\eqref{eq:weight-sampling}. At \(T=0\) the paths are deterministic.

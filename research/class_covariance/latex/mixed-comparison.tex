@@ -1,0 +1,104 @@
+\begin{theorem}[Explicit mixed-norm Wasserstein bound]\label{thm:mixed}
+Fix $T\ge1$ and use the current Gaussian reference of \Cref{sec:ref}.
+Suppose every used nonempty reference Gram is bounded below by
+$\ell I$ for some $0<\ell\le1$. Let $A$ bound the two covariance
+operator norms. Use the reference envelopes $B,B_{\rm row}$ of
+\Cref{thm:quant} and the explicit constants
+$H_*,c_{\rm raw},F,G,U$ in \Cref{app:mixed-inputs}.
+The covariance certificate in \Cref{lem:elliptic-reference} gives
+one way to obtain the gaps and envelopes from the model inputs.
+
+For $m=\min(n,d)$ and $0<\beta<1$, set
+\[
+ C_0=8\cdot10^4(T+2)^3,\qquad v=\log(C_0/\beta),
+ \qquad L_\beta=\max\{\log(en),v\}.
+\]
+Define the following constants, independent of the failure budget:
+\begin{align}
+ C_{\rm in}&=\max\{64B^2,64B_{\rm row}^2,\sqrt{T+1}+\sqrt2,1\},
+ &C_\Lambda&=3+\sqrt{n/m}\,(\sqrt{T+1}+\sqrt2),\notag\\
+ C_{\rm step}&=UGF C_\Lambda^2,
+ &C_t&=UC_{\rm in}C_{\rm step}^{\,t-1}\quad(1\le t\le T),\notag\\
+ M_w&=\sqrt T\,C_T,
+ &M_r&=C_\Lambda\sqrt{2T H_*F C_T},\notag\\
+ \xi&=\frac{\ell}{2c_{\rm raw}C_\Lambda
+                  (C_{\rm in}+\max(1,\sqrt A)C_T)} .
+ \label{eq:mixed-master-constants}
+\end{align}
+If $v\le m$ and $\sqrt{v/m}\,L_\beta^{T-1/2}\le\xi$, then on the
+shared-innovation coupling, with joint probability at least $1-\beta$,
+\begin{equation}\label{eq:mixed-master}
+ \boxed{\begin{aligned}
+ W_2(\widehat\nu_w,\widehat\nu_{w,\rm ref})
+    &\le M_w L_\beta^{T-1}\sqrt{\frac vm},\\
+ W_2(\widehat\nu_r,\widehat\nu_{r,\rm ref})
+    &\le M_r L_\beta^{T/2}\left(\frac vm\right)^{1/4},\\
+ |\widehat b^t-b_{\rm ref}^t|
+    &\le C_t L_\beta^{t-1}\sqrt{\frac vm}\qquad(1\le t\le T).
+ \end{aligned}}
+\end{equation}
+The theorem uses the current covariance pair. It also applies to
+the single block in the pooled common spherical model. At $T=0$
+the trajectories agree on the initial coupling.
+\end{theorem}
+
+\paragraph{Tail bound at a prescribed tolerance.}
+Let $L_n=\log(en)$ and, for $j\ge0$ and $z>0$, define
+$\Psi_j(z)=\min\{z/L_n^j,z^{1/(j+1)}\}$. Then for $\varepsilon>0$,
+\begin{align}
+ v_\varepsilon=\min\bigl\{m,\ \Psi_{2T-1}(m\xi^2),\
+       \Psi_{2T-2}\bigl(m(\varepsilon/M_w)^2\bigr),\
+       \Psi_{2T}\bigl(m(\varepsilon/M_r)^4\bigr)\bigr\}
+ \label{eq:mixed-tail-v}
+\end{align}
+gives
+\begin{equation}\label{eq:mixed-tail}
+ \Pbb\!\left(\max_{s\in\{w,r\}}
+      W_2(\widehat\nu_s,\widehat\nu_{s,\rm ref})>\varepsilon\right)
+ \le\min\{1,C_0\exp(-v_\varepsilon)\}.
+\end{equation}
+Equations \eqref{eq:mixed-master} and \eqref{eq:mixed-tail} are the
+closed-form comparison. \Cref{lem:mixed-radii} retains the sharper
+sums of timewise radii and their direct input test.
+
+The coupling uses the same fresh Gaussian innovations for an exact
+copy of the learner and for the reference. Its induction measures row
+errors in normalized $\ell^1$ and feature errors in normalized $\ell^2$.
+The cutoff crossings contribute linearly to the row error. The backward
+kernel uses that error through its inner products and innovation scale.
+The proof converts to quadratic transport for score paths at the end.
+
+\paragraph{Comparison with the Euclidean induction.}
+At fixed confidence and fixed $T$, assume $n\asymp d$ and uniform
+bounds on the inputs and inverse gaps, as supplied by \Cref{ass:nd}.
+Then $v=O(1)$, $L_\beta=O(\log(en))$ and the mixed test holds eventually. In the following table all entries are
+upper bounds at fixed $T$ and fixed confidence:
+\[
+\begin{array}{c|cc}
+ & W_2(\widehat\nu_w,\widehat\nu_{w,\rm ref})
+ & W_2(\widehat\nu_r,\widehat\nu_{r,\rm ref})\\ \hline
+ \text{\Cref{thm:elliptic-master}}
+ & O_{\Pbb}(m^{-2^{-T}}) & O_{\Pbb}(m^{-2^{-T}})\\
+ \text{\Cref{thm:mixed}}
+ & O_{\Pbb}\!\left(m^{-1/2}\log^{T-1}(en)\right)
+ & O_{\Pbb}\!\left(m^{-1/4}\log^{T/2}(en)\right).
+\end{array}
+\]
+For $T=1$ use the Euclidean score bound $O_{\Pbb}(m^{-1/2})$.
+For $T=2$ the mixed proof improves the weight bound, and the
+Euclidean score bound avoids the logarithmic factor. For $T\ge3$
+the mixed estimates improve both exponents. Both bounds use the
+same coupling and reference. For simultaneous minima one may
+allocate $\beta/2$ to each method and intersect their events.
+The score variances admit a direct bound
+on the same event. Write $\operatorname{Var}_{\widehat\nu_r}(r^t)$
+for the variance of the time-$t$ score under the marked empirical
+measure, and analogously for the reference. Then
+\[
+ \left|\operatorname{Var}_{\widehat\nu_r}(r^t)
+        -\operatorname{Var}_{\widehat\nu_{r,\rm ref}}(r^t)\right|
+ \le 4 H_* F C_\Lambda^2 C_t L_\beta^t\sqrt{v/m}\qquad (1\le t\le T).
+\]
+The variance error
+is $O_{\Pbb}(m^{-1/2}\log^t(en))$ at a fixed $t$ under the same
+envelopes. No optimality of the trajectory exponents is asserted.

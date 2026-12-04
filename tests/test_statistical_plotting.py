@@ -7,8 +7,10 @@ from matplotlib.colors import to_rgba
 from matplotlib.figure import Figure
 import numpy as np
 import pytest
+from scipy.stats import gaussian_kde
 
 from experiments import experiments
+from experiments.plotting import plot_checkpoint_distributions, plot_trajectory_comparison
 
 
 def _recorded_result(iterations, offset=0.):
@@ -135,3 +137,30 @@ def test_statistical_plot_rejects_mismatched_lists(names):
 def test_statistical_plot_rejects_empty_results(names):
     with pytest.raises(ValueError, match="(?i)(non.?empty|at least one|empty)"):
         experiments.plot_statistical_behavior([], names)
+
+
+def test_weighted_checkpoints_use_positive_mass_and_the_centered_boundary():
+    finite = np.array([-.8, .2, .7])
+    effective = np.array([-.5, .1, .9, 100.])
+    weights = np.array([.2, .1, .7, 0.])
+    fig = plot_checkpoint_distributions(
+        [({0: (finite, effective), 1: (finite, effective[[0, 3]])}, "Centered gap", (0.,))],
+        effective_weights=[{0: weights, 1: weights[[0, 3]]}], threshold_label="Selection boundary",
+    )
+    density, boundary = fig.axes[0].lines
+    expected = gaussian_kde(effective[:3], weights=weights[:3])(density.get_xdata())
+    np.testing.assert_allclose(density.get_ydata(), expected)
+    np.testing.assert_array_equal(boundary.get_xdata(), [0., 0.])
+    assert boundary.get_label() == "Selection boundary"
+    assert fig.axes[0].get_xlim()[1] < 2.
+    np.testing.assert_array_equal(fig.axes[1].lines[0].get_xdata(), [-.5, -.5])
+
+
+def test_single_trajectory_can_omit_the_mean_line():
+    result = {"iterations": [0, 1], "finite": {"test_error": [[.4, .3]]}}
+    _, axes = plot_trajectory_comparison(
+        result, ["test_error"], [("finite", "Finite", "tab:blue")], median_only=True, show_mean=False,
+    )
+    ax = axes[0, 0]
+    assert len(ax.lines) == 1
+    np.testing.assert_array_equal(ax.lines[0].get_ydata(), result["finite"]["test_error"][0])

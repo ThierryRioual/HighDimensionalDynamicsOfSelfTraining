@@ -10,8 +10,9 @@ hyperparameters, and the unlabeled data
 \cite{oliver2018realistic,su2021realistic}.
 While self-training has been studied extensively in empirical work
 \cite{amini2025survey,vanengelen2020survey,yang2023survey,kage2026review},
-its theoretical understanding remains limited.
-To address the challenges discussed in Section~\ref{sec:introduction},
+rigorous characterization of its coupled training dynamics
+remains challenging.
+To address the difficulties discussed in Section~\ref{sec:introduction},
 existing theoretical analyses have considered various
 simplifications of the self-training procedure.
 
@@ -29,12 +30,18 @@ He et al.~\cite{he2022information} derive information-theoretic
 generalization expressions.
 Zhang et al.~\cite{zhang2022unlabeled} establish convergence and
 generalization guarantees for neural-network regression.
-Li et al.~\cite{li2025fixmatch} analyze FixMatch-like
-gradient updates with adaptive pseudo-labels on fixed datasets.
+Li et al.~\cite{li2025fixmatch} analyze feature learning
+and generalization in FixMatch-like training of
+convolutional networks under structured data assumptions.
+Xu et al.~\cite{xu2021dash} analyze self-training with
+dynamically adjusted loss thresholds and derive
+population-risk convergence guarantees under a
+low-loss separation condition and additional
+optimization assumptions.
 Heidarizadeh et al.~\cite{heidarizadeh2026confidence} derive
 generalization bounds under gradual domain shift.
 Closer to our proportional-asymptotic setting,
-Takahashi~\cite{takahashi2026role} derives sharp predictions
+Takahashi~\cite{takahashi2026role} derives predictions
 for linear classifiers on Gaussian mixtures, using fresh batches
 and stagewise minimization.
 Takanami et al.~\cite{takanami2025effect} analyze repeated-data
@@ -44,7 +51,7 @@ minimization, but without confidence selection.
 Both works rely on non-rigorous replica calculations from physics.
 
 Our analysis combines gradient updates, confidence selection,
-and repeated data reuse within a single rigorous framework.
+and repeated data reuse within a single framework.
 The algorithm incorporates pseudo-labels refreshed at each
 gradient step~\cite{lee2013pseudolabel}, hard pseudo-labeling
 and confidence-based selection~\cite{sohn2020fixmatch},
@@ -70,8 +77,7 @@ semi-supervised self-training seeks to exploit the structure
 of unlabeled data to improve a classifier trained on limited
 labeled observations.
 
-Self-distillation has a substantial theoretical literature,
-particularly in regression, where explicit expressions or
+Self-distillation has a substantial theoretical literature in regression, where explicit expressions or
 tractable characterizations of successive minimizers allow
 precise analysis through spectral and random matrix methods.
 Mobahi et al.~\cite{mobahi2020selfdistillation} characterize
@@ -81,8 +87,9 @@ of regularization and label noise, while Pareek et
 al.~\cite{pareek2024understanding} establish improvements
 from repeated distillation.
 Wu et al.~\cite{wu2026selftraininghelpshurtsdenoising} derive
-high-dimensional risk recursions revealing a trade-off between
-denoising and signal forgetting.
+high-dimensional risk recursions for repeated regression
+refitting on fresh covariates, revealing a trade-off
+between denoising and signal forgetting.
 Further precise results are obtained by Dang et al.~\cite{dang2026}
 and Lecoiu et al.~\cite{lecoiu2026}.
 Classification has also been studied.
@@ -111,6 +118,15 @@ in much of the self-distillation literature.
 
 Our work relates to optimization procedures in which the
 training objective depends on the current model.
+Zou et al.~\cite{zou2018classbalanced} formulate
+confidence-based self-training for domain adaptation
+as alternating optimization over model parameters
+and discrete pseudo-label variables, with confidence
+selection arising from the discrete minimization.
+Their subsequent work~\cite{zou2019confidence} extends
+this formulation through confidence regularization and
+establishes descent properties of the joint objective.
+
 In performative prediction, model deployment changes the
 distribution of subsequent observations.
 Perdomo et al.~\cite{perdomo2020performative} and
@@ -120,7 +136,11 @@ minimization and stochastic optimization, with further
 results on decision-dependent distributions
 in~\cite{drusvyatskiy2023stochastic,cutler2024stochastic}.
 Related work on adaptive sample selection includes
-iterative trimmed-loss minimization, for which
+self-paced learning, whose alternating updates admit
+an implicit-objective interpretation
+\cite{meng2017theoretical}, with convergence guarantees
+under suitable assumptions~\cite{ma2018convergence},
+and iterative trimmed-loss minimization, for which
 Shen and Sanghavi~\cite{shen2019trimmed} establish
 convergence and statistical guarantees, and
 Aravkin and Davis~\cite{aravkin2020trimmed} derive
@@ -128,15 +148,14 @@ optimization complexity guarantees.
 Nonconvex optimization also arises in semi-supervised
 support vector machines, where several methods have been
 developed~\cite{chapelle2008optimization,
-collobert2006large, piccialli2024}.
+collobert2006large,piccialli2024}.
 
 Our finite-dimensional convergence analysis is related
-to these approaches to adaptive and nonconvex optimization, but
-we derive empirical trajectory laws for parameter coordinates
-and training scores in the proportional high-dimensional regime,
-accounting for adaptive hard pseudo-labels, confidence
-selection, and repeated data reuse.
-
+to these approaches to adaptive and nonconvex optimization,
+but we derive empirical trajectory laws for parameter
+coordinates and training scores in the proportional
+high-dimensional regime, accounting for adaptive hard
+pseudo-labels, confidence selection, and repeated data reuse.
 
 \subsection{High-Dimensional Dynamics}
 \label{subsec:high-dim-dynamics}
@@ -163,7 +182,7 @@ When the same random data are repeatedly reused, these
 processes generally involve memory terms and temporally
 correlated Gaussian fluctuations.
 
-Rigorous DMFT descriptions of first-order methods have
+DMFT descriptions of first-order methods have
 been established by Celentano, Cheng, and
 Montanari~\cite{celentano2026highdimensionalasymptoticsordermethods}
 through a reduction to approximate message passing (AMP),
@@ -183,9 +202,11 @@ For Gaussian matrices, rigorous AMP analyses use Gaussian
 conditioning, as in Bolthausen~\cite{bolthausen2009}
 and Bayati and Montanari~\cite{bayati2011dynamics};
 see also~\cite{feng2022unifying}.
-Ranasinghe et al.~\cite{ranasinghe2026state} extend scalar
-AMP state evolution to certain discontinuous denoisers, although applying
-their results to our recursion requires an AMP reduction.
+Ranasinghe et al.~\cite{ranasinghe2026state} establish
+state evolution for certain discontinuous scalar denoisers
+with a corrected Onsager coefficient.
+Applying this result to our recursion would additionally
+require a suitable AMP reduction.
 Yang's tensor programs provide another framework for
 characterizing limiting coordinate laws of random-matrix
 computations, including neural-network training

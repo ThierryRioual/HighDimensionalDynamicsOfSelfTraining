@@ -1,5 +1,7 @@
 """Scientific checks for the dataset experiment pipelines using synthetic data."""
 
+from pathlib import Path
+
 from matplotlib import pyplot as plt
 import numpy as np
 import pytest
@@ -14,6 +16,40 @@ from experiments.fashion_mnist import FashionMNISTExperiment, whiten_fashion_mni
 from experiments.isolet import ISOLETExperiment
 from experiments.mnist import MNISTExperiment, whiten_mnist_by_class
 from src.performance import population_error
+from test_mean_field_conventions import ATOL, RTOL
+
+
+DATASET_BASELINE = Path(__file__).parent / 'fixtures' / 'binary_baseline' / 'dataset_notebook_arrays.npz'
+
+
+def notebook_arrays(run):
+    """Collect per-seed plot and export data from the notebook's runner result."""
+    arrays = {
+        f'trajectories/{method}/{metric}': np.asarray([row[metric] for row in rows])
+        for method, rows in run['trajectories'].items()
+        for metric in rows[0]
+    }
+    if 'distribution_snapshots' in run:
+        for method in ('real', 'effective'):
+            for t, checkpoint in run['distribution_snapshots'][method].items():
+                for observable in ('scores', 'weights'):
+                    arrays[f'checkpoints/{method}/{t}/{observable}'] = checkpoint[observable]
+    return arrays
+
+
+def assert_notebook_baseline(case, run):
+    actual = notebook_arrays(run)
+    prefix = f'{case}/'
+    with np.load(DATASET_BASELINE, allow_pickle=False) as baseline:
+        assert set(actual) == {key.removeprefix(prefix) for key in baseline.files if key.startswith(prefix)}
+        for key, values in actual.items():
+            name = prefix + key
+            expected = baseline[name]
+            assert (values.shape, values.dtype) == (expected.shape, expected.dtype), name
+            if values.dtype.kind in 'iu':
+                np.testing.assert_array_equal(values, expected, err_msg=name)
+            else:
+                np.testing.assert_allclose(values, expected, rtol=RTOL, atol=ATOL, err_msg=name)
 
 
 @pytest.fixture
@@ -137,6 +173,7 @@ def test_seeded_gaussian_trajectories(dataset_experiment):
         for row in effective:
             assert row['test_error'] == pytest.approx(population_error(
                 row['intercept'], row['test_score_gap'], row['weight_norm'], result['sigma'], .5))
+    assert_notebook_baseline(name, result)
     for rows in result['trajectories'].values():
         assert [row['iteration'] for row in rows] == [0, 1, 2]
         for row in rows:
@@ -177,6 +214,7 @@ def test_mnist_plot_uses_recorded_trajectories(dataset_experiment):
     if name != 'mnist':
         pytest.skip('This plot belongs to the MNIST experiment.')
     run = exp.run_mnist_repetition(.5, 42, (32, 16), 2)
+    assert_notebook_baseline('mnist_from_scratch', run)
     fig = exp.plot_mnist_trajectories([run])
     for line, method in zip(fig.axes[0].lines, ('supervised_only', 'self_training', 'finite_gaussian')):
         np.testing.assert_array_equal(line.get_ydata(), [row['test_error'] for row in run['trajectories'][method]])
@@ -201,6 +239,7 @@ def test_cifar_gaussian_comparison_on_synthetic_embeddings():
     exp.pilot_ids = np.array([], dtype=np.int64)
     exp.coarse_names = {0: 'negative', 1: 'positive'}
     run = exp.compare_dinov2_cifar100(.5, 42, 2, checkpoints=[0, 2])
+    assert_notebook_baseline('dinov2_cifar100', run)
     assert run['class_counts'] == (16, 16)
     assert run['revealed_counts'] == (4, 4)
     snapshots = run["distribution_snapshots"]

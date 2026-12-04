@@ -1,0 +1,40 @@
+\subsection{Sampling inputs}\label{sec:sampling}
+
+\begin{assumption}[Reference sampling inputs]\label{ass:sampling}
+The score rows, conditional on the fixed inputs, are independent
+and have deterministic marks. Write \(X_i=r_{i,\mathrm{ref}}^{0:T}\).
+The averaged moment and exponential inputs, respectively, are
+\[
+ B_{r,u}=\max\left\{1,\left(n^{-1}\sum_i\Ebb\|X_i\|^u\right)^{1/u}\right\},
+ \qquad
+ \max_i\Ebb\exp(\|X_i\|^2/J_r^2)\le2 .
+\]
+For the weight bound, take \(F_j=(a_j,w_{j,:,\mathrm{ref}}^{0:T})\).
+The stacked map from the standard feature drives to \((F_j)_{j=1}^d\)
+is \(L_w\)-Lipschitz in the unnormalized Euclidean norms. Put
+\[
+ B_w=\max\left\{1,L_w,\left(d^{-1}\sum_j\|\Ebb F_j\|^2\right)^{1/2}\right\}.
+\]
+\end{assumption}
+
+For reference rows, the Gaussian row envelopes in \Cref{app:comparison} give
+the exponential input uniformly at fixed horizon. The feature
+paths can be dependent, including under dense covariance
+operators. Their stacked Lipschitz bound follows from the feature
+updates and the reference coefficient bounds. A bounded average
+squared feature mark gives the stated \(B_w\) bound. The sampling
+argument preserves all row marks and requires no lower bound on a
+type proportion.
+
+\begin{proposition}[Scalar Gaussian initialization]\label{prop:initial-sampling}
+Suppose \(T=0\), \(k=1\), and the initial scores within each
+nonempty type have a common Gaussian law of standard deviation
+at most \(\sigma_{\max}\). With confidence \(1-\beta_r\),
+\begin{equation}\label{eq:initial-sampling}
+ W_p(\widehat\nu_{r,\mathrm{ref}},\nu_{r,\mathrm{ref}})
+ \le C_p\sigma_{\max}
+     \left(\frac{N_{\rm type}\log\log(e^e n)}{n}\right)^{1/p_+}
+     L_n^{\eta_p}
+    +\sigma_{\max} n^{-1/p_+}\sqrt{2\log(1/\beta_r)} .
+\end{equation}
+\end{proposition}

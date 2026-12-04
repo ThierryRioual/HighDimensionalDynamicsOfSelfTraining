@@ -177,11 +177,13 @@ def plot_trajectory_comparison(
     legend_font_size: float | None = None,
     median_only: bool = False,
     line_styles: Mapping[str, str] | None = None,
+    show_mean: bool = True,
 ):
     """Draw a comparison of up to three columns with median, mean and IQR.
 
     Aggregate finite repetitions separately at each iteration. Leave gaps
     where no finite values remain. Set median_only for a line-only comparison.
+    Set show_mean=False to omit the mean line, for example for single runs.
     The optional line_styles mapping controls each method's median line.
     """
     if not metrics or not methods:
@@ -209,8 +211,9 @@ def plot_trajectory_comparison(
             ax.plot(time, median, color=color, linewidth=1.6,
                     linestyle=(line_styles or {}).get(method, "-"),
                     label=f"{label}: median" if not median_only else label)
-            ax.plot(time, mean, color=color,
-                    linestyle=":", linewidth=1.6, label=f"{label}: mean")
+            if show_mean:
+                ax.plot(time, mean, color=color,
+                        linestyle=":", linewidth=1.6, label=f"{label}: mean")
         ax.set(title=_TRAJECTORY_TITLES.get(metric, metric.replace("_", " ").capitalize()),
                xlabel=r"Iteration $t$")
     for ax in list(axes.flat)[len(metrics):]:
@@ -381,39 +384,66 @@ def plot_checkpoint_distributions(
     *,
     manuscript: bool = False,
     labels: tuple[str, str] = ("Real self-training", "Effective process"),
+    effective_weights: Sequence[Mapping[int, np.ndarray]] | None = None,
+    threshold_label: str = r"Selection thresholds $\kappa$",
 ) -> Figure:
     """Draw density panels with shared scales within each row and one legend.
 
     Each row supplies checkpoint samples, an x-axis label, and optional score thresholds.
+    Optional effective weights match each row and checkpoint and apply to the
+    second sample array. Weights can be unnormalized. Zero-weight samples have
+    no effect on the density or axis limits.
     """
     if not rows or not rows[0][0]:
         raise ValueError("At least one checkpoint is required.")
     times = sorted(rows[0][0])
     if any(sorted(samples) != times for samples, _, _ in rows):
         raise ValueError("All rows must have the same checkpoints.")
+    if effective_weights is not None and (
+        len(effective_weights) != len(rows) or any(sorted(weights) != times for weights in effective_weights)
+    ):
+        raise ValueError("Effective weights must match all rows and checkpoints.")
+
+    sample_rows = []
+    for row_index, (samples_by_iteration, _, _) in enumerate(rows):
+        samples = []
+        for t in times:
+            real, effective = samples_by_iteration[t]
+            weights = None
+            if effective_weights is not None:
+                weights = np.asarray(effective_weights[row_index][t], dtype=float)
+                if weights.ndim != 1 or weights.shape != effective.shape:
+                    raise ValueError("Effective weights must have one entry per effective sample.")
+                if not np.isfinite(weights).all() or np.any(weights < 0) or not np.any(weights > 0):
+                    raise ValueError("Effective weights must be finite and nonnegative with positive total mass.")
+                positive = weights > 0
+                effective, weights = effective[positive], weights[positive]
+                weights = weights / weights.max()
+            samples.append((real, effective, weights))
+        sample_rows.append(samples)
+
     fig, axes = plt.subplots(
         len(rows), len(times), figsize=(3.4 * len(times) + 0.6, 2.8 * len(rows) + 0.6),
         sharex="row", sharey="row", squeeze=False, layout="constrained",
     )
-    for row_index, (row, (samples_by_iteration, xlabel, thresholds)) in enumerate(zip(axes, rows)):
-        samples = [samples_by_iteration[t] for t in times]
-        low = min(values.min() for pair in samples for values in pair)
-        high = max(values.max() for pair in samples for values in pair)
+    for row_index, (row, (_, xlabel, thresholds), samples) in enumerate(zip(axes, rows, sample_rows)):
+        low = min(values.min() for real, effective, _ in samples for values in (real, effective))
+        high = max(values.max() for real, effective, _ in samples for values in (real, effective))
         if thresholds:
             low, high = min(low, min(thresholds)), max(high, max(thresholds))
         padding = 0.05 * (high - low) if high > low else 0.05
         bins = np.linspace(low - padding, high + padding, 81)
         grid = np.linspace(bins[0], bins[-1], 400)
-        for ax, t, (real, effective) in zip(row, times, samples):
+        for ax, t, (real, effective, weights) in zip(row, times, samples):
             ax.hist(real, bins=bins, density=True, color="tab:blue", alpha=0.35, label=labels[0])
             if np.ptp(effective) == 0:
                 ax.axvline(effective[0], color="tab:orange", label=labels[1])
             else:
-                ax.plot(grid, gaussian_kde(effective)(grid), color="tab:orange", label=labels[1])
+                ax.plot(grid, gaussian_kde(effective, weights=weights)(grid), color="tab:orange", label=labels[1])
             for i, threshold in enumerate(thresholds):
                 ax.axvline(
                     threshold, color="tab:gray", linestyle="--", linewidth=1,
-                    label=r"Selection thresholds $\kappa$" if i == 0 else None,
+                    label=threshold_label if i == 0 else None,
                 )
             ax.set(title=f"Iteration $t={t}$" if row_index == 0 else "", xlabel=xlabel, xlim=(bins[0], bins[-1]))
 

@@ -1,0 +1,446 @@
+\subsection{Proofs of the class-specific bounds}
+\begin{lemma}[Perturbation of one conditional Gaussian product]\label{lem:kernel}
+Read the generic histories $H,x,L;J,F$ and multiplier $k$ from the
+table in \Cref{app:half-step-inputs}. Use hats for the corresponding finite
+columns and their empirical products. Suppose that the raw normalized
+products for the two regressions are within $a$ of their reference
+expectations in operator norm (Euclidean norm for vectors).
+Assume \eqref{eq:gap-test}, and that $B_0$ bounds the reference input
+and history norms in expected normalized mean square. Suppose
+$e_{\rm hist}$ bounds the normalized operator discrepancies of the two
+output histories $F,J$ from the drawn reference, and $B_{\rm out}$
+bounds the normalized operator norms of $\widehat F,\widehat J$.
+If the shared Gaussian has normalized norm at most $Z$ and its projection
+onto $\operatorname{col}(\widehat J)$ has normalized norm at most $p_*$,
+the half-step output discrepancy is bounded by \eqref{eq:kernel-bound}.
+At the terminal forward reveal, the additional bound
+\eqref{eq:terminal-amplitude} applies to the innovation-scale error
+on the event in \Cref{lem:prob-event}.
+\end{lemma}
+\begin{proof}
+Use $\sqrt d$ on feature vectors and $\sqrt n$ on row vectors for both
+Euclidean and history operator norms. Denote the two reference Grams by
+$K_H=[H,H]$ and $K_J=[J,J]$, and write $h_x=[H,x]$. The reference output
+given by the table and \eqref{eq:refq}--\eqref{eq:refp} is
+\[
+ F\alpha+kJ\zeta+sz,\qquad
+ \alpha=K_H^{-1}h_x,\quad
+ \chi=[L,x]-[L,H]\alpha,\quad
+ \zeta=K_J^{-1}\chi,\quad
+ s^2=[x,x]-h_x^\top\alpha .
+\]
+The exact output is
+$\widehat F\widehat\alpha+k\widehat J\widehat\zeta
+   +\widehat s (I-\Pi_{\widehat J})z$ on the same fresh standard normal $z$.
+This follows from \eqref{eq:forward}--\eqref{eq:backward}.
+In the forward direction the cross-history multiplier is
+$\sqrt\delta\, d/n=\delta^{-1/2}$ after normalization. In the backward
+direction it is $\delta^{-1/2}n/d=\sqrt\delta$.
+Skip all terms associated with an empty Gram.
+
+By the variational characterization of the minimum eigenvalue,
+$\|\widehat K_H^{-1}\|_{\rm op}\le2/l_H$ and
+$\|\widehat K_J^{-1}\|_{\rm op}\le2/l_J$ for the inversions used.
+The reference least-squares projection energy satisfies
+$\alpha^\top K_H\alpha\le[x,x]\le B_0^2$. Applying the empirical
+analogue gives $\|\widehat\alpha\|\le\sqrt{2(B_0^2+a)/l_H}$,
+and $\|\alpha\|\le B_0/\sqrt{l_H}$.
+Subtract the normal equations:
+\[
+ \widehat K_H(\widehat\alpha-\alpha)
+ =(\widehat h_x-h_x)-(\widehat K_H-K_H)\alpha.
+\]
+The right side has norm at most $a(1+B_0/\sqrt{l_H})$. Thus
+$\|\widehat\alpha-\alpha\|\le A_\alpha$.
+Cauchy--Schwarz gives $\|\chi\|\le B_0s\le B_0^2$ by expressing
+$\chi$ as the cross inner product with $x-H\alpha$.
+For the difference of the two cross products, use
+\[
+ \widehat\chi-\chi
+ =\widehat{[L,x]}-[L,x]
+   -(\widehat{[L,H]}-[L,H])\alpha
+   -\widehat{[L,H]}(\widehat\alpha-\alpha).
+\]
+Since $\|[L,H]\|_{\rm op}\le B_0^2$, this difference has norm at most
+$A_\chi$. The second pair of normal equations gives
+$\|\zeta\|\le B_0^2/l_J$ and
+$\|\widehat\zeta-\zeta\|\le 2(A_\chi+aB_0^2/l_J)/l_J$.
+
+The innovation variance is the minimum of
+$[x,x]-2h_x^\top v+v^\top K_Hv$ over $v$, and similarly for the
+empirical variance. Each quadratic evaluated at either minimizer
+differs from its counterpart by at most $a(1+\|v\|)^2$.
+Evaluating at both minimizers proves $|\widehat s^2-s^2|\le V$.
+The nonnegative square roots differ by at most $\sqrt V$ and,
+for $s>0$, by at most $V/s$. Also
+$\widehat s^2\le\widehat{[x,x]}\le B_0^2+a$.
+Subtract the two outputs and apply these bounds to the coefficient,
+history, innovation and projection differences, respectively. Their
+sum is \eqref{eq:kernel-bound}.
+
+At the terminal forward reveal, the exact scale is
+$\|\widehat x-\widehat H\widehat\alpha\|/\sqrt d$. Compare first to the
+norm of the drawn reference residual $x-H\alpha$. Their difference
+in normalized norm is at most
+$e+e_{\rm hist}B_0/\sqrt{l_H}+B_{\rm out}A_\alpha$, by the two
+coefficient estimates and the bound on the normalized operator norm
+of $\widehat H$ from \eqref{eq:kernel-inputs}. Next compare the drawn
+reference norm to its root mean square $s$. Its Lipschitz constant
+as a function of the feature Gaussians is at most
+$B(1+\sqrt h\,B_0/\sqrt{l_H})/\sqrt d$. The Gaussian norm event in
+\Cref{lem:prob-event} below bounds this second difference by the last
+term in \eqref{eq:terminal-amplitude}. The argument uses no division
+by the terminal innovation scale.
+\end{proof}
+
+For bounded $B_0,B_{\rm out},Z,k$, $e_{\rm hist}\lesssim_T a$ and
+$l=\min(l_H,l_J)$, the lemma yields the simpler one-reveal bound
+\begin{equation}\label{eq:local-rate}
+ C_T\left[
+   \frac{a}{l^{5/2}}
+   +\min\!\left\{\sqrt{\frac{a}{l}},\frac{a}{ls}\right\}+p_*
+ \right].
+\end{equation}
+The minimum uses the square-root term when $s=0$.
+Indeed $A_\alpha\lesssim a/l_H^{3/2}$ and
+$A_\zeta\lesssim a/(l_H^{3/2}l_J)+a/l_J^2$.
+The precise bound \eqref{eq:kernel-bound} uses separate gaps.
+A failed gap test gives no estimate by this argument.
+At a fixed rank the exact conditional kernels remain valid using
+Moore--Penrose inverses. Even a small column outside a previous
+span can reveal a full Gaussian direction after normalization.
+
+\begin{lemma}[Crossings under the shared forward innovation]\label{lem:shared-crossings}
+Condition on the joint history before a forward reveal. In each class
+write the reference and exact-copy scores at that reveal as
+\[
+ r_i=M_i+s_c h_i,\qquad
+ \widehat r_i=\widehat M_i+\widehat s_c h_i-\widehat s_c(\Pi_c h)_i ,
+ \qquad i\text{ in class }c,
+\]
+where $\Pi_c$ is the exact projection onto the past residual history
+in \eqref{eq:forward}. All means, scales and projections in this display
+are measurable with respect to the conditioned history. Suppose $s_c>0$
+in each class with unlabeled rows and let $D\ge\max_c 4/s_c$ over
+those classes. Suppose each $\Pi_c$ has rank at most $T+1$.
+There is an event of conditional failure probability at most $\epsilon_0$
+on which, provided $\|\Pi_c h\|/\sqrt n\le p_*$ in each class,
+\begin{align}
+ \frac1n\sum_{\Delta_i=0}\1_{\{C(\widehat r_i)\ne C(r_i)\}}
+ &\le (\exp(1)-1)\left[
+  \frac4n\sum_{\Delta_i=0}
+     \frac{|\widehat M_i-M_i|+|\widehat s_{Y_i}-s_{Y_i}|}{s_{Y_i}}
+           +4\sqrt{T+1}\,p_*\right]
+ +\frac{\log(1/\epsilon_0)}n .
+ \label{eq:conditional-crossings}
+\end{align}
+In particular the first term inside the brackets is bounded by $D$
+times the corresponding average absolute error.
+\end{lemma}
+
+\begin{proof}
+Compare first to the unprojected score $\widehat M_i+\widehat s_c h_i$.
+If $\widehat s_c\ge s_c/2$, the probability of crossing either specified
+cutoff $\kappa$ in this comparison is the absolute difference of the
+two values of $\Phi((\kappa-M)/s)$ at the respective means and scales.
+Along the segment joining those parameters, the derivatives in the
+mean and scale have magnitudes at most
+$2/(\sqrt{2\pi}\,s_c)$ and $2/(\sqrt{2\pi\exp(1)}\,s_c)$,
+respectively. This follows from the suprema of $\phi(z)$ and
+$|z|\phi(z)$ for the standard Gaussian density $\phi$.
+Sum over the two cutoffs. If $\widehat s_c<s_c/2$, use
+$1\le 2|\widehat s_c-s_c|/s_c$ instead. These two estimates bound
+the probability of a change in configuration by
+$4(|\widehat M_i-M_i|+|\widehat s_c-s_c|)/s_c$,
+also when $\widehat s_c=0$.
+
+For the projection correction, pathwise Cauchy--Schwarz gives
+$|(\Pi_c h)_i|\le\sqrt{(\Pi_c)_{ii}}\|\Pi_c h\|$.
+On the stated projection-norm event, an additional crossing requires
+the unprojected score to lie in a band of radius
+$\widehat s_c\sqrt n\,p_*\sqrt{(\Pi_c)_{ii}}$ about a cutoff.
+Use closed bands to include exact ties. When $\widehat s_c=0$ the
+projection correction vanishes and no additional event is needed.
+For positive $\widehat s_c$ the conditional density of the unprojected
+score is at most $1/(\sqrt{2\pi}\widehat s_c)$, so the probability of
+the two bands is at most $4\sqrt n\,p_*\sqrt{(\Pi_c)_{ii}}/\sqrt{2\pi}$.
+Cauchy--Schwarz and $\sum_c\tr(\Pi_c)\le2(T+1)$ bound its average over
+the unlabeled rows, with denominator $n$, by $4\sqrt{T+1}\,p_*$.
+
+For each unlabeled row take the indicator of the union of the
+unprojected crossing and the two prescribed bands. These indicators
+depend on their own $h_i$ and on quantities fixed by the history.
+They are conditionally independent. The two estimates above bound
+the average of their conditional expectations. For a sum $S$ of
+independent indicators, $\Ebb e^S\le \exp((\exp(1)-1)\Ebb S)$.
+Apply this conditionally and use exponential Markov with failure
+probability $\epsilon_0$. The actual crossing count is bounded by this
+sum on the projection-norm event. In particular the independence
+argument conditions on the history before the reveal.
+\end{proof}
+
+\begin{lemma}[The simultaneous comparison event]\label{lem:prob-event}
+On the shared-innovation coupling of the original learner and the reference,
+the following events hold jointly with probability at least $1-\beta$:
+\begin{enumerate}[label=(\roman*)]
+ \item Every drawn reference raw normalized product used in a kernel,
+       overlap, feedback, or column squared norm differs from its
+       expectation by at most $a_0$. Every drawn reference column
+       in these products has normalized norm at most $b_*$.
+ \item Every fresh Gaussian has normalized norm at most $Z$ and its
+       projection onto the relevant finite output history has
+       normalized norm at most $p_*$. At the terminal forward
+       reveal the normalized reference residual norm differs from
+       its root mean square by at most its Gaussian Lipschitz
+       constant times $1+\sqrt{2v}$.
+  \item The crossing estimate \eqref{eq:conditional-crossings} holds
+       at every gate $1\le t<T$. Each prescribed threshold-band fraction is bounded by
+       $(\exp(1)-1)b_t(\gamma)+\log(1/\epsilon_0)/n$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Apply \Cref{lem:exact} successively with the same normal vectors as in the
+reference. This gives the exact marginal transcript of the original learner.
+The design itself can be drawn from its regular conditional law given that
+transcript.
+
+For feature columns $F,H$, polarize the squared norms
+$S_\pm^2=\|F\pm H\|^2/d$. Both $S_\pm$ are $2B/\sqrt d$-Lipschitz
+and have mean at most $2B$. Each centered norm has absolute
+deviation at most $2B\sqrt{2v/d}$ with failure at most $2e^{-v}$.
+Gaussian Poincaré also gives $\Var(S_\pm)\le4B^2/d$.
+Expand $S_\pm^2-\Ebb S_\pm^2$ around $\Ebb S_\pm$ and use
+$F^\top H/d=(S_+^2-S_-^2)/4$. The stated $a_0$ bounds the
+deviation with failure at most $4e^{-v}=\epsilon_0$.
+
+For the terminal residual norm use the Lipschitz estimate just given.
+Its centered norm has deviation at most $\sqrt{2v}$ times that
+constant with failure at most $2e^{-v}$. The root mean square
+differs from the mean by at most the standard deviation, bounded
+by the same Lipschitz constant by Gaussian Poincaré. Finally
+$(1+\sqrt{2v})/\sqrt d\le p_*$.
+
+For a row product $X_i=F_iH_i$, the exponential-moment condition
+and Cauchy--Schwarz give $\Ebb\exp(|X_i|/B_{\rm row}^2)\le2$.
+For $k\ge2$, the centered moments satisfy
+$\Ebb|X_i-\Ebb X_i|^k\le2k!(2B_{\rm row}^2)^k$.
+Expanding the centered moment generating function gives
+\[
+ \log \Ebb e^{\lambda(X_i-\Ebb X_i)}
+ \le \frac{8B_{\rm row}^4\lambda^2}{1-2B_{\rm row}^2|\lambda|}
+ \qquad (2B_{\rm row}^2|\lambda|<1).
+\]
+For $j$ independent summands of this form, apply exponential
+Markov with
+$|\lambda|=\sqrt{2v}/(4B_{\rm row}^2\sqrt j+2B_{\rm row}^2\sqrt{2v})$.
+The absolute centered sum is at most
+$B_{\rm row}^2(\sqrt{32jv}+2v)$ with failure at most $2e^{-v}$.
+Use $j\le n$ and normalize by $n$, including for the two feedbacks
+with deterministic test columns $\1,Y$. The resulting bound is at
+most $a_0$. Diagonal products give $b_*$.
+
+Conditional on the history, the projected Gaussian norm has the law
+of a standard Gaussian norm in dimension at most $T+1$.
+Gaussian norm concentration gives $p_*$, and the same bound with the
+full ambient dimension gives $Z$, each with failure at most $e^{-v}$.
+For the band event let $I_i$ indicate an unlabeled reference score in
+the union of the two bands. Independence gives
+$\Ebb\exp(\sum_i I_i)\le \exp((\exp(1)-1)\sum_i\Ebb I_i)$.
+Exponential Markov at the prescribed bandwidth gives the stated bound
+with failure probability $\epsilon_0$.
+At each gate \Cref{lem:shared-crossings} gives the crossing event
+with conditional failure at most $\epsilon_0$. Its required
+projection bound holds by the Gaussian norm event above.
+
+For the union bound one may use one list of at most $6h$ feature
+columns across both classes and lists of at most $5h$ columns
+in each of the two class row blocks. Taking all same-side pairs
+(including square norms), the $2T$ feedbacks, all Gaussian norms
+and at most one crossing event and one band count per update
+uses fewer than $10^4 h^3$ events. Conditional estimates for fresh
+Gaussians retain their failure probabilities after averaging over the
+history. The count includes the two additional terminal reference
+norm events. All choices of bandwidth are deterministic.
+\end{proof}
+
+\begin{lemma}[Hard selection under a score perturbation]\label{lem:gate-event}
+On the band-count event in \Cref{lem:prob-event}, if a score vector
+differs from the reference by at most $R$ in norm divided by $\sqrt n$,
+its residual differs from the same map evaluated on the reference
+scores by at most
+\[
+ L_fR+J_f\sqrt{\min\{1,(\exp(1)-1)b_t(\gamma)
+                  +\log(1/\epsilon_0)/n+R^2/\gamma^2\}}
+\]
+in the same normalized norm. At $R=0$ the residual error is zero.
+If the minimum forward standard deviation among the relevant classes
+is $s_{\rm gate}>0$, then
+$b_t(\gamma)\le4\gamma/(\sqrt{2\pi}\,s_{\rm gate})$.
+\end{lemma}
+\begin{proof}
+Between two scores the scalar change is at most the within-interval
+Lipschitz bound times the score difference plus $J_f$ if the segment
+touches a selection boundary on an unlabeled row. The convention with
+closed bands includes ties. Each crossing outside those bands requires
+a score difference with magnitude at least $\gamma$. Its fraction
+among all rows is therefore bounded by $R^2/\gamma^2$.
+The event controls the rest of the crossing count, and taking its
+square root bounds the residual difference in normalized Euclidean
+norm. The difference is zero when the scores agree.
+Conditional on the previous row normals, the reference score has
+Gaussian density bounded by $1/(\sqrt{2\pi}\,s_{\rm gate})$.
+The two bands have total length at most $4\gamma$.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{thm:quant}, part (i)]
+Track the parameters and the stored history columns of the original
+learner on the event of \Cref{lem:prob-event}. Before the forward
+reveal, $E_t$ bounds the individual errors of all already revealed
+columns and the errors of current $b^t,w^t$ in their normalized
+norms. The transformed query costs at most $\sqrt A E_t$.
+All these errors vanish at initialization.
+
+Suppose individual column errors are bounded by $e$ for a reveal.
+The input product discrepancy from the drawn reference is at most
+$2b_*e+e^2$ per scalar entry by Cauchy--Schwarz. Add $a_0$ to
+compare with the expected product. History sizes at most $h$ give
+\eqref{eq:kernel-inputs}, including the output history norm bounds.
+Thus \Cref{lem:kernel} gives the stated $Q_c^{\rm err}$.
+The score discrepancy adds the intercept error and the
+overlap discrepancy, bounded by $(\|\mu\|/\sqrt d)E_t+a_0$.
+This yields \eqref{eq:forward-budget}. At $t=0$ the scores agree
+exactly because $\omega_c^0$ and the signal overlap are deterministic
+and the initial normal is shared.
+
+For $1\le t<T$ apply \Cref{lem:shared-crossings}. The unprojected
+predictable difference in $q_c^t$ consists of the two memory terms
+in \eqref{eq:forward-error}. The proof of \Cref{lem:kernel} shows that
+its norm divided by $\sqrt n$, plus
+$|\widehat s_{{\rm f},c}^t-s_{{\rm f},c}^t|$, is at most $Q_c^{\rm err}$:
+the first line of \eqref{eq:kernel-bound} bounds the memory and the
+scale term uses $Z\ge1$. To average the absolute errors in
+\eqref{eq:conditional-crossings}, bound the contribution of each class
+by $\sqrt{n_c/n}\,Q_c^{\rm err}$, using Cauchy--Schwarz for the memory
+and $n_c/n\le\sqrt{n_c/n}$ for the scale. The sum is at most
+$(\sum_c(Q_c^{\rm err})^2)^{1/2}$. The intercept and overlap terms
+cost at most $(1+\|\mu\|/\sqrt d)E_t+a_0$. Thus the total average
+before division by the scales is at most $R_t$, giving
+\eqref{eq:crossing-budget}. The elementary scalar inequality in the
+proof of \Cref{lem:gate-event} costs $L_fR_t$ plus $J_f$ times the
+square root of the crossing fraction. This gives
+\eqref{eq:gate-budget} and also permits the optional bandwidth bound.
+At the initial reveal the gate error is zero.
+The backward query error is at most $g_{\rm err}$.
+Augment $\Omega,Q$ with their just-revealed columns before applying
+\Cref{lem:kernel}. Its output is $P_c^{\rm err}$. The errors in the signed
+and unsigned feedbacks are at most $g_{\rm err}+a_0$ by Cauchy--Schwarz
+and the moment event. In the weight update, the difference on the
+coupling is exactly
+\begin{align*}
+ \widehat w^{t+1}-w^{t+1}
+ &=\widehat w^t-w^t-\eta\lambda\bigl(j'(\widehat w^t)-j'(w^t)\bigr)\\
+ &\quad-\eta\mu\bigl(Y^\top\widehat g^t/n-\Ebb(Y^\top g^t)/n\bigr)
+ -\frac{\eta}{\sqrt\delta}\sum_c\Sigma_c^{1/2}(\widehat p_c^t-p_c^t),
+\end{align*}
+where the unhatted trajectory is the reference. The first line costs
+$(1+\eta\lambda L_j)E_t$ after normalization. The second line costs
+$\eta\|\mu\|(g_{\rm err}+a_0)/\sqrt d$ plus the sum of the backward
+errors weighted by $\eta\|\Sigma_c^{1/2}\|_{\rm op}/\sqrt\delta$.
+The intercept adds only the unsigned feedback error to its prior
+error. This gives $e_b,e_w$ in \eqref{eq:update-budget}. The maximum in
+\eqref{eq:update-budget} preserves the bounds on all stored columns.
+This completes the induction through the terminal forward reveal.
+
+Matching each coordinate and each row by its index transports the
+empirical laws with zero cost on the marks and with squared costs
+$\sum_{t=0}^T\|w^t-w_{\rm ref}^t\|^2/d$ and
+$\sum_{t=0}^T\|r^t-r_{\rm ref}^t\|^2/n$.
+The estimates just proved give \eqref{eq:quant-main}.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{thm:quant}, part (ii)]
+Write an augmented reference Gram in block form as
+$\left(\begin{smallmatrix}K_H&h_x\\h_x^\top&[x,x]\end{smallmatrix}\right)$.
+Its Schur complement is the squared innovation $s^2$. If this Gram
+is at least $\ell I$, evaluating its quadratic form on
+$(-K_H^{-1}h_x,1)$ shows that $s^2\ge\ell$. For a nonterminal
+forward call, the augmented feature Gram appears at the next
+forward reveal. For a backward call, the augmented row
+Gram appears at that reveal as well, including after the last
+update. Thus $s^2\ge\ell$ at all calls except possibly the terminal
+forward call, and $D=\max\{1,4/\sqrt\ell\}$ is valid at the gates
+by \Cref{lem:shared-crossings}.
+
+For a call with $e\le1$, the raw moment tolerance satisfies
+$a\le c_a(u+e)$. If $c_a(u+e)\le\ell/2$, use the separate bounds in
+\eqref{eq:kernel-bound} with $B_0,B_{\rm out},\sqrt h,Z,|k|\le B_1$.
+They give $A_\alpha\le4aB_1/\ell^{3/2}$,
+$A_\chi\le8aB_1^3/\ell^{3/2}$ and
+$A_\zeta\le18aB_1^3/\ell^{5/2}$.
+Also $V\le 8aB_1^2/\ell$, so the amplitude error is at most
+$8aB_1^2/\ell^{3/2}$ through the last backward reveal. At the
+terminal forward reveal \eqref{eq:terminal-amplitude} bounds it by
+$2B_1^2e/\sqrt\ell+4aB_1^2/\ell^{3/2}+2B_1^3p_*/\sqrt\ell$.
+The history term is at most
+$2B_1^4e/\ell$ and the projection term is at most $2B_1p_*$.
+Together these estimates give $\mathcal K(e)\le L(u+e)$.
+Empty inverse terms only decrease the bound.
+
+Write $x_t=E_t+u$. The initial score errors, and hence the gate
+errors, are zero. The first backward reveal has $e=0$ and costs at
+most $Lu$. The update \eqref{eq:update-budget} gives $x_1\le Uu$.
+If $x_t\le\bar x_t$, then the forward input is at most
+$\max(1,\sqrt A)\bar x_t$. The test \eqref{eq:explicit-test}
+ensures that this call satisfies the preceding kernel estimate.
+By \eqref{eq:forward-budget}, $R_t$ and the individual forward
+output errors are at most $F x_t$.
+At $t<T$, put $R=Fx_t$. Then $p_*\le u\le R\le1$ and
+$\log(1/\epsilon_0)/n\le u^2\le R$. The expression under the square
+root in \eqref{eq:gate-budget} is bounded by
+\[
+ \bigl[1+(\exp(1)-1)(1+4\sqrt{T+1})\bigr]D R.
+\]
+The within-interval error costs at most $L_f\sqrt{D R}$.
+The gate error and every column error entering the backward reveal
+are therefore bounded by $y_t=G\sqrt{D F x_t}\le \bar y_t$.
+The test ensures the validity of the backward kernel estimate as
+well. Since $u\le y_t$, the backward errors are at most $2Ly_t$.
+The update gives
+\[
+ E_{t+1}\le y_t\,\max\{1+2\eta,\,
+  1+\eta\lambda L_j+2\eta\|\mu\|/\sqrt d
+       +4\eta\sqrt{A/\delta}\,L,\,
+  2L\}.
+\]
+Adding $u$ yields
+$x_{t+1}\le U y_t\le\bar x_{t+1}$. This proves by induction
+that all calls satisfy their gap tests and gives the claimed score
+bound through the terminal reveal. Apply part (i).
+
+\end{proof}
+
+\begin{proof}[Proof of \Cref{cor:explicit}]
+In the stated small-error range, \eqref{eq:kernel-inputs} gives
+$a\lesssim_T e+u$. The Schur complement and terminal norm
+estimates in the proof of part (ii) give
+$\mathcal K(e)\lesssim_T K(e+u)$.
+Write $x_t=E_t+u$. The exact initial scores give
+$g_{\rm err}=0$ at $t=0$, so $x_1\lesssim_T Ku$.
+At subsequent forward reveals $R_t\lesssim_T Kx_t$,
+including at $t=T$. In \eqref{eq:gate-budget}, both $p_*$ and
+$\log(1/\epsilon_0)/n$ are at most $u\le x_t$ when $u\le1$.
+Using $Kx_t\le1$ also bounds the forward-history errors and the
+linear residual error by a constant times $\sqrt{D K x_t}$.
+The backward reveal costs an additional $K$. Combining the updates yields
+\[
+ x_{t+1}\le C_T K^{3/2}D^{1/2}x_t^{1/2}\qquad (1\le t<T).
+\]
+The sum of powers $1+1/2+\cdots+2^{-(T-2)}$ is
+$2(1-a_T)$ (zero for $T=1$). Thus
+$x_T\le C_T K^{3-2a_T}D^{1-a_T}u^{a_T}$.
+This bound dominates the corresponding envelopes at earlier times
+since $K,D\ge1$ and $u\le1$. Apply \eqref{eq:quant-main} and use the
+extra factor $K$ for the score bound. When $J_f=0$, the gate costs only
+$L_f R$ and all steps under uniform geometry propagate errors linearly.
+\end{proof}
+

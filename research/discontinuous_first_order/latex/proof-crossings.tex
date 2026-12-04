@@ -1,0 +1,130 @@
+\section{Weighted crossings for matrix innovations}\label{app:crossings}
+
+\begin{lemma}[A shared Gaussian direction]\label{lem:one-crossing}
+Let \(\xi\sim N(0,I_k)\), \(a\ge1\), \(b,\widehat b\in\R\), and
+\(\gamma,\widehat\gamma\in\R^k\), with \(\|\gamma\|>0\). Then
+\begin{align}
+ &\Ebb\!\left[(a+\|\xi\|)
+ \1_{\{(b+\gamma^\top\xi)(\widehat b+\widehat\gamma^\top\xi)\le0\}}\right]
+ \notag\\
+ &\hspace{2em}
+ \le 8(1+\sqrt k+k)a
+       \frac{|b-\widehat b|+\|\gamma-\widehat\gamma\|}{\|\gamma\|}.
+ \label{eq:one-crossing}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+When \(\|\widehat\gamma-\gamma\|\ge\|\gamma\|/2\), the bound follows
+from \(a+\Ebb\|\xi\|\le a(1+\sqrt k)\).
+Otherwise write \(\xi=z\gamma/\|\gamma\|+\xi_\perp\), where \(z\sim
+N(0,1)\) is independent of \(\xi_\perp\). Conditional on
+\(\xi_\perp\), the two signed distances have scalar slopes at least
+\(\|\gamma\|/2\). Their crossing set is the interval between their
+zeros. The weight is at most \(a_*+|z|\), where
+\(a_*=a+\|\xi_\perp\|\). If \(\varphi\) is the standard Gaussian
+density, a primitive with upper endpoint \(-b'/s'\) has the
+derivative bounds
+\[
+ \left|\partial_{b'}\int_{-\infty}^{-b'/s'}(a_*+|z|)\varphi(z)\,dz\right|,
+ \quad
+ \left|\partial_{s'}\int_{-\infty}^{-b'/s'}(a_*+|z|)\varphi(z)\,dz\right|
+ \ \le\ \frac{4a_*}{\|\gamma\|}.
+\]
+Indeed \(s'\ge\|\gamma\|/2\) along the segment between the parameters,
+and \(\sup_z(1+|z|)^2\varphi(z)\le2\). The scalar offset difference is
+at most \(|\widehat b-b|+\|\widehat\gamma-\gamma\|\|\xi_\perp\|\), and
+the slope difference is at most \(\|\widehat\gamma-\gamma\|\).
+Average over \(\xi_\perp\) using
+\(\Ebb a_*\le a(1+\sqrt k)\) and
+\(\Ebb(a_*\|\xi_\perp\|)\le a(\sqrt k+k)\).
+The resulting coefficients are at most \(8(1+\sqrt k+k)a\).
+\end{proof}
+
+\begin{lemma}[Weighted crossing count]\label{lem:weighted-crossings}
+Condition on the joint past at a forward reveal. For row \(i\) in
+block \(c\), write the two scores as
+\begin{equation}\label{eq:conditional-scores}
+ r_i=M_i+S_c\xi_i,\qquad
+ \widehat r_i=\widehat M_i+\widehat S_c\xi_i
+               -\widehat S_c(\Pi_c\xi_c)_{i,:}^{\top},
+ \qquad \xi_i=(\xi_c)_{i,:}^{\top}.
+\end{equation}
+Here the means, matrix factors, and orthogonal projections \(\Pi_c\)
+are fixed conditional on the past. Suppose
+\(\|S_c u\|\ge s_*>0\) for every used unit interface normal \(u\) in
+block \(c\). Fix past-measurable weights \(a_i\ge1\) and a
+deterministic \(p_*\ge0\). Write \(a=(a_i)_{i=1}^n\) and
+\(R=\sum_c\rank(\Pi_c)\).
+On an event of conditional failure probability at most \(e^{-v}\),
+provided \(\|\Pi_c\xi_c\|_F/\sqrt n\le p_*\) for each block,
+\begin{align}
+ &\frac1n\sum_i(a_i+\|\xi_i\|)
+      \sum_{H\in\mathcal H_{t,i}}J_{t,i,H}\,
+                  \1_{\{[\widehat r_i,r_i]\cap H\ne\varnothing\}}
+ \notag\\
+ &\quad\le
+ \frac{8(1+\sqrt k+k)J_f}{n s_*}
+       \sum_i a_i
+        \bigl(\|\widehat M_i-M_i\|+\|\widehat S_{c(i)}-S_{c(i)}\|_F\bigr)
+ \notag\\
+ &\qquad
+ +J_f\frac{\|a\|}{\sqrt n}
+ \left(4(1+\sqrt k)\sqrt R\,p_*
+       +4\sqrt{k+1}\sqrt{32v/n}\right).
+ \label{eq:weighted-crossing}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+Fix a hyperplane \(H=\{r:u^\top r=\kappa\}\) with \(\|u\|=1\).
+The reference score and the unprojected exact score have signed
+distances of the form in \Cref{lem:one-crossing}, with
+\[
+ b=u^\top M_i-\kappa,\quad \widehat b=u^\top\widehat M_i-\kappa,\qquad
+ \gamma=S_c^\top u,\quad \widehat\gamma=\widehat S_c^\top u .
+\]
+The factors in the coupling are symmetric, so
+\(\|\gamma\|=\|S_cu\|\). A crossing of the full pair implies either a
+crossing of this unprojected pair or a crossing between the
+unprojected and projected exact scores. For the latter, the change
+in signed distance is at most
+\[
+ \|\widehat\gamma\|\,\sqrt{(\Pi_c)_{ii}}\|\Pi_c\xi_c\|_F.
+\]
+When \(\widehat\gamma=0\), this second event can be omitted since the
+two exact scores have identical signed distances. Otherwise a
+necessary condition is a band of standardized half-width
+\(p_*\sqrt n\,\sqrt{(\Pi_c)_{ii}}\) about the zero of the unprojected
+signed distance. Conditioning on the Gaussian coordinates
+orthogonal to \(\widehat\gamma\), the weighted mean of this band
+indicator is at most \(4(1+\sqrt k)a_i\) times the half-width.
+This uses \(\sup_z(1+|z|)\varphi(z)\le2\) and
+\(\Ebb\|\xi_\perp\|\le\sqrt k\). Cauchy--Schwarz gives
+\(\sum_i a_i\sqrt{(\Pi_{c(i)})_{ii}}\le\|a\|\sqrt R\).
+
+For concentration, use the union of the unprojected crossing and the
+deterministic-width band as the proxy for each interface on the
+projection event. Conditional on the past, weighted proxy sums
+\(X_i\) for distinct rows are independent. They obey
+\(0\le X_i\le J_f a_i(1+\|\xi_i\|)\).
+If \(J_f>0\), set \(b_i=4\sqrt{k+1}J_f a_i\). The Gaussian
+chi-square moment formula and \((1+\|\xi_i\|)^2\le2(1+\|\xi_i\|^2)\)
+give \(\Ebb[\exp(X_i^2/b_i^2)\mid\mathrm{past}]\le2\).
+For any real variable with this bound, an independent copy \(X_i'\)
+gives \(\Ebb\exp((X_i-X_i')^2/(4b_i^2))\le2\) by
+Cauchy--Schwarz. Jensen's inequality and symmetry, followed by
+expansion in even moments, give
+\[
+ \Ebb e^{\lambda(X_i-\Ebb X_i)}
+ \le \Ebb e^{\lambda(X_i-X_i')}
+ \le 1+2\sum_{j\ge1}\frac{(4b_i^2\lambda^2)^j}{j!}
+ \le \exp(8b_i^2\lambda^2).
+\]
+The same calculation holds conditionally. Exponential Markov
+therefore bounds the excess of the averaged proxy sum over its mean
+by \(\sqrt{32v\sum_i b_i^2}/n\) at conditional failure probability
+\(e^{-v}\). For \(J_f=0\) the sum is zero. Combining the proxy means
+from \eqref{eq:one-crossing} and the bands proves
+\eqref{eq:weighted-crossing}.
+\end{proof}

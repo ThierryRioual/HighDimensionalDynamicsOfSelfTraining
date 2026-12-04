@@ -13,15 +13,16 @@ from matplotlib.ticker import MultipleLocator, PercentFormatter
 import numpy as np
 import torch
 
+from experiments._binary_diagnostics import finite_binary_trajectory, pooled_binary_trajectory
+from experiments._raw_gaussian import compare_raw_binary_gaussian
 from experiments.plotting import save_figure
 
 from src.algorithms import SelfTrainedGradientDescent
-from src.asymptotics import MacroscopicStateEvolution
+from src.gaussian_reference import ClassGaussianReference
 from src.config import AlgorithmConfig, DataConfig
-from src.dgp import IsotropicGaussian
+from src.dgp import ClassGaussianMixture
 from src.environment import QuenchedEnvironment
 from src.initialization import SelfTrainingInitialization
-from src.primitives import compute_scores, selection_rate, sign_with_positive_tie
 
 
 FASHION_MNIST_URL = "https://raw.githubusercontent.com/zalandoresearch/fashion-mnist/master/data/fashion/"
@@ -77,34 +78,7 @@ def round_count(n, p):
 
 
 def fashion_mnist_diagnostics(learner, data, p):
-    y_test_binary = data["y_test"]
-    neg = y_test_binary == -1
-    pos = y_test_binary == +1
-    unlabeled = data["observed"] == 0
-    d = data["X_train"].shape[1]
-    biases = [step.bias for step in learner.update_records_] + [learner.bias]
-    rows = []
-    for t, (bias, weight) in enumerate(zip(biases, learner.weight_history_)):
-        test_scores = compute_scores(data["X_test"], bias, weight)
-        test_mistakes = sign_with_positive_tie(test_scores) != y_test_binary
-        scores = (learner.update_records_[t].scores if t < len(learner.update_records_)
-                  else learner.decision_function(data["X_train"]))[unlabeled]
-        selected = learner.selection_mask(scores)
-        coverage = selection_rate(selected).item()
-        pseudo = sign_with_positive_tie(scores)
-        wrong = selected.bool() & (pseudo != data["hidden"])
-        selected_error_fraction = wrong.double().mean().item()
-        rows.append({
-            "iteration": t,
-            "test_error": ((1 - p) * test_mistakes[neg].double().mean()
-                           + p * test_mistakes[pos].double().mean()).item(),
-            "coverage": coverage,
-            "selected_error_fraction": selected_error_fraction,
-            "intercept": bias.item(),
-            "test_score_gap": ((test_scores[pos].mean() - test_scores[neg].mean()) / 2).item(),
-            "weight_norm": (torch.linalg.vector_norm(weight) / d**0.5).item(),
-        })
-    return rows
+    return finite_binary_trajectory(learner, data, positive_prior=p)
 
 
 def calibrate_fashion_mnist_gaussian(pixels, labels):
@@ -315,12 +289,16 @@ class FashionMNISTExperiment:
             "y_test": torch.from_numpy(np.where(self.y_test[test_ids] == self.positive_label, 1, -1)),
         }
 
-    def fit_fashion_mnist(self, design, observed, initialization, steps, pseudo_weight):
-        cfg = AlgorithmConfig(
+    def _head_config(self, steps, pseudo_weight):
+        return AlgorithmConfig(
             n_iterations=steps, step_size=self.eta, penalty_param=self.reg_lambda,
             pseudo_label_param=pseudo_weight, margin_threshold=float(np.log(self.tau / (1 - self.tau))),
         )
-        return SelfTrainedGradientDescent(cfg).fit(design, observed, initialization)
+
+    def fit_fashion_mnist(self, design, observed, initialization, steps, pseudo_weight):
+        return SelfTrainedGradientDescent(self._head_config(steps, pseudo_weight)).fit(
+            design, observed, initialization,
+        )
 
     def compare_fashion_mnist_gaussian(
         self, p, seed, steps, *, whitening_ridge_fraction=None,
@@ -356,7 +334,7 @@ class FashionMNISTExperiment:
             data_to_dimension_ratio=n / d, signal_law=lambda: 0.0,
         )  # The supplied joint parameter sampler provides the signal.
         train_environment = QuenchedEnvironment(mu, labels, labeled)
-        gaussian = IsotropicGaussian(
+        gaussian = ClassGaussianMixture.isotropic_binary(
             cfg=population, n_train=n, dimensions=d, seed=seed + 23, environment=train_environment,
         )
         test_environment = QuenchedEnvironment(mu, data["y_test"], torch.zeros_like(data["y_test"]))
@@ -385,28 +363,13 @@ class FashionMNISTExperiment:
             return (labels[idx].to(device=device, dtype=dtype),
                     labeled[idx].to(device=device, dtype=dtype), None)
 
-        process = MacroscopicStateEvolution(
+        process = ClassGaussianReference.pooled_binary(
             data_cfg=population, algo_cfg=real_learner.cfg,
             K_w=d, K_g=self.sample_particles, mc_seed=self.particle_seed + seed,
             parameter_base_sampler=parameter_base, sample_base_sampler=sample_base,
         )
         process.compute_trajectory()
-        unlabeled_particles = process.indicator == 0
-        effective = []
-        for t, scores in enumerate(process.preactivation):
-            scores = scores[unlabeled_particles]
-            selected = process.selection_mask(scores) > 0
-            wrong = sign_with_positive_tie(scores) != process.label[unlabeled_particles]
-            effective.append({
-                "iteration": t,
-                "test_error": float(process.error[t]),
-                "coverage": selected.double().mean().item(),
-                "selected_error_fraction": (selected & wrong).double().mean().item(),
-                "intercept": process.bias[t].item(),
-                "test_score_gap": process.weight_signal_alignments[t].item(),
-                "weight_norm": float(process.weight_norm[t]),
-            })
-
+        effective = pooled_binary_trajectory(process)
         trajectories = {"fashion_mnist": real, "finite_gaussian": finite, "effective_process": effective}
 
         return {
@@ -442,8 +405,14 @@ class FashionMNISTExperiment:
                         "labeling_rate": self.labeling_rate, "eta": self.eta, "reg_lambda": self.reg_lambda,
                         "pi": self.pi, "tau": self.tau,
                         "n_train": run["n"], "n_test": self.n_test, "d": run["d"],
-                        "sigma": run["sigma"], "signal_energy": run["signal_energy"],
                     }
+                    if "class_covariance_traces" in run:
+                        positive, negative = run["class_covariance_traces"]
+                        settings.update(covariance_trace_negative=negative, covariance_trace_positive=positive)
+                        settings["reference_rank_tol"] = run["rank_tol"]
+                    else:
+                        settings["sigma"] = run["sigma"]
+                    settings["signal_energy"] = run["signal_energy"]
                     for name in ("class_counts", "revealed_counts"):
                         negative, positive = run[name]
                         settings[f"{name}_negative"] = negative
@@ -524,5 +493,46 @@ class FashionMNISTExperiment:
                 fashion_label="Class-whitened Fashion-MNIST self-training",
             )
             figure_path = self.figures_dir / f"fashion_mnist_gaussian_class_whitened_p{runs[0]['p']:g}.pdf"
+            save_figure(fig, figure_path)
+            plt.show()
+
+    def compare_raw_class_covariance(self, p, seed, steps, *, feature_replicas=4, rank_tol=1e-8):
+        data = self.fashion_mnist_split(p, seed, (self.n_train, self.n_test))
+        train, observed = data["X_train"], data["observed"]
+        labels = observed.clone()
+        labels[observed == 0] = data["hidden"]
+        n, d = train.shape
+        generator = torch.Generator().manual_seed(seed + 11)
+        weight = torch.randn(d, generator=generator, dtype=train.dtype)
+        result = compare_raw_binary_gaussian(
+            train, observed, labels, data["X_test"], data["y_test"],
+            cfg=self._head_config(steps, self.pi), initialization=SelfTrainingInitialization(0.0, weight),
+            positive_prior=p, gaussian_seed=seed + 23, reference_seed=self.particle_seed + seed,
+            row_particles_per_type=(self.sample_particles + 3) // 4, feature_replicas=feature_replicas,
+            rank_tol=rank_tol,
+        )
+        result["trajectories"]["fashion_mnist"] = result["trajectories"].pop("real_self_training")
+        return {
+            **result, "p": p, "seed": seed, "n": n, "d": d,
+            "class_counts": (int((labels == -1).sum()), int((labels == 1).sum())),
+            "revealed_counts": (int((observed == -1).sum()), int((observed == 1).sum())),
+        }
+
+    def run_raw_class_covariance(self, *, feature_replicas=4, rank_tol=1e-8):
+        """Run the paired scenarios in the original scaled pixel coordinates."""
+        return [
+            [self.compare_raw_class_covariance(
+                p, seed, self.training_steps, feature_replicas=feature_replicas, rank_tol=rank_tol,
+            ) for seed in self.seeds]
+            for p in self.class_proportions
+        ]
+
+    def show_raw_class_covariance_figures(self, runs_by_scenario):
+        for runs in runs_by_scenario:
+            fig = plot_fashion_mnist_gaussian_comparison(
+                runs, preprocessing="raw pixels and fitted class covariances",
+                fashion_label="Raw Fashion-MNIST self-training",
+            )
+            figure_path = self.figures_dir / f"fashion_mnist_gaussian_raw_class_covariance_p{runs[0]['p']:g}.pdf"
             save_figure(fig, figure_path)
             plt.show()

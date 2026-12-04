@@ -1,0 +1,185 @@
+\section{Main transport theorem}\label{sec:main-result}
+
+The theorem compares the learner to its empirical Gaussian reference
+on a shared-innovation coupling, then to the reference mean at the
+current dimensions. A compatible limit of the reference inputs gives
+the final comparison to a fixed law.
+
+Fix \(1\le p<\infty\) and write \(p_+=\max\{p,2\}\),
+\(p_-=\min\{p,2\}\), and \(\eta_p=1/2-1/p_+\). Put \(L_N=\log(eN)\)
+and define the sampling scales
+\begin{align}
+ S_{p,q,n}
+ &=\sum_{j\ge0}2^{-pj}\min\{1,2^{qj/2}/\sqrt n\},&
+ C_{\rm type}&=\max\{2,\sqrt{N_{\rm type}}\},\notag\\
+ A_{p_+,D,d}
+ &=d^{-\min\{p_+/(D+2),\,1/2\}}L_d^{\1_{\{2p_+=D+2\}}},&
+ \mathcal R_{p,D,d}
+ &=
+ \begin{cases}
+ d^{-1/(D+2)}L_d^{D/[2(D+2)]},&p_+=2,\ D>2,\\
+ d^{-1/4}L_d^{3/4},&p_+=2,\ D=2,\\
+ A_{p_+,D,d}^{2/p_+^2},&p_+>2 .
+ \end{cases}
+ \label{eq:sampling-scales}
+\end{align}
+The weight sampling radius is zero at \(T=0\), so the scale
+\(\mathcal R_{p,D,d}\) is only needed for \(D\ge2\).
+For \(z>0\) set
+\[
+ h_p(z)=(z\wedge1)^{1/p_+}
+               \bigl[\log(e/(z\wedge1))\bigr]^{\eta_p},
+ \qquad h_p(0)=0 .
+\]
+
+\begin{theorem}[Transport of arbitrary finite order]\label{thm:transport-order}
+Let \(\beta_1,\beta_w,\beta_r\) be positive
+with \(\beta=\beta_1+\beta_w+\beta_r<1\). Constants are uniform in
+\(n,d\) at fixed horizon, widths, and input bounds. Constants for
+transport may also depend on \(p\).
+
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Learner to empirical reference.}
+Under \Cref{ass:maps} and the reference history gaps
+\eqref{eq:history-gaps}, there are \(C_0,x_*,C_w,C_r>0\) such that, for
+\(x=\sqrt{\log(C_0/\beta_1)/m}\le x_*\), the shared-innovation
+coupling satisfies, simultaneously at confidence \(1-\beta_1\),
+\begin{equation}\label{eq:master}
+ \begin{aligned}
+ W_p(\widehat\nu_w,\widehat\nu_{w,\mathrm{ref}})
+ &\le B_{w,1}:= C_w d^{\eta_p}x,\\
+ W_p(\widehat\nu_r,\widehat\nu_{r,\mathrm{ref}})
+ &\le B_{r,1}:= C_r x^{1/p_+}[\log(en/\beta_1)]^{\eta_p}.
+ \end{aligned}
+\end{equation}
+At \(T=0\) the two empirical measures on each side agree on this
+coupling, without a smallness test.
+
+\item \emph{Empirical reference to mean reference.}
+Use the sampling inputs in \Cref{ass:sampling}. If the score paths
+have the averaged moment of order \(u>2p\) specified there, then
+\begin{equation}\label{eq:score-sampling-mean}
+ \Ebb W_p^p(\widehat\nu_{r,\mathrm{ref}},\nu_{r,\mathrm{ref}})
+ \le C_{p,q,u} B_{r,u}^p C_{\rm type} S_{p,q,n}.
+\end{equation}
+Markov's inequality gives the radius
+\((C_{p,q,u}B_{r,u}^p C_{\rm type}S_{p,q,n}/\beta_r)^{1/p}\)
+at confidence \(1-\beta_r\). Under the exponential score input,
+at the same confidence,
+\begin{equation}\label{eq:score-sampling}
+ \begin{aligned}
+ W_p(\widehat\nu_{r,\mathrm{ref}},\nu_{r,\mathrm{ref}})
+ &\le B_{r,2}:=C_{p,q}J_r
+ \left[C_{\rm type} S_{p,q,n}
+          +\sqrt{v_r/n}+\frac{v_r\Lambda_p(n,v_r)}{n}\right]^{1/p},\\
+ v_r&=\log(2/\beta_r),\qquad
+ \Lambda_p(n,v)=
+ \begin{cases}
+ 1,&p\le2,\\
+ (\log(2n)+v)^{p/2},&p>2 .
+ \end{cases}
+ \end{aligned}
+\end{equation}
+Under the weight input, at confidence \(1-\beta_w\),
+\begin{equation}\label{eq:weight-sampling}
+ W_p(\widehat\nu_{w,\mathrm{ref}},\nu_{w,\mathrm{ref}})
+ \le B_{w,2}:=C_{p,D}B_w\mathcal R_{p,D,d}
+                  +L_w d^{-1/p_+}\sqrt{2\log(1/\beta_w)} .
+\end{equation}
+At \(T=0\), take \(B_{w,2}=0\).
+
+\item \emph{Mean reference to fixed law.}
+For the compatible target reference in \Cref{sec:closure}, assume
+the uniform update and moment bounds and the history gaps for
+both systems. Use \(D_{\rm in}\) and \(d_{{\rm coord},p_-}\) from
+\eqref{eq:input-defect}--\eqref{eq:coordinate-defect}. Then
+\begin{equation}\label{eq:closure-bounds}
+ \begin{aligned}
+ W_p(\nu_{r,\mathrm{ref}},\nu_r)
+ &\le B_{r,3}:=C_r^{(3)}h_p(D_{\rm in}),\\
+ W_p(\nu_{w,\mathrm{ref}},\nu_w)
+ &\le B_{w,3}:=C_w^{(3)}(D_{\rm in}+d_{{\rm coord},p_-})^{\theta_p}.
+ \end{aligned}
+\end{equation}
+For \(p\le2\), \(\theta_p=1\). For \(p>2\), the weight estimate
+assumes uniform moments of order \(s>p\) for the current and target
+weight laws, and \(\theta_p=(1/p-1/s)/(1/2-1/s)\). The shared
+states, coefficients through the last backward reveal, and
+tracked feature brackets have deterministic error \(O(D_{\rm in})\).
+\end{enumerate}
+
+On the coupling, with probability at least \(1-\beta\), for
+\(a=w,r\) the moving and fixed targets, respectively, satisfy
+\begin{equation}\label{eq:combined}
+ W_p(\widehat\nu_a,\nu_{a,\mathrm{ref}})\le B_{a,1}+B_{a,2},
+ \qquad
+ W_p(\widehat\nu_a,\nu_a)\le B_{a,1}+B_{a,2}+B_{a,3}.
+\end{equation}
+The second inequality uses the hypotheses for the corresponding fixed
+target. If only the averaged score moment is used, take the Markov
+radius for \(B_{r,2}\).
+\end{theorem}
+
+The proof uses the conditional kernels in \Cref{sec:reference}
+and the path couplings in
+\Cref{app:comparison,app:sampling,app:closure}. The bound
+\eqref{eq:combined} follows by intersecting the three events and
+applying the triangle inequality. The sampling estimates apply on
+this coupling because the marginal law of the reference is unchanged.
+
+For fixed confidence and \(n\asymp d\), the coupling rates are
+\(d^{-1/p_+}\) for weights and \(n^{-1/(2p_+)}L_n^{\eta_p}\) for scores.
+For a bounded number of score types,
+\begin{equation}\label{eq:score-sampling-orders}
+ S_{p,q,n}^{1/p}\asymp
+ \begin{cases}
+ n^{-1/(2p)},&q<2p,\\
+ n^{-1/(2p)}L_n^{1/p},&q=2p,\\
+ n^{-1/q},&q>2p .
+ \end{cases}
+\end{equation}
+These are also the score sampling rates under either confidence
+bound at fixed confidence. The weight sampling rate is
+\(\mathcal R_{p,D,d}\). For \(p>2\) its polynomial part is
+\(d^{-2/[p\max\{D+2,2p\}]}\). The deterministic rates depend on the
+input moduli. All of these rates concern fixed \(p,k,T\).
+
+\subsection{Sharpness and necessary hypotheses}
+
+\begin{theorem}[Transport lower bounds and sharpness]\label{thm:transport-lower-bounds}
+Fix \(1\le p<\infty\).
+\begin{enumerate}[label=(\roman*)]
+\item For every fixed \(T\ge1\), there are recursions satisfying the
+uniform assumptions of \Cref{thm:transport-order} with \(n=d\)
+for which, under any coupling,
+\[
+ W_p(\widehat\nu_w,\widehat\nu_{w,\mathrm{ref}})
+ \stackrel{\mathrm{law}}{=}d^{-1/p_+}|Z|,\qquad Z\sim N(0,1).
+\]
+The weight coupling exponent is therefore sharp at fixed confidence.
+
+\item Suppose the unmarked mean reference score law has a density
+bounded below by \(c>0\) on a set of volume \(V>0\) in \(\R^q\).
+For any marked measure \(\lambda\) supported on at most \(n\) points,
+\begin{equation}\label{eq:order-quantization-lower}
+ W_p(\lambda,\nu_{r,\mathrm{ref}})
+ \ge (cV/2)^{1/p}\left(\frac{V}{2n v_q}\right)^{1/q},
+\end{equation}
+where \(v_q\) is the volume of the unit ball in \(\R^q\).
+Such references occur under the uniform hypotheses. The score sampling
+rate is sharp for \(q>2p\). If also \(q\ge4\), the combined rate to
+the mean score reference has the same order and is sharp.
+
+\item With two types carrying distinct marks at distance \(a>0\),
+\(W_p^p(\nu_{r,\mathrm{ref}},\nu_r)\ge a^p d_{\rm type}\).
+Equality is possible with \(D_{\rm in}=d_{\rm type}\), so the
+exponent \(1/p\) in the type defect is sharp.
+
+\item For every \(p>2\), the frozen coordinate defect in order
+\(p_-\) and all deterministic input defects can tend to zero while
+\(W_p(\nu_{w,\mathrm{ref}},\nu_w)=1\) at every dimension.
+\end{enumerate}
+\end{theorem}
+
+The score coupling exponent, the logarithm at \(q=2p\), and the
+general weight sampling rate have no matching lower bound here.

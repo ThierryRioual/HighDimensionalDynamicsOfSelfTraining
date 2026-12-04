@@ -1,0 +1,56 @@
+\subsection{Consequences in the proportional regime}
+\begin{corollary}[Proportional-asymptotic comparison]\label{thm:comparison}
+Under the sufficient uniform conditions in \Cref{ass:nd} below, fix $T<\infty$. At each
+sufficiently large dimension there is a coupling of the original learner
+and the reference of \eqref{eq:refq}--\eqref{eq:refp} such that
+\begin{equation}\label{eq:comparison}
+ \max_{0\le t\le T}\left(
+ |b^t-b_{\rm ref}^t|+\|w^t-w_{\rm ref}^t\|/\sqrt d
+ +\|r^t-r_{\rm ref}^t\|/\sqrt n\right)
+ \xrightarrow{\mathbb P}0.
+\end{equation}
+The same tracking holds for $\omega_c^t,p_c^t$ in norm divided by
+$\sqrt d$, and for $q_c^t,g_c^t$ in norm divided by $\sqrt n$,
+at each computed half-step. The normalized signal overlaps, unweighted and
+both class-weighted weight Grams differ from their reference expectations
+by $o_{\mathbb P}(1)$ at all fixed pairs of times. The empirical law of
+$(\mu_k,w_k^{0:T})$ is within $o_{\mathbb P}(1)$ in $W_2$ of the
+reference empirical law and of the deterministic measure
+$d^{-1}\sum_k\mathcal L(\mu_k,w_{{\rm ref},k}^{0:T})$.
+The empirical law of
+$(Y_i,\Delta_i,r_i^{0:T})$ is within $o_{\mathbb P}(1)$ in $W_2$ of the
+deterministic mixture of the reference row path laws with their
+\emph{current} type fractions. At each fixed time the selection and selected-error fractions
+differ by $o_{\mathbb P}(1)$ from the corresponding reference probabilities
+conditional on $\Delta=0$.
+The two empirical distances are zero at $T=0$.
+\end{corollary}
+
+\begin{assumption}[Sufficient uniform inputs in the proportional regime]\label{ass:nd}
+Along the dimension sequence $n,d\to\infty$, the quantities
+$\delta,\delta^{-1},\|\mu\|/\sqrt d,\|w^0\|/\sqrt d,|b^0|$ are bounded.
+The labeled fractions of each class, $n^{-1}\sum_i\1_{\{Y_i=c,\,\Delta_i=1\}}$,
+and the unlabeled fraction $1-\rho$ have positive lower limits.
+For some $A<\infty$, $0\preceq\Sigma_c\preceq AI_d$ for both classes.
+For each $c=\pm1$ impose
+\begin{equation}\label{eq:cov-overlap}
+ \liminf_{d\to\infty}\frac{(w^0)^\top\Sigma_c w^0}{d}>0,\qquad
+ \liminf_{d\to\infty}\frac1d
+ \sum_{b=\pm1}\operatorname{tr}(\Sigma_c\Sigma_b)>0.
+\end{equation}
+\end{assumption}
+
+These conditions certify dimension-uniform reference envelopes and
+innovation bounds via \eqref{eq:overlap-certificate} and
+\Cref{lem:elliptic-reference}. The classwise labeled fractions bound
+the supervised contribution to each backward innovation. For example, if
+both covariances are the same orthogonal projector, the initial energy
+is the normalized squared projected weight norm, and each individual
+trace overlap is the projector's rank divided by $d$. Positive lower
+bounds on these quantities suffice.
+
+The finite-confidence comparison in \Cref{thm:weighted} uses the
+reference gaps, envelopes and smallness test at the current
+dimensions. It can be applied directly with those quantities.
+The additional inputs for a fixed limiting law are given in
+\Cref{sec:cov-closure}.

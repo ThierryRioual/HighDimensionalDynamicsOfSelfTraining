@@ -16,12 +16,12 @@ from matplotlib.ticker import PercentFormatter
 import numpy as np
 import torch
 
+from experiments._binary_diagnostics import finite_binary_trajectory
 from experiments.plotting import save_figure
 
 from src.algorithms import SelfTrainedGradientDescent
 from src.config import AlgorithmConfig
 from src.initialization import SelfTrainingInitialization
-from src.primitives import compute_scores, selection_rate, sign_with_positive_tie
 
 
 def read_isolet_member(archive, filename):
@@ -75,41 +75,9 @@ def round_count(n, p):
 
 
 def isolet_diagnostics(learner, data, p):
-    y_test_binary = data["y_test"]
-    neg = y_test_binary == -1
-    pos = y_test_binary == 1
-    unlabeled = data["observed"] == 0
-    d = data["X_train"].shape[1]
-    biases = [step.bias for step in learner.update_records_] + [learner.bias]
-    rows = []
-    for t, (bias, weight) in enumerate(zip(biases, learner.weight_history_)):
-        test_scores = compute_scores(data["X_test"], bias, weight)
-        mistakes = sign_with_positive_tie(test_scores) != y_test_binary
-        negative_error = mistakes[neg].double().mean().item()
-        positive_error = mistakes[pos].double().mean().item()
-        scores = (learner.update_records_[t].scores if t < len(learner.update_records_)
-                  else learner.decision_function(data["X_train"]))[unlabeled]
-        selected = learner.selection_mask(scores)
-        coverage = selection_rate(selected).item()
-        predictions = sign_with_positive_tie(scores)
-        wrong = selected.bool() & (predictions != data["hidden"])
-        selected_error = wrong.double().mean().item()
-        rows.append({
-            "iteration": t,
-            "test_error": (1 - p) * negative_error + p * positive_error,
-            "negative_error": negative_error,
-            "positive_error": positive_error,
-            "coverage": coverage,
-            "selected_error_fraction": selected_error,
-            "pseudo_accuracy": 1 - selected_error / coverage if coverage else np.nan,
-            "intercept": bias.item(),
-            "test_score_gap": ((test_scores[pos].mean() - test_scores[neg].mean()) / 2).item(),
-            "weight_norm": (torch.linalg.vector_norm(weight) / d**0.5).item(),
-            "predicted_positive_fraction": (predictions == 1).double().mean().item(),
-        })
-    return rows
-
-
+    return finite_binary_trajectory(
+        learner, data, positive_prior=p, class_errors=True, positive_fraction=True,
+    )
 
 class ISOLETExperiment:
     """Compare supervised and self-training trajectories on ISOLET."""

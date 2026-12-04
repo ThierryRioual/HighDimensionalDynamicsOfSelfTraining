@@ -1,0 +1,239 @@
+\section{Term 3. Deterministic bounds to fixed trajectory laws}
+\label{sec:cov-closure}
+\begin{theorem}[Fixed-horizon limit under joint geometry]\label{thm:cov-closure}
+Under \Cref{ass:closure} and \eqref{eq:cov-geometry}, all deterministic
+reference coefficients and tracked normalized inner products converge
+at the fixed horizon. The limiting recursion uses the limiting type
+fractions and limiting inner products. In particular, $b^t$ and
+\[
+d^{-1}\mu^\top w^t,\qquad d^{-1}(w^s)^\top w^t,\qquad
+d^{-1}(w^s)^\top\Sigma_c w^t
+\]
+for the learner converge in probability to deterministic values,
+jointly for $0\le s,t\le T$ and $c=\pm1$. The empirical law of
+$(Y_i,\Delta_i,r_i^{0:T})$ converges in $W_2$ in probability to the
+limiting mixture in \Cref{lem:closure-transport}. The empirical average
+$d^{-1}\sum_k j(w_k^t)$ also has a deterministic limit.
+\end{theorem}
+
+\begin{proposition}[Weighted deterministic Wasserstein bounds]
+\label{prop:weighted-closure}
+Compare two well-defined deterministic coefficient systems as in
+\Cref{sec:ref}, with the same loss, penalty, objective coefficients,
+thresholds, and step size. For
+$T\ge1$, suppose both systems' feature history of $\omega_c^{0:T-1}$
+and row history of $g_c^{0:T-1}$ have Grams bounded below by
+$\ell I$ for each $c$, for some $\ell>0$. The histories are empty
+at $T=0$. No lower bound is imposed on the terminal forward
+innovation variance.
+
+Let $D_{\rm in}$ be $d_\delta+d_b+d_{\rm type}$ plus the maximum
+of the frozen feature bracket defects \eqref{eq:feature-defect} over
+the entries of
+\begin{equation}\label{eq:weighted-closure-defects}
+ [\Omega,\Omega]_w,\quad [\Omega,\omega^t]_w,\quad
+ [P,\omega^t]_w,\quad [P,\Omega]_w,\quad
+ [\omega^t,\omega^t]_w,\quad [\mu,w^t]_w
+ \qquad(0\le t\le T,\ c=\pm1),
+\end{equation}
+and $[\Omega_+,\Omega_+]_w$ for $0\le t<T$ in each class. Empty
+brackets contribute no entries. These are the feature brackets
+used to compute all scores and updates through the terminal score.
+
+Use the explicit nonnegative gains $K$ and envelope $H$ in
+\Cref{app:weighted-closure}. For each class and type,
+$M_{c,e}^t=r_{c,e}^t-s_{{\rm f},c}^t h^t$ is its conditional
+score mean before the fresh standard normal $h^t$, and
+$K_{{\rm var},c}^T$ is the gain for the squared terminal scale.
+Then
+\begin{align}
+ W_2(\nu_{w,\rm ref},\nu_w)
+ &\le D_{\rm in}\left(\sum_{t=0}^T K(w^t)^2\right)^{1/2}
+       +d_{\rm coord},
+ \label{eq:weighted-closure-w}\\
+ W_2^2(\nu_{r,\rm ref},\nu_r)
+ &\le D_{\rm in}\max_{c,e}
+     \left\{2H\left(\sum_{t<T}K(r_{c,e}^t)+K(M_{c,e}^T)\right)
+                      +K_{{\rm var},c}^T\right\}
+          +(5+4B_{\rm path}^2)d_{\rm type}.
+ \label{eq:weighted-closure-r}
+\end{align}
+Here $\nu_r$ is the barred score mixture, $B_{\rm path}$ bounds
+the score path root second moments as in \Cref{lem:closure-transport},
+and $d_{\rm coord}$ is the frozen coordinate-law discrepancy
+\eqref{eq:coordinate-defect}. The intercept difference is at most
+$D_{\rm in}K(b^t)$ at each time $t$.
+
+The gains and path envelope are uniformly bounded at fixed $T$
+when the covariance operator norms, normalized primitive feature
+sizes, $|b^0|,|\bar b^0|,\delta,\delta^{-1},\bar\delta,\bar\delta^{-1}$,
+the reciprocals of $\rho,1-\rho,\bar\rho,1-\bar\rho$,
+and $\ell^{-1}$ have common upper bounds. In particular the
+weight bound is linear in the supplied input discrepancies and the
+score bound takes a single square root at the transport step.
+\end{proposition}
+
+\begin{proposition}[Fixed-law Wasserstein bounds]\label{lem:closure-transport}
+Suppose the two deterministic reference systems are defined with positive
+gaps for their used inverses. For each named quantity $F$, let $D(F)$ be its deterministic
+discrepancy radius, including normalized feature mean-square errors
+to the frozen expressions and row $L^2$ errors within each type.
+Use the discrepancies \eqref{eq:feature-defect}
+and the radius recursion \eqref{eq:closure-multipliers}--\eqref{eq:closure-update-rate}.
+Let $\nu_r$ be the mixture of the barred row paths with type probabilities
+$\bar p_{c,e}$. Use
+\[
+ B_{\rm path}^2=\max_{c,e}\max\left\{
+      \sum_{t=0}^T\|r_{c,e}^t\|_{L^2}^2,\
+      \sum_{t=0}^T\|\bar r_{c,e}^t\|_{L^2}^2\right\}
+\]
+or any upper bound from the column size rules. Then
+\begin{equation}\label{eq:closure-transport-r}
+ W_2^2(\nu_{r,\rm ref},\nu_r)
+ \le
+ \sum_{c,e}\min(p_{c,e},\bar p_{c,e})\sum_{t=0}^T D(r_{c,e}^t)^2
+ +(5+4 B_{\rm path}^2)d_{\rm type}.
+\end{equation}
+For a candidate weight limit $\nu_w$ define the coordinate discrepancy
+\begin{equation}\label{eq:coordinate-defect}
+ d_{\rm coord}=W_2\!\left(
+   \frac1d\sum_{k=1}^d\mathcal L(\mu_k,(w_k^{0:T})^\circ),\ \nu_w\right).
+\end{equation}
+Then
+\begin{equation}\label{eq:closure-transport-w}
+ W_2(\nu_{w,\rm ref},\nu_w)
+ \le \left\{\sum_{t=0}^T D(w^t)^2\right\}^{1/2}+d_{\rm coord}.
+\end{equation}
+The intercept discrepancy at each time is at most $D(b^t)$.
+\end{proposition}
+
+Here the limits of the inputs specify a deterministic target.
+Define
+\[
+ p_{c,e}=\frac1n\#\{i:(Y_i,\Delta_i)=(c,e)\},\qquad
+ d_{\rm type}=\frac12\sum_{c,e}|p_{c,e}-\bar p_{c,e}|,\quad
+ d_\delta=|\delta-\bar\delta|,\quad d_b=|b^0-\bar b^0|.
+\]
+The quantities $\bar p_{c,e}$ are the target type probabilities and
+$\bar\rho=\sum_c\bar p_{c,1}$. In particular
+$|\rho-\bar\rho|\le d_{\rm type}$. A score recursion may be run for
+each type even if its probability is zero. Such a type contributes
+zero to the corresponding mixture.
+
+\begin{assumption}[Inputs along a sequence for fixed reference limits]
+\label{ass:closure}
+At the given horizon $\delta\to\bar\delta\in(0,\infty)$,
+$d_{\rm type}\to0$, $\bar\rho\in(0,1)$, and $d_b\to0$.
+The normalized input sizes $\|\mu\|/\sqrt d$ and $\|w^0\|/\sqrt d$
+and covariance operator norms are bounded. All nonempty reference
+Grams used through the terminal forward reveal have a common positive
+lower eigenvalue bound for all sufficiently large dimensions.
+The covariance certificates of \Cref{lem:elliptic-reference} give
+one sufficient condition for the last requirement.
+\end{assumption}
+The deterministic estimates below use the actual gaps of the systems
+being compared. The uniform bounds in \Cref{ass:closure} ensure that
+vanishing input discrepancies yield vanishing errors along a sequence.
+
+\paragraph{Geometry condition.}
+Take a fixed indexed family of independent standard feature normals
+and use the same vectors in both members of each test. Start with these
+vectors, $\mu,w^0,\mathbf 1_d$, and form finite expressions by rational
+linear combinations, multiplication by $\Sigma_c^{1/2}$, and
+application of $j'$ coordinatewise. Assume that for every two such
+expressions $F,H$ the limit
+\begin{equation}
+\lim_{d\to\infty}d^{-1}\mathbb E[F^\top H]
+\label{eq:cov-geometry}
+\end{equation}
+exists. The order of the operations and the choice of shared or
+independent inputs matter. These expectations use the deterministic
+model inputs and Gaussian drives independent of the training design.
+Uniform operator bounds and the Lipschitz property of $j'$ extend
+the condition to fixed real coefficients.
+
+In the limiting recursion, the row bracket is the type-weighted
+expectation with probabilities $\bar p_{c,e}$. The feature bracket
+is the limit in \eqref{eq:cov-geometry} for expressions formed with
+the limiting coefficients. Use $\bar\delta,\bar\rho,\bar b^0$ in
+\eqref{eq:refq}--\eqref{eq:ref-update}. For any feature expression of the
+limiting recursion, its evaluation in the current geometry with
+limiting coefficients and unchanged feature inputs is called its
+\emph{frozen expression}. Bars denote limiting objects and a superscript
+$\circ$ denotes a frozen feature expression. In particular $(w^0)^\circ=w^0$.
+The induction proving that this prescription is well defined is given
+in \Cref{app:closure}. In a common block geometry the limiting feature
+brackets can instead be computed directly from the limiting block law.
+
+\subsection{Consequences for particular covariance structures}
+
+
+
+Each frozen test uses finitely many operations on the feature
+inputs. Diagonal extraction gives joint bracket limits along
+subsequences of bounded inputs.
+
+\begin{corollary}[Ridge with noncommuting covariances]\label{cor:cov-ridge}
+For $j(x)=x^2/2$, it suffices that for every ordered word $V$ in $\Sigma_+^{1/2},\Sigma_-^{1/2}$, including the identity, $d^{-1}{\rm tr}(V)$ and $d^{-1}u^\top Vv$ converge for $u,v\in\{\mu,w^0\}$. The conclusions of Theorem~\ref{thm:cov-closure} then hold. The same word conditions stated in $\Sigma_+,\Sigma_-$ suffice.
+\end{corollary}
+
+
+\begin{corollary}[Trajectory laws for a common block geometry]\label{cor:cov-block}
+Suppose both covariances are block diagonal for the same partition in the penalty coordinates. Assume first that all blocks have fixed size $k$ and $d$ is divisible by $k$. The empirical law, over blocks $B$, of the ordered tuples
+\[
+(\Sigma_{+,B},\Sigma_{-,B},\mu_B,w_B^0)
+\]
+converges in $W_2$, with Frobenius norms on matrix components and
+Euclidean norms on vectors. Retain \Cref{ass:closure}. Then
+\Cref{thm:cov-closure} holds and the empirical weight-coordinate
+trajectory law converges in $W_2$ in probability. Its limit draws one
+tuple from the limiting block law, runs the feature recursion on that
+block with the limiting coefficients and independent block Gaussian
+drives, and chooses one coordinate uniformly. The deterministic
+Wasserstein errors to these laws have the radii in
+\Cref{lem:block-transport}.
+
+One further common invariant block of size less than $k$ is allowed
+for the convergence conclusion if its signal and initialization
+energies divided by $d$ tend to zero.
+\end{corollary}
+
+
+For $k=1$ this is the diagonal result in the penalty basis.
+For fixed $\Sigma_c=\sigma_c^2 I_d$ the joint block marks add
+only constants to the joint initialization law. In that case the
+matrix perturbation term vanishes exactly and the feature input
+discrepancy is the joint initialization distance
+\eqref{eq:isotropic-init-defect}.
+\Cref{cor:pooled-isotropic} gives the common spherical specialization
+under the manuscript's original type hypotheses. A common orthogonal
+change of coordinates preserves the gradient metric and sends the
+penalty to $v\mapsto J(Ov)$ for $w=Ov$. The diagonal corollary in
+that basis requires a separable penalty there, as for ridge, and
+convergence of the transformed joint initialization law. Its
+coordinate conclusion then refers to the rotated basis. For a
+nonorthogonal $w=Cv$ the induced gradient metric is $C^{-1}C^{-\top}$.
+
+For a genuinely noncommuting nonlinear example, repeat the $2\times2$ pair
+\[
+\begin{pmatrix}1&0\\0&2\end{pmatrix},
+\qquad
+\begin{pmatrix}2&1/2\\1/2&2\end{pmatrix}
+\]
+on every block and take periodic $\mu,w^0$ with nonzero $w^0$. Both spectra are uniformly bounded above and below and the commutator has off-diagonal entries $-1/2,1/2$. Corollary~\ref{cor:cov-block} applies, for instance to $j(x)=x^2/2+(1-\cos x)/4$.
+
+\paragraph{Coordinate information for dense geometry.}
+For a fixed weight law, supply a modulus for the mean coordinate law
+of the frozen weight paths as in \eqref{eq:coordinate-defect}.
+A sufficient convergence hypothesis is that the mean joint
+coordinate law of every fixed tuple of rational feature expressions
+has a $W_2$ limit in the penalty basis. Coordinate matching bounds the
+$W_2$ error of rational coefficient replacement by the corresponding
+normalized mean-square differences. Completeness of $W_2$ then gives
+the limit for real coefficients. For a rate, it suffices to supply
+the modulus for the particular frozen tuple in \eqref{eq:coordinate-defect}.
+
+\begin{proposition}[Two obstructions]\label{prop:cov-obstructions}
+Separate spectral laws do not suffice for a unique limiting sample law. Even a convergent dense ridge word geometry need not yield weight-coordinate $W_2$ convergence.
+\end{proposition}
+

@@ -1,0 +1,378 @@
+\section{Proof of the weighted matrix coupling}\label{app:comparison}
+
+\subsection{History inverses and covariance factors}
+Every nonempty Gram used in \eqref{eq:forward-ref}--\eqref{eq:backward-ref}
+is a principal submatrix of one of the Grams in \eqref{eq:history-gaps}.
+Each innovation covariance at a forward or backward reveal with \(t<T\)
+is a Schur complement of an augmented Gram covered by the same bound.
+Indeed,
+\[
+ \begin{pmatrix}A&B\\ B^\top&C\end{pmatrix}\succeq\ell I
+ \quad\Longrightarrow\quad
+ C-B^\top A^{-1}B
+ =
+ \begin{pmatrix}-A^{-1}B\\ I\end{pmatrix}^{\!\top}
+ \begin{pmatrix}A&B\\ B^\top&C\end{pmatrix}
+ \begin{pmatrix}-A^{-1}B\\ I\end{pmatrix}
+ \succeq\ell I_k.
+\]
+When the past history is empty the covariance is the new diagonal
+block. The terminal forward covariance uses \(t=T\) and is allowed to
+have zero eigenvalues.
+
+\begin{lemma}[Perturbation in one half-step]\label{lem:half-step}
+Suppose the two used reference Grams have lower bound \(\ell I\), and
+every raw product in the two normal equations and the innovation
+covariance has reference Frobenius norm at most \(R\).
+Suppose their realized counterparts differ by at most
+\(a\le\min(1,\ell/2)\) in Frobenius norm. Then both coefficient matrices
+and the squared innovation covariance differ from their reference
+values by at most constants times \(a\). With a positive-definite
+reference covariance \(V\succeq\ell I_k\), the square roots also
+differ by a constant times \(a\). For a possibly singular reference
+covariance the latter bound is a constant times \(\sqrt a\).
+The constants depend only on \(R,\ell,k\).
+\end{lemma}
+
+\begin{proof}
+Write the first normal equations as \(A\alpha=b\) and
+\(\widehat A\widehat\alpha=\widehat b\). Weyl's inequality gives
+\(\|\widehat A^{-1}\|_{\rm op}\le2/\ell\). Subtraction gives
+\[
+ \widehat A(\widehat\alpha-\alpha)
+  =(\widehat b-b)-(\widehat A-A)\alpha,\qquad
+ \|\widehat\alpha-\alpha\|_F\le L_\alpha a,\qquad
+ L_\alpha=\frac2\ell(1+R/\ell).
+\]
+For the second equation expand its right-hand side using the
+first regression. In the forward reference this is
+\(\Ebb\langle P_{\rm ref},\omega_{\rm ref}^t\rangle_{I_d/d}
+ -\Ebb\langle P_{\rm ref},\Omega_{\rm ref}\rangle_{I_d/d}
+     \alpha_{\rm ref}^t\).
+The backward expression uses \(Q_+,g\), and \(G\) with the row
+inner product. In either case the resulting right-hand-side
+perturbation is bounded by \(L_V a\), where
+\[
+ L_V=1+R/\ell+(R+1)L_\alpha.
+\]
+The reference second coefficient has norm at most
+\(R(1+R/\ell)/\ell\). Subtract its normal equations to bound its
+perturbation by \(2\{L_V+R(1+R/\ell)/\ell\}a/\ell\).
+The covariance is a diagonal raw product minus the first
+cross-bracket transpose times the first coefficient. The same
+product expansion gives \(\|\widehat V-V\|_F\le L_Va\). Empty
+regressions are omitted.
+
+Set \(S=V^{1/2}\), \(\widehat S=\widehat V^{1/2}\). The identity
+\[
+ \widehat S(\widehat S-S)+(\widehat S-S)S=\widehat V-V
+\]
+and the Frobenius inner product with \(\widehat S-S\) show that
+\(\|\widehat S-S\|_F\le\ell^{-1/2}\|\widehat V-V\|_F\) when
+\(V\succeq\ell I_k\). For two arbitrary positive-semidefinite
+covariances, use the identity first on their shifts by \(hI\), which
+have square roots bounded below by \(\sqrt h I\). Each shift changes
+its root by at most \(\sqrt{kh}\) in Frobenius norm. With
+\(h=\|\widehat V-V\|_F>0\), the triangle inequality gives
+\[
+ \|\widehat S-S\|_F\le (2\sqrt k+1/2)\|\widehat V-V\|_F^{1/2}.
+\]
+The case \(h=0\) follows by equality of the matrices. This proves the
+one-half-step bounds.
+\end{proof}
+
+\subsection{Envelopes and simultaneous events}
+For a feature array \(f\) use \(\|f\|_{2,d}=\|f\|_F/\sqrt d\).
+For a row array use \(\|f\|_{2,n}=\|f\|_F/\sqrt n\), including on a
+single block. Put
+\[
+ a_i^{-1}=1,\qquad
+a_i^t=1+\sum_{s=0}^t\|(\xi_{c(i)}^s)_{i,:}\|,
+ \qquad \|f\|_{1,t}=\frac1n\sum_i a_i^t\|f_{i,:}\|.
+ \label{eq:weighted-norm}
+\]
+A missing row outside a block contributes zero. The notation
+\(\lesssim\) hides constants of \Cref{thm:transport-order}.
+
+\paragraph{Reference envelopes.}
+There is a deterministic \(B<\infty\) bounding the reference feature
+arrays in normalized root mean square, the unnormalized Euclidean
+Lipschitz constants of those arrays as functions of the feature
+Gaussian drives, the reference shared states and score shifts, and
+the pointwise row envelopes \(B a_i^t\) for the arrays through time
+\(t\). This follows by induction in reveal order. Starting from the
+bounded deterministic inputs, each raw expected product is bounded
+by the two root-mean-square bounds. Each regression coefficient is
+bounded using \eqref{eq:history-gaps}. Each innovation covariance has
+trace at most the expected normalized squared norm of the current
+query, by the expected least-squares identity. A reference product
+is therefore a bounded linear combination of available arrays and
+one Gaussian drive with a bounded right factor. On the row side
+the linear growth bound on \(f_{t,i}\) preserves the envelope.
+The feedback has a quadratic envelope by \Cref{ass:maps}, so its
+expectation is bounded. The feature maps have the prescribed
+normalized Lipschitz bounds. Multiplying both sides by \(\sqrt d\)
+shows that, once their shared inputs are deterministic, these maps
+have the same Lipschitz bounds in the unnormalized Frobenius norms
+of the feature arrays. Composing with the feature Gaussian drives
+proves the stated Lipschitz envelope. This induction also gives
+bounded reference feature summaries and covers a singular terminal
+covariance.
+
+\paragraph{Concentration.}
+Take \(v\ge1\), \(x=\sqrt{v/m}\le1\). We use the following events.
+\begin{enumerate}[label=(\roman*)]
+\item Every raw normalized reference product and feedback used in the
+kernels, feature summaries, and updates differs from its expectation
+by at most \(C_{\rm conc}x\) in Frobenius or Euclidean norm. The drawn
+reference feature and row arrays also have bounded normalized
+Frobenius norms. Include their self-products among the tested
+products. To see feature concentration, polarize each column pair
+by \(\|f+h\|^2/d-\|f-h\|^2/d\). The normalized norms
+\(\|f\pm h\|/\sqrt d\) have bounded means and Gaussian Lipschitz
+constants at most \(2B/\sqrt d\), after taking \(B\) large enough
+for the tested columns. Their centered tails and variance bounds
+therefore give square deviations \(O(\sqrt{v/d}+v/d)\) with failure
+probability at most \(2e^{-v}\) for each norm. On the row side,
+normalized products and feedback are sums of independent row
+functions. Their summands have subexponential envelopes bounded in
+exponential moment, since
+\[
+ (a_i^t)^2\le (T+2)\left(1+\sum_{s\le t}\|(\xi_c^s)_{i,:}\|^2\right).
+\]
+Bernstein's inequality gives \(O(\sqrt{v/n}+v/n)\) for normalized
+sums, also on each block when the denominator is \(n\). The number
+and widths of the tests are bounded. For the concentration
+inequalities, see \citet[Lemma 10]{reeves2025coupling} and
+\citet[Proposition 5.16]{vershynin2012introduction}.
+\item Every normalized Gaussian drive has bounded norm. In
+particular, the stacked forward drive at each time has norm at
+most \(\sqrt k+\sqrt{2v/n}\) in \(\|\cdot\|_{2,n}\), so
+\[
+ \frac{\|a^t\|}{\sqrt n}\le 1+(T+1)(\sqrt k+\sqrt2).
+\]
+Each projected Gaussian drive has normalized norm at most
+\(p_*=(k\sqrt{T+1}+\sqrt2)x\).
+Indeed, conditional on the history just before the respective
+reveal, the squared projected norm is \(\chi^2_{k r}\) for projection
+rank \(r\le k(T+1)\). The Gaussian norm bound with failure at most
+\(e^{-v}\) gives this deterministic choice of \(p_*\) for both
+normalizations.
+\item The maximum of the \(n(T+1)\) forward drive row norms is at
+most \(\sqrt{k}+\sqrt{2(v+\log(n(T+1)))}\). The Gaussian norm
+tail and a union bound give failure probability at most \(e^{-v}\).
+\item For every entering row-history error \(e\) at a forward reveal,
+\begin{equation}\label{eq:enlarge}
+ \|e\|_{1,t}\le(1+\sqrt k)\|e\|_{1,t-1}
+                    +\sqrt{2v/n}\,\|e\|_{2,n}.
+\end{equation}
+The same event is included for the conditional-mean error at each
+forward reveal. These errors are fixed conditional on the preceding
+history. The added weighted sum
+\(n^{-1}\sum_i\|(\xi_c^t)_{i,:}\|\,\|e_{i,:}\|\)
+has conditional mean at most \(\sqrt k\,\|e\|_{1,t-1}\) and Gaussian
+Lipschitz constant \(\|e\|_{2,n}/\sqrt n\). This gives
+\eqref{eq:enlarge} with conditional failure at most \(e^{-v}\).
+\item The proxy estimate in \Cref{lem:weighted-crossings} holds for
+each \(t<T\), with weights \(a_i^{t-1}\) and the deterministic choice
+of \(p_*\) above. The output history projection is
+\(\Pi_c=\Pi_{\widehat G_c}\); \Cref{eq:history-gaps} supplies
+\(s_*=\sqrt\ell\) through the reference forward Schur complement.
+\end{enumerate}
+All conditional estimates retain their failure bounds after averaging
+over the preceding transcript. There are finitely many estimates,
+with a count bounded in terms of \(K,k,T\) and the state and test
+lists. In particular one may take \(C_0\ge e\) at least the sum of
+the failure prefactors relative to \(e^{-v}\) for these scalar entries,
+norm tests, and conditional events. With \(v=\log(C_0/\beta)\) the
+intersection has probability at least \(1-\beta\). Work on this
+intersection below.
+
+\subsection{Induction in reveal order}
+Let \(\mathcal E_t\) be the maximum error over available shared
+states, realized feature summaries versus their reference
+expectations when already used, feature arrays in \(\|\cdot\|_{2,d}\),
+and row arrays in \(\|\cdot\|_{1,t-1}\), before the forward step at
+time \(t\), prior to forming its new summary and queries. Keep the
+feedback errors against the deterministic reference feedback inputs
+in this maximum as well. Including a concatenated history costs at
+most the fixed number of arrays concatenated. At \(t=0\) the
+initialization matches and \(\mathcal E_0=0\).
+
+We show that, while \(\mathcal E_t+x\) is sufficiently small, the
+entrywise row envelopes hold also for the exact trajectory and
+\begin{equation}\label{eq:induction}
+ \mathcal E_{t+1}\lesssim\mathcal E_t+x \qquad (t<T).
+\end{equation}
+For each available exact row array the envelope is of the form
+\(H_t a_i^{t-1}\) for a deterministic \(H_t\); new rows at time \(t\)
+use \(H_{t+1}a_i^t\). These envelopes are propagated along with
+\eqref{eq:induction}. At the initial forward reveal the histories
+are empty and the deterministic queries and shifts agree, so the
+envelopes follow from the forward drive and linear growth.
+
+For two block row arrays \(f,g\), expansion by row outer products gives
+\begin{equation}\label{eq:linear-row-bracket}
+ \left\|\frac{\widehat f^\top\widehat g-f^\top g}{n}\right\|_F
+ \le H
+       \left(\|\widehat f-f\|_{1,t}+\|\widehat g-g\|_{1,t}\right)
+\end{equation}
+when the relevant row norms are bounded by \(H a_i^t\).
+On the feature side the analogous product error is bounded by
+\(\|\widehat f-f\|_{2,d}\|\widehat g\|_{2,d}
++\|f\|_{2,d}\|\widehat g-g\|_{2,d}\).
+In both formulas add the concentration error \(O(x)\) when comparing
+to an expected reference product.
+
+\paragraph{Forward reveal.}
+The feature summaries and Lipschitz forward maps give
+\(\|\widehat\omega_c^t-\omega_{c,\mathrm{ref}}^t\|_{2,d}
+\lesssim\mathcal E_t+x\). The score shift errors have the same bound.
+The older row envelopes, \eqref{eq:linear-row-bracket} with time
+\(t-1\), and the feature product estimate give a raw bracket error
+\(\lesssim\mathcal E_t+x\). For a sufficiently small input budget,
+all used Gram perturbations are below \(\ell/2\).
+\Cref{lem:half-step} gives memory-coefficient errors
+\(\lesssim\mathcal E_t+x\). For \(t<T\) the innovation-factor
+errors obey the same bound. The scale of the fresh term, possibly
+singular at the terminal step, is bounded because its sample variance
+is bounded by the normalized squared norm of its query.
+
+To propagate the exact row envelope, the projected part in
+\eqref{eq:forward} has the representation
+\(\Pi_{\widehat G}\xi_c^t=\widehat G\,\widehat G^\dagger\xi_c^t\).
+The history gap and projection event give
+\[
+ \|\widehat G^\dagger\xi_c^t\|_F
+ \le \sqrt{2/\ell}\,\|\Pi_{\widehat G}\xi_c^t\|_F/\sqrt n
+ \le\sqrt{2/\ell}\,p_*.
+\]
+For an empty history this term is zero. The row envelope of
+\(\widehat G\) thus bounds each projected row. The two memory terms
+use bounded coefficients times old rows, the score shift is
+bounded, and the fresh term contributes at most a constant times
+\(\|(\xi_c^t)_{i,:}\|\) before projection. This gives the
+\(H_{t+1}a_i^t\) envelope for the scores and the linear growth bound
+gives it for the residuals. One can choose \(H_{t+1}\) as the
+maximum of \(H_t\), the sum of the forward coefficient, scale and
+shift envelope bounds just obtained, and \(C_f\) times one plus
+that sum. This uses only previously determined envelopes and
+deterministic input bounds.
+
+Subtracting the two conditional means in
+\eqref{eq:forward} and \eqref{eq:forward-ref} gives
+\[
+ \|\widehat M-M\|_{1,t-1}\lesssim\mathcal E_t+x .
+\]
+For example the first term is the sum of the history discrepancy
+times the bounded reference coefficient and the bounded exact
+history times its coefficient discrepancy. The second memory term
+and the shifts have the same form. Use \eqref{eq:enlarge} to obtain
+the corresponding bound in the new row norm. The norm of the
+unprojected innovation error is at most
+\(\|\xi_c^t\|_{2,n}\|\widehat S_c-S_c\|_{\rm op}\) in
+\(\|\cdot\|_{2,n}\), and that of the projected correction is bounded
+by \(p_*\|\widehat S_c\|_{\rm op}\). Multiplying these normalized
+Frobenius bounds by \(\|a^t\|/\sqrt n\) gives their bounds in
+\(\|\cdot\|_{1,t}\). Thus, for \(t<T\),
+\[
+ \|\widehat r^t-r_{\mathrm{ref}}^t\|_{1,t}
+ +\|\widehat q^t-q_{\mathrm{ref}}^t\|_{1,t}
+ \lesssim\mathcal E_t+x.
+ \label{eq:current-forward}
+\]
+The reference covariance bound from the Schur complement gives the
+normal-direction variance hypothesis of \Cref{lem:weighted-crossings}.
+Use \eqref{eq:weighted-crossing} with the conditional-mean and
+innovation-factor estimates, and combine it with
+\eqref{eq:jump} and \eqref{eq:current-forward}. This yields
+\[
+ \|\widehat g^t-g_{\mathrm{ref}}^t\|_{1,t}\lesssim\mathcal E_t+x.
+ \label{eq:current-residual}
+\]
+
+\paragraph{Backward reveal and updates.}
+In the backward raw products, combine \eqref{eq:enlarge} for the
+stored rows with \eqref{eq:current-forward}--\eqref{eq:current-residual}
+for the current rows. The envelope estimate
+\eqref{eq:linear-row-bracket} and the feature product bound again give
+raw error \(\lesssim\mathcal E_t+x\). Reducing the input budget by
+a fixed factor ensures the backward gap test. Apply
+\Cref{lem:half-step} and subtract the memory and innovation terms
+in \eqref{eq:backward} and \eqref{eq:backward-ref}. The two feature
+history errors are already bounded in normalized Frobenius norm,
+the innovation-factor error is \(\lesssim\mathcal E_t+x\), and the
+projection costs \(O(x)\). Hence
+\(\|\widehat p_c^t-p_{c,\mathrm{ref}}^t\|_{2,d}\lesssim\mathcal E_t+x\).
+Each feedback difference from its drawn reference average is
+bounded by a constant times the sum of the row history differences
+in \(\|\cdot\|_{1,t}\): the pseudo-Lipschitz factor is bounded by
+a constant times \(a_i^t\) on row \(i\). Adding the feedback
+concentration error gives discrepancy \(\lesssim\mathcal E_t+x\)
+from its deterministic reference input. Applying the shared-state
+and feature update maps proves \eqref{eq:induction}.
+
+\paragraph{Terminal reveal.}
+At \(t=T\) the terminal raw brackets and past memory terms obey the
+same bounds, including
+\(\|\widehat M-M\|_{1,T-1}\lesssim\mathcal E_T+x\).
+The conditional means are also bounded pointwise by a constant
+times \(a_i^{T-1}\), so their squared normalized Frobenius discrepancy
+is \(\lesssim\mathcal E_T+x\). The square-root bound for a singular
+terminal innovation in \Cref{lem:half-step} now bounds the innovation
+error in \(\|\cdot\|_{2,n}\) by a constant times
+\(\sqrt{\mathcal E_T+x}\). The projected correction is \(O(x)\)
+in that norm. Thus
+\begin{equation}\label{eq:terminal-error}
+ \|\widehat r^T-r_{\mathrm{ref}}^T\|_{2,n}^2
+ \lesssim\mathcal E_T+x .
+\end{equation}
+
+\subsection{Smallness test and transport}
+Choose \(C\ge1\) to dominate the induction gains in
+\eqref{eq:induction} and the terminal gain in \eqref{eq:terminal-error}.
+Include all raw bracket gains so that \(C(\mathcal E_t+x)\le
+\min(1,\ell/2)\) suffices for the gap tests at time \(t\). Taking
+\[
+ x_*=\frac{\min(1,\ell/2)}{C(2C)^T}
+\]
+makes the induction valid at all reveals, since
+\(\mathcal E_t+x\le(2C)^t x\). The concentration events, including
+the maximum forward row norm, have joint failure probability at most
+\(C_0e^{-v}\), with \(C_0\) as in the preceding construction.
+
+Match paths by feature coordinate and row index, retaining their
+marks. Let \(e_{w,j}\) and \(e_{r,i}\) be the Euclidean distances of
+the matched paths. The iterate errors in \eqref{eq:induction} give
+\(d^{-1}\sum_j e_{w,j}^2\le Cx^2\). At preterminal times each row
+score discrepancy is bounded pointwise by twice its envelope,
+so \eqref{eq:current-forward} bounds its average squared norm
+by \(C(\mathcal E_t+x)\). At the terminal time use
+\eqref{eq:terminal-error}. It follows that
+\(n^{-1}\sum_i e_{r,i}^2\le Cx\).
+
+The row envelope also holds pointwise at the terminal reveal.
+Indeed, the last conditional mean has the previous row envelope,
+the projected term uses the full residual history with the same
+inverse bound as in the preterminal reveals, and the innovation
+factor is bounded in norm. The maximum Gaussian row estimate
+therefore gives \(\max_i e_{r,i}\le C\sqrt{v+\log(en)}\).
+
+The path matching costs give the upper bounds
+\[
+ \begin{aligned}
+ (d^{-1}\textstyle\sum_j e_{w,j}^p)^{1/p}
+ &\le d^{\eta_p}(d^{-1}\textstyle\sum_j e_{w,j}^2)^{1/2},\\
+ (n^{-1}\textstyle\sum_i e_{r,i}^p)^{1/p}
+ &\le (\max_i e_{r,i})^{2\eta_p}
+            (n^{-1}\textstyle\sum_i e_{r,i}^2)^{1/p_+}.
+ \end{aligned}
+\]
+For \(p\le2\), these are the moment inequalities on the uniform
+index measures, with the maximum factor omitted. For \(p>2\),
+the first uses the unnormalized \(\ell^p\)-to-\(\ell^2\) comparison
+and the second uses \(e^p\le(\max_i e_{r,i})^{p-2}e^2\) for each
+score error \(e\). Taking \(v=\log(C_0/\beta_1)\) proves
+\eqref{eq:master}. For \(T=0\) the deterministic query and shift
+agree, and the two paths use the same initial covariance factor
+and drive.

@@ -8,16 +8,16 @@ from matplotlib.ticker import MultipleLocator, PercentFormatter
 import numpy as np
 import torch
 
+from experiments._binary_diagnostics import finite_binary_trajectory, pooled_binary_trajectory
+from experiments._raw_gaussian import compare_raw_binary_gaussian
 from experiments.plotting import save_figure
 
 from src.algorithms import SelfTrainedGradientDescent
-from src.asymptotics import MacroscopicStateEvolution
+from src.gaussian_reference import ClassGaussianReference
 from src.config import AlgorithmConfig, DataConfig
-from src.dgp import IsotropicGaussian
+from src.dgp import ClassGaussianMixture
 from src.environment import QuenchedEnvironment
 from src.initialization import SelfTrainingInitialization
-from src.performance import population_error
-from src.primitives import compute_scores, selection_rate, sign_with_positive_tie
 
 
 def load_mnist(data_dir):
@@ -49,40 +49,8 @@ def round_count(n, p):
     return int(np.floor(n * p + 0.5))
 
 
-def mnist_diagnostics(learner, data):
-    y_test_binary = data["y_test"]
-    neg = y_test_binary == -1
-    pos = y_test_binary == +1
-    unlabeled = data["observed"] == 0
-    d = data["X_train"].shape[1]
-    biases = [step.bias for step in learner.update_records_] + [learner.bias]
-    rows = []
-    for t, (bias, weight) in enumerate(zip(biases, learner.weight_history_)):
-        test_scores = compute_scores(data["X_test"], bias, weight)
-        test_mistakes = sign_with_positive_tie(test_scores) != y_test_binary
-        scores = (learner.update_records_[t].scores if t < len(learner.update_records_)
-                  else learner.decision_function(data["X_train"]))[unlabeled]
-        selected = learner.selection_mask(scores)
-        coverage = selection_rate(selected).item()
-        pseudo = sign_with_positive_tie(scores)
-        wrong = selected.bool() & (pseudo != data["hidden"])
-        selected_error_fraction = wrong.double().mean().item()
-        rows.append({
-            "iteration": t,
-            "test_error": test_mistakes.double().mean().item(),
-            "negative_error": test_mistakes[neg].double().mean().item(),
-            "positive_error": test_mistakes[pos].double().mean().item(),
-            "coverage": coverage,
-            "selected_error_fraction": selected_error_fraction,
-            "pseudo_accuracy": 1 - selected_error_fraction / coverage if coverage else np.nan,
-            "intercept": bias.item(),
-            "test_score_gap": ((test_scores[pos].mean() - test_scores[neg].mean()) / 2).item(),
-            "weight_norm": (torch.linalg.vector_norm(weight) / d**0.5).item(),
-        })
-    return rows
-
-
-
+def mnist_diagnostics(learner, data, *, positive_prior=None):
+    return finite_binary_trajectory(learner, data, positive_prior=positive_prior, class_errors=True)
 
 def calibrate_mnist_gaussian(pixels, labels):
     """Fit the centered isotropic model using scaled training pixels only."""
@@ -100,7 +68,9 @@ def calibrate_mnist_gaussian(pixels, labels):
     return center, d**0.5 * v, sigma
 
 
-def finite_mnist_gaussian(p, seed, data, labels, mu, sigma, cfg, initialization, *, midpoint=0.0):
+def finite_mnist_gaussian(
+    p, seed, data, labels, mu, sigma, cfg, initialization, *, midpoint=0.0, positive_prior=None,
+):
     observed = data["observed"]
     labeled = observed != 0
     n, d = data["X_train"].shape
@@ -109,7 +79,7 @@ def finite_mnist_gaussian(p, seed, data, labels, mu, sigma, cfg, initialization,
         data_to_dimension_ratio=n / d, signal_law=lambda: 0.0,
     )  # The supplied joint parameter sampler provides the signal.
     environment = QuenchedEnvironment(mu, labels, labeled)
-    gaussian = IsotropicGaussian(
+    gaussian = ClassGaussianMixture.isotropic_binary(
         cfg=population, n_train=n, dimensions=d, seed=seed + 23, environment=environment,
     )
     test_labels = data["y_test"]
@@ -119,7 +89,7 @@ def finite_mnist_gaussian(p, seed, data, labels, mu, sigma, cfg, initialization,
     # The from-scratch figures use pool-mean centering, so preserve their fitted offset.
     gaussian_data = {**data, "X_train": X_gaussian + midpoint, "X_test": X_gaussian_test + midpoint}
     learner = SelfTrainedGradientDescent(cfg).fit(gaussian_data["X_train"], observed, initialization)
-    return mnist_diagnostics(learner, gaussian_data), population
+    return mnist_diagnostics(learner, gaussian_data, positive_prior=positive_prior), population
 
 
 def regularized_zca(eigenvalues, eigenvectors, ridge):
@@ -222,7 +192,7 @@ class MNISTExperiment:
         if not np.isfinite([eta, reg_lambda, pi]).all() or eta <= 0 or min(reg_lambda, pi) < 0:
             raise ValueError("eta must be finite and positive; reg_lambda and pi must be finite and nonnegative.")
 
-    def mnist_split(self, p, seed, sizes):
+    def mnist_split(self, p, seed, sizes, *, center=True):
         train_size, test_size = sizes
         names = ("Training", "Test")
         for name, size in zip(names, sizes):
@@ -267,22 +237,30 @@ class MNISTExperiment:
         unlabeled = observed == 0
 
         train_pixels = self.X_train[train_ids].astype(np.float64)
-        center = train_pixels.mean(axis=0)
+        test_pixels = self.X_test[test_ids].astype(np.float64)
+        if center:
+            offset = train_pixels.mean(axis=0)
+            train_pixels = train_pixels - offset
+            test_pixels = test_pixels - offset
         return {
-            "X_train": torch.from_numpy(train_pixels - center),
+            "X_train": torch.from_numpy(train_pixels),
             "observed": torch.from_numpy(observed),
             "hidden": torch.from_numpy(train_labels[unlabeled]),
-            "X_test": torch.from_numpy(self.X_test[test_ids].astype(np.float64) - center),
+            "X_test": torch.from_numpy(test_pixels),
             "y_test": torch.from_numpy(np.where(self.y_test[test_ids] == self.positive_digit, 1, -1)),
             "ids": (train_ids, test_ids + len(self.y_train)),
         }
 
-    def fit_mnist(self, design, observed, initialization, steps, pseudo_weight):
-        cfg = AlgorithmConfig(
+    def _head_config(self, steps, pseudo_weight):
+        return AlgorithmConfig(
             n_iterations=steps, step_size=self.eta, penalty_param=self.reg_lambda,
             pseudo_label_param=pseudo_weight, margin_threshold=float(np.log(self.tau / (1 - self.tau))),
         )
-        return SelfTrainedGradientDescent(cfg).fit(design, observed, initialization)
+
+    def fit_mnist(self, design, observed, initialization, steps, pseudo_weight):
+        return SelfTrainedGradientDescent(self._head_config(steps, pseudo_weight)).fit(
+            design, observed, initialization,
+        )
 
     def run_mnist_repetition(self, p, seed, sizes, steps):
         data = self.mnist_split(p, seed, sizes)
@@ -387,13 +365,10 @@ class MNISTExperiment:
         w0 = torch.randn(d, generator=generator, dtype=pixels.dtype)
         initialization = SelfTrainingInitialization(0.0, w0)
         learner = self.fit_mnist(data["X_train"], observed, initialization, steps, self.pi)
-        real = mnist_diagnostics(learner, data)
+        real = mnist_diagnostics(learner, data, positive_prior=p)
         finite, population = finite_mnist_gaussian(
-            p, seed, data, labels, mu, sigma, learner.cfg, initialization,
+            p, seed, data, labels, mu, sigma, learner.cfg, initialization, positive_prior=p,
         )
-        for rows in (real, finite):
-            for row in rows:
-                row["test_error"] = (1 - p) * row["negative_error"] + p * row["positive_error"]
 
         if not isinstance(self.sample_particles, int) or self.sample_particles <= 0 or steps <= 0:
             raise ValueError("The effective process requires positive sample_particles and training_steps.")
@@ -412,28 +387,13 @@ class MNISTExperiment:
             return (labels[idx].to(device=device, dtype=dtype),
                     labeled[idx].to(device=device, dtype=dtype), None)
 
-        process = MacroscopicStateEvolution(
+        process = ClassGaussianReference.pooled_binary(
             data_cfg=population, algo_cfg=learner.cfg,
             K_w=d, K_g=self.sample_particles, mc_seed=self.particle_seed + seed,
             parameter_base_sampler=parameter_base, sample_base_sampler=sample_base,
         )
         process.compute_trajectory()
-        unlabeled_particles = process.indicator == 0
-        effective = []
-        for t, scores in enumerate(process.preactivation):
-            scores = scores[unlabeled_particles]
-            selected = process.selection_mask(scores) > 0
-            wrong = sign_with_positive_tie(scores) != process.label[unlabeled_particles]
-            effective.append({
-                "iteration": t,
-                "test_error": float(process.error[t]),
-                "coverage": selected.double().mean().item(),
-                "selected_error_fraction": (selected & wrong).double().mean().item(),
-                "intercept": process.bias[t].item(),
-                "test_score_gap": process.weight_signal_alignments[t].item(),
-                "weight_norm": float(process.weight_norm[t]),
-            })
-
+        effective = pooled_binary_trajectory(process)
 
         return {
             "p": p, "seed": seed, "n": n, "d": d,
@@ -650,5 +610,41 @@ class MNISTExperiment:
                 mnist_label="Class-whitened MNIST self-training",
             )
             figure_path = self.figures_dir / f"mnist_gaussian_class_whitened_p{runs[0]['p']:g}.pdf"
+            save_figure(fig, figure_path)
+            plt.show()
+
+    def compare_raw_class_covariance(self, p, seed, steps, *, feature_replicas=4, rank_tol=1e-8):
+        data = self.mnist_split(p, seed, (self.n_train, self.n_test), center=False)
+        train, observed = data["X_train"], data["observed"]
+        labels = observed.clone()
+        labels[observed == 0] = data["hidden"]
+        generator = torch.Generator().manual_seed(seed + 11)
+        weight = torch.randn(train.shape[1], generator=generator, dtype=train.dtype)
+        result = compare_raw_binary_gaussian(
+            train, observed, labels, data["X_test"], data["y_test"],
+            cfg=self._head_config(steps, self.pi), initialization=SelfTrainingInitialization(0.0, weight),
+            positive_prior=p, gaussian_seed=seed + 23, reference_seed=self.particle_seed + seed,
+            row_particles_per_type=(self.sample_particles + 3) // 4, feature_replicas=feature_replicas,
+            rank_tol=rank_tol,
+        )
+        result["trajectories"]["mnist"] = result["trajectories"].pop("real_self_training")
+        return {**result, "p": p, "seed": seed}
+
+    def run_raw_class_covariance(self, *, feature_replicas=4, rank_tol=1e-8):
+        """Run the paired scenarios in the original scaled pixel coordinates."""
+        return [
+            [self.compare_raw_class_covariance(
+                p, seed, self.training_steps, feature_replicas=feature_replicas, rank_tol=rank_tol,
+            ) for seed in self.seeds]
+            for p in self.class_proportions
+        ]
+
+    def show_raw_class_covariance_figures(self, runs_by_scenario):
+        for runs in runs_by_scenario:
+            fig = self.plot_mnist_gaussian_comparison(
+                runs, preprocessing="raw pixels and fitted class covariances",
+                mnist_label="Raw MNIST self-training",
+            )
+            figure_path = self.figures_dir / f"mnist_gaussian_raw_class_covariance_p{runs[0]['p']:g}.pdf"
             save_figure(fig, figure_path)
             plt.show()

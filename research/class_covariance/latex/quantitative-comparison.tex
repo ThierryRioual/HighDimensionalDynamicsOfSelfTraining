@@ -1,0 +1,320 @@
+\section{One-reveal estimates and class-specific radii}\label{app:quant}
+
+Use the coupling of \Cref{sec:ref} and the path measures in
+\eqref{eq:emp-measures}. The deterministic radii start at $E_0=R_0=0$. The update
+\eqref{eq:update-budget} defines $E_{t+1}$. On the coupling event
+it bounds the intercept and normalized weight errors individually,
+as well as each previously revealed history-column error. Feature
+columns are normalized by $\sqrt d$ and row columns by $\sqrt n$.
+The radius $R_t$ in \eqref{eq:forward-budget} bounds
+$\|r^t-r_{\rm ref}^t\|/\sqrt n$.
+
+\begin{proposition}[Class-specific Euclidean comparison]\label{thm:quant}
+Fix an integer $T\ge0$, a confidence parameter $0<\beta<1$, and the
+deterministic environment of \Cref{sec:setting}. Use the update
+\eqref{eq:sample}--\eqref{eq:weight}, with the stated loss and penalty
+regularity and $0\preceq\Sigma_c\preceq AI_d$ for a finite $A$.
+Use the reference of \eqref{eq:refq}--\eqref{eq:refp} and the confidence
+inputs below. Suppose every nonempty
+reference Gram used through the last forward reveal is positive definite.
+
+\emph{(i) Class-specific radii.} If the deterministic tests
+\eqref{eq:gap-test} in the radius recursion pass, there is a coupling with
+\begin{equation}\label{eq:quant-main}
+ \Pbb\left(
+ \begin{aligned}
+ W_2(\widehat\nu_w,\widehat\nu_{w,\rm ref})
+   &\le \left\{\sum_{t=0}^T(E_t)^2\right\}^{1/2},\\[-1pt]
+ W_2(\widehat\nu_r,\widehat\nu_{r,\rm ref})
+   &\le \left\{\sum_{t=0}^T R_t^2\right\}^{1/2}
+ \end{aligned}\right)\ \ge\ 1-\beta .
+\end{equation}
+On the same event $\|w^t-w_{\rm ref}^t\|/\sqrt d\le E_t$ and
+$|b^t-b_{\rm ref}^t|\le E_t$ at each time. At $T=0$, both
+empirical distances are zero on the coupling,
+including for singular covariances and zero initial score variances.
+
+\emph{(ii) Explicit bounds and a sufficient input test.} For $T\ge1$,
+define $F,U,G,u,D,\ell,c_a$ and the numbers
+$\bar x_t,\bar y_t$ by \eqref{eq:explicit-inputs}--\eqref{eq:explicit-envelopes}
+below. These use only reference quantities and the confidence level.
+If the input-only test \eqref{eq:explicit-test} holds, then
+all tests in part (i) pass with the shared-innovation gate estimate and
+\[
+ E_t\le \bar x_t,\qquad R_t\le F\bar x_t,\qquad 1\le t\le T .
+\]
+Consequently, with joint probability at least $1-\beta$,
+\begin{equation}\label{eq:apriori-path}
+\begin{aligned}
+ W_2(\widehat\nu_w,\widehat\nu_{w,\rm ref})
+   &\le \biggl(\sum_{t=1}^T\bar x_t^2\biggr)^{1/2},\\
+ W_2(\widehat\nu_r,\widehat\nu_{r,\rm ref})
+   &\le F\biggl(\sum_{t=1}^T\bar x_t^2\biggr)^{1/2}.
+\end{aligned}
+\end{equation}
+\end{proposition}
+
+\paragraph{Confidence inputs.}
+Let $L_j$ bound the Lipschitz constant of $j'$. Let $L_f$ bound the
+Lipschitz constants of the four scalar residual maps on each continuity
+interval separately, $J_f$ bound the sum of the two jump magnitudes for
+any type, and $C_f$ satisfy $|f_{c,e}(x)|\le C_f(1+|x|)$.
+Take $B\ge1$ to bound the following quantities at the current dimensions:
+\begin{enumerate}[label=(\roman*)]
+\item For each feature reference column $\omega_c^t,p_c^t,w_{\rm ref}^t$,
+      its Euclidean Lipschitz constant as a function of all feature
+      standard normals and its root expected squared norm divided by
+      $\sqrt d$. Include $\|\mu\|/\sqrt d$ and $\|w^0\|/\sqrt d$.
+\item For each coordinate of each row reference column $q_c^t,g_c^t,r_c^t$,
+      the fourth-moment norm. The test columns $\1,Y$ are bounded by one.
+\end{enumerate}
+Include only times present in the reference through the terminal forward
+query. These bounds are finite from the reference equations. One can add
+absolute coefficient times input norm bounds for linear combinations,
+use $\|\Sigma_c^{1/2}\|_{\rm op}$ for a covariance square root, and use
+$L_j$ and $|j'(0)|$ in the penalty map. On the row side use Gaussian moments
+and the scalar linear-growth bound.
+Take $B_{\rm row}\ge1$ such that
+$\Ebb\exp(F_i^2/B_{\rm row}^2)\le2$ for every raw reference row entry
+$F_i$. This envelope exists because each entry is
+bounded in absolute value by a deterministic multiple of one plus the
+sum of the absolute Gaussian row drives. This follows by induction
+from the reference recursion and linear growth of the residual maps.
+For example, if $|F_i|\le C(1+\sum_{s=0}^T |Z_i^s|)$ for all these
+entries, take $B_{\rm row}=\max(1,2(T+2)C)$. Cauchy--Schwarz followed
+by the Gaussian squared-norm moment generating function gives the
+stated bound of two.
+It is uniform for fixed $T$ under \Cref{ass:nd}.
+Put $h=T+2$, $m=\min(n,d)$, $\epsilon_0=\beta/(10^4 h^3)$ and
+$v=\log(4/\epsilon_0)$. Define
+\begin{gather}
+ a_0=32\max(B^2,B_{\rm row}^2)\bigl(\sqrt{v/m}+v/m\bigr),
+ \qquad b_*=\sqrt{B^2+a_0},\qquad Z=1+\sqrt{2v/m},\notag\\
+ p_*=\frac{\sqrt{T+1}+\sqrt{2v}}{\sqrt m}.
+ \label{eq:prob-inputs}
+\end{gather}
+
+\paragraph{Decomposition of the two product errors.}
+Use hats for the exact trajectory and omit the reference subscript
+locally. Set $\zeta_{\rm f}=[G,G]_c^{-1}[P,u]_w$ and
+$\zeta_{\rm b}=[\Omega_+,\Omega_+]_w^{-1}[Q_+,v]_c$. The hatted
+coefficients use the empirical brackets of \eqref{eq:forward} and
+\eqref{eq:backward}. Write $s_{\rm f}^2=[u,u]_w$, $s_{\rm b}^2=[v,v]_c$,
+$\widehat s_{\rm f}=\|\widehat u\|/\sqrt d$, and
+$\widehat s_{\rm b}=\|\widehat v\|/\sqrt n$. Then in each block,
+\begin{align}
+ \widehat q^t-q^t
+ &=(\widehat Q-Q)\alpha+\widehat Q(\widehat\alpha-\alpha)\notag\\
+ &\quad+\delta^{-1/2}\bigl[(\widehat G-G)\zeta_{\rm f}
+                           +\widehat G(\widehat\zeta_{\rm f}-\zeta_{\rm f})\bigr]
+       +(\widehat s_{\rm f}-s_{\rm f})h_c^t
+       -\widehat s_{\rm f}\Pi_{\widehat G}h_c^t, \label{eq:forward-error}\\
+ \widehat p^t-p^t
+ &=(\widehat P-P)\beta+\widehat P(\widehat\beta-\beta)\notag\\
+ &\quad+\sqrt\delta\,\bigl[(\widehat\Omega_+-\Omega_+)\zeta_{\rm b}
+                +\widehat\Omega_+(\widehat\zeta_{\rm b}-\zeta_{\rm b})\bigr]
+       +(\widehat s_{\rm b}-s_{\rm b})k_c^t
+       -\widehat s_{\rm b}\Pi_{\widehat\Omega_+}k_c^t .\label{eq:backward-error}
+\end{align}
+The first two groups in each reveal use stored-column errors and
+perturbations of regression coefficients. For example the first backward
+coefficient solves the difference equation
+\begin{align*}
+ &\langle\widehat G,\widehat G\rangle_c(\widehat\beta-\beta)\\
+ &\quad=\langle\widehat G,\widehat g^t\rangle_c-[G,g^t]_c
+      -\bigl(\langle\widehat G,\widehat G\rangle_c-[G,G]_c\bigr)\beta .
+\end{align*}
+The second backward coefficient has the same difference equation with
+the feature Gram of $\Omega_+$ and right-hand side formed from
+$[Q_+,v]_c=[Q_+,g^t]_c-[Q_+,G]_c\beta$. The forward calculation uses the
+feature Gram of $\Omega$ first and the row Gram of $G$ second. These
+inversions require the Gram tests below. The innovation-scale terms
+use least-squares residuals, while the two projection terms use only
+the ranks of the respective output histories.
+
+\subsection{Inputs to a single reveal}\label{app:half-step-inputs}
+The following table identifies generic columns $(H,x,L;J,F)$ and the
+scalar multiplier $k$ for the two reveals, suppressing the class index.
+The first three entries live on the input side and the last two on the
+output side. The symbol $k$ in the table denotes a scalar.
+\begin{center}
+\begin{tabular}{c|ccc|cc|c}
+ & $H$ & $x$ & $L$ & $J$ & $F$ & $k$\\ \hline
+ Forward & $\Omega$ & $\omega^t$ & $P$ & $G$ & $Q$ & $\delta^{-1/2}$\\
+ Backward & $G$ & $g^t$ & $Q_+$ & $\Omega_+$ & $P$ & $\sqrt\delta$
+\end{tabular}
+\end{center}
+Let $l_H,l_J$ be the smallest eigenvalues, capped at one, of $[H,H]$
+and $[J,J]$ in their respective expected normalized inner products.
+Assign one to an empty Gram. Let $s$ denote this reference output's
+innovation standard deviation. For an individual column error budget $e$
+use
+\begin{equation}\label{eq:kernel-inputs}
+ a=h(a_0+2b_*e+e^2),\qquad e_{\rm hist}=\sqrt h\,e,\qquad
+ B_{\rm hist}=\sqrt h\,B,\qquad B_{\rm out}=\sqrt h(b_*+e).
+\end{equation}
+For each nonempty Gram impose the test
+\begin{equation}\label{eq:gap-test}
+ a\le\tfrac12 l_H\quad\text{if $H$ is nonempty},\qquad
+ a\le\tfrac12 l_J\quad\text{if $J$ is nonempty}.
+\end{equation}
+In the expressions below put $B_0=B_{\rm hist}$ and set
+\begin{align*}
+ A_\alpha &=2a(1+B_0/\sqrt{l_H})/l_H,\\
+ A_\chi &=a(1+B_0/\sqrt{l_H})+(B_0^2+a)A_\alpha,\qquad
+ A_\zeta=2(A_\chi+a B_0^2/l_J)/l_J,\\
+ V&=a(1+\sqrt{2(B_0^2+a)/l_H})^2 .
+\end{align*}
+Use $A_\alpha=0$ and $V=a$ for empty $H$, and $A_\zeta=0$ for empty $J$.
+The half-step budget is
+\begin{align}
+ \mathcal K(e)={}&
+ e_{\rm hist}\left(
+  \1_{\{H\ne\varnothing\}}\frac{B_0}{\sqrt{l_H}}+
+  \1_{\{J\ne\varnothing\}}\frac{|k|B_0^2}{l_J}\right)
+ +B_{\rm out}(A_\alpha+|k|A_\zeta)\notag\\
+ &\quad+Z\min\{\sqrt V,V/s\}+\sqrt{B_0^2+a}\,p_* .
+ \label{eq:kernel-bound}
+\end{align}
+Use $\sqrt V$ in place of the minimum at $s=0$ and omit the projection
+term if $J$ is empty. At the terminal forward reveal, the minimum may
+also use the following bound, including when $s=0$:
+\begin{equation}\label{eq:terminal-amplitude}
+ e+e_{\rm hist}B_0/\sqrt{l_H}+B_{\rm out} A_\alpha
+       +B(1+\sqrt h\,B_0/\sqrt{l_H})p_*.
+\end{equation}
+The proof is in \Cref{lem:kernel}. This notation suppresses the
+dependence on the class, time and side of the reveal.
+
+\paragraph{Path budgets.}
+For $t>0$ use \eqref{eq:kernel-bound} on the forward side with
+$e=\max(1,\sqrt A)E_t$ and write $Q_c^{\rm err}$ for its scalar output.
+Define
+\begin{equation}\label{eq:forward-budget}
+ R_t=(1+\|\mu\|/\sqrt d)E_t+a_0+
+            \left(\sum_c(Q_c^{\rm err})^2\right)^{1/2}.
+\end{equation}
+At the initial forward reveal use $Q_c^{\rm err}=R_0=0$.
+At $t=T$ stop after the forward reveal.
+
+At the gate $1\le t<T$ choose $D\ge1$ with $D\ge4/s_{{\rm f},c}^t$
+in each class with unlabeled rows. The shared-innovation estimate in
+\Cref{lem:shared-crossings} bounds the fraction of all rows that are
+unlabeled and change their pseudo-label configuration by
+\begin{equation}\label{eq:crossing-budget}
+ \min\left\{1,\ (\exp(1)-1)\bigl(D R_t+4\sqrt{T+1}\,p_*\bigr)
+                      +\frac{\log(1/\epsilon_0)}n\right\}.
+\end{equation}
+Here $R_t$ also bounds the predictable forward errors in the crossing
+estimate, as shown in the proof of part (i). The normalized residual
+budget is $g_{\rm err}=\mathcal G_t(R_t)$, where
+\begin{equation}\label{eq:gate-budget}
+ \mathcal G_t(R)=L_f R+J_f\sqrt{\min\{1,
+  (\exp(1)-1)(D R+4\sqrt{T+1}\,p_*)+\log(1/\epsilon_0)/n\}} .
+\end{equation}
+Set $g_{\rm err}=0$ at $t=0$, when the coupled initial scores agree.
+One may take the minimum with the bound in \Cref{lem:gate-event} at
+a prescribed deterministic bandwidth $\gamma>0$. It uses $b_t(\gamma)$,
+the expected fraction of all reference rows that are unlabeled and have
+scores within $\gamma$ of either cutoff.
+
+For $t<T$, apply the backward kernel with
+\[
+ e=\max\{E_t,\sqrt A E_t,\max_c Q_c^{\rm err},g_{\rm err}\},
+\]
+and call its output $P_c^{\rm err}$ for each class.
+The update is
+\begin{align}
+ e_b &= E_t+\eta(g_{\rm err}+a_0),\nonumber\\
+ e_w &= (1+\eta\lambda L_j)E_t+\frac{\eta\|\mu\|}{\sqrt d}(g_{\rm err}+a_0)
+       +\frac{\eta}{\sqrt\delta}\sum_c\|\Sigma_c^{1/2}\|_{\rm op}P_c^{\rm err},
+       \nonumber\\
+ E_{t+1}&=\max\{e,E_t,e_b,e_w,\max_c P_c^{\rm err}\}.
+ \label{eq:update-budget}
+\end{align}
+
+\paragraph{Bounds using only the reference and the confidence level.}
+For $T\ge1$, let $\ell$ be the smallest eigenvalue of all nonempty
+reference Grams in the kernel calls, capped at one. Use one if there
+are none. For part (ii), use \eqref{eq:terminal-amplitude} at the
+terminal reveal and define
+\begin{align}
+ u&=\max\{a_0,p_*,\sqrt{\log(1/\epsilon_0)/n}\},\quad
+ K=1+\ell^{-5/2},\quad c_a=h(2b_*+1), \notag\\
+ B_1&=\max\{1,\sqrt h\,B,\sqrt h(b_*+1),Z,\sqrt\delta,\delta^{-1/2}\},
+ \qquad L=40c_a B_1^5 K,\notag\\
+ F&=2+\|\mu\|/\sqrt d+\sqrt2\,L\max(1,\sqrt A),\notag\\
+ G&=\max\{1,\sqrt A,\,
+       L_f+J_f\sqrt{1+(\exp(1)-1)(1+4\sqrt{T+1})}\},\notag\\
+ U&=1+\max\{1+2\eta,\,
+      1+\eta\lambda L_j+2\eta\|\mu\|/\sqrt d+4\eta\sqrt{A/\delta}\,L,\,
+      2L\}.
+ \label{eq:explicit-inputs}
+\end{align}
+Choose $D\ge1$ with $D\ge4/s_{{\rm f},c}^t$ at $1\le t<T$
+in each class with unlabeled rows. The Gram lower bound gives
+$D=\max\{1,4/\sqrt\ell\}$. If $T=1$, use $D=1$.
+For $1\le t\le T$ put $a_t=2^{-(t-1)}$ and define
+\begin{equation}\label{eq:explicit-envelopes}
+ \bar x_t=(UG\sqrt{D F})^{\,2(1-a_t)}(Uu)^{a_t},
+ \qquad \bar y_t=G\sqrt{D F\bar x_t}\quad(t<T).
+\end{equation}
+The sufficient test in part (ii) is
+\begin{equation}\label{eq:explicit-test}
+\begin{aligned}
+ &u\le1,\qquad F\max_{1\le t<T}\bar x_t\le1,\\
+ &c_a\left(u+\max\left\{
+ \max(1,\sqrt A)\max_{1\le t\le T}\bar x_t,\,
+ \max_{1\le t<T}\bar y_t\right\}\right)\le\ell/2 .
+\end{aligned}
+\end{equation}
+An empty maximum is zero. This test can be checked without first
+computing $E_t,R_t$. The sharper formulas in part (i) check
+each Gram separately and can certify a comparison when
+\eqref{eq:explicit-test} fails.
+
+\subsection{Explicit inverse-gap factors}
+\begin{corollary}[Rates with explicit inverse-gap factors]\label{cor:explicit}
+Suppose $T\ge1$ and the tests in \Cref{thm:quant} pass. Let $\ell$ be the
+minimum of one and all used reference history eigenvalue gaps. Use
+\eqref{eq:terminal-amplitude} at the terminal forward reveal and define
+\[
+ K=1+\ell^{-5/2},\qquad
+ u=\max\{a_0,p_*,\sqrt{\log(1/\epsilon_0)/n}\},\qquad
+ a_T=2^{-(T-1)}.
+\]
+Use $\ell=1$ for an empty gap minimum. Use the shared-innovation
+gate estimate with $D\ge\max\{1,4/s_{\rm gate}\}$, where $s_{\rm gate}$ is
+the smallest forward innovation standard deviation among classes with
+unlabeled rows at $1\le t<T$. Use $D=1$ when $T=1$.
+Suppose $u\le1$, all column error inputs in \eqref{eq:kernel-inputs}
+and the score radii used at gates are at most one, and
+$K(E_t+u)\le1$ for $1\le t<T$. Then, simultaneously with probability
+at least $1-\beta$,
+\begin{equation}\label{eq:closed-rate}
+\begin{aligned}
+ W_2(\widehat\nu_w,\widehat\nu_{w,\rm ref})
+  &\le C_T K^{3-2a_T}D^{1-a_T}u^{a_T},\\
+ W_2(\widehat\nu_r,\widehat\nu_{r,\rm ref})
+  &\le C_T K^{4-2a_T}D^{1-a_T}u^{a_T}.
+\end{aligned}
+\end{equation}
+The constant depends only on $T$ and upper bounds for $A,B,Z$,
+$\delta,\delta^{-1},\|\mu\|/\sqrt d$ and the regularity and update
+parameters. In particular it uses no additional inverse gap.
+\end{corollary}
+
+When the envelopes vary with dimension, \eqref{eq:quant-main} uses
+their current values. If the other envelopes are bounded and
+$u=O(d^{-x})$, $\ell\gtrsim d^{-y}$ and
+$D=O(d^g)$, set $k=5y/2$. The default innovation bound gives $g=y/2$.
+The powers of $d$ in
+\eqref{eq:closed-rate} are $-xa_T+(3-2a_T)k+g(1-a_T)$ for weights
+and $-xa_T+(4-2a_T)k+g(1-a_T)$ for scores, when the tests pass.
+The extra factor on the score side accounts for the last forward
+query. If the Gram tests are satisfied with uniform gaps and positive
+innovations, the input error is of order $d^{-1/2}$ at fixed
+confidence when $n$ and $d$ are comparable. At $T=1$ there is no gate amplification, since the
+initial queries use exactly the same Gaussian draws. If $J_f=0$, the
+residual estimate is linear at all times and the uniform comparison
+has rate $O_{\Pbb}(d^{-1/2})$ for any fixed $T$.

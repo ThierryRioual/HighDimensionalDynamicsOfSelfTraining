@@ -1,0 +1,67 @@
+\begin{theorem}[Wasserstein coupling without dimension logarithms]
+\label{thm:weighted}
+Fix $T\ge1$ and use the current Gaussian reference of \Cref{sec:ref}.
+Suppose every used nonempty reference Gram is bounded below by
+$\ell I$ for some $0<\ell\le1$. Use the finite reference envelopes
+$B,B_{\rm row}$ of \Cref{thm:quant} and the constants $c_*,H,F_*,G_*,U_*$
+in \Cref{app:weighted-inputs}. These use the current covariance pair
+and bounds on the reference at the current dimension. In particular
+\Cref{lem:elliptic-reference} supplies a sufficient covariance certificate.
+
+For $m=\min(n,d)$ and a failure budget $0<\beta<1$, put
+\begin{align}
+ C_0&=8\cdot10^4(T+2)^3,\qquad v=\log(C_0/\beta),&
+ C_{\rm in}&=\max\{64 B^2,64 B_{\rm row}^2,\sqrt{T+1}+\sqrt2,1\},\notag\\
+ C_t&=U_*C_{\rm in}(U_*G_*F_*)^{t-1}\qquad (1\le t\le T),&
+ \xi&=\min\left\{1,\frac{\ell}{2c_*(C_{\rm in}+G_*F_*C_T)}\right\},\notag\\
+ M_w&=\sqrt T\,C_T,& M_r&=\sqrt{2TH F_* C_T}.
+ \label{eq:weighted-master-constants}
+\end{align}
+If $\sqrt{v/m}\le\xi$, then on the shared-innovation coupling, with
+joint probability at least $1-\beta$,
+\begin{equation}\label{eq:weighted-master}
+ \boxed{\begin{aligned}
+ W_2(\widehat\nu_w,\widehat\nu_{w,\rm ref})
+    &\le M_w\sqrt{v/m},\\
+ W_2(\widehat\nu_r,\widehat\nu_{r,\rm ref})
+    &\le M_r(v/m)^{1/4},\\
+ |\widehat b^t-b_{\rm ref}^t|
+    &\le C_t\sqrt{v/m}\qquad(1\le t\le T).
+ \end{aligned}}
+\end{equation}
+On the same event, the difference of the empirical score variances
+at time $t$ is at most $2H(1+J)F_* C_t\sqrt{v/m}$ for $1\le t\le T$,
+where $J$ is defined in \Cref{app:weighted-inputs}.
+In particular the probability that either Wasserstein distance
+exceeds $\varepsilon>0$ is at most
+\begin{equation}\label{eq:weighted-tail}
+ \min\left\{1,\ C_0
+ \exp\!\left[-m\min\{\xi^2,(\varepsilon/M_w)^2,(\varepsilon/M_r)^4\}\right]\right\}.
+\end{equation}
+The same bounds apply with a single block in the pooled spherical model.
+At $T=0$ the coupled paths coincide.
+\end{theorem}
+
+For row $i$, let $h_i^s$ denote its standard forward Gaussian drive
+at time $s$. The proof propagates row errors in the norm
+$n^{-1}\sum_i (1+\sum_{s\le t}|h_i^s|)|\widehat z_i-z_i|$ and feature
+errors in normalized Euclidean norm. The row weight pays for the
+size of the particular row in a history bracket. The conditional
+crossing estimate controls the weighted sum of crossing indicators
+directly. The final score estimate in \eqref{eq:weighted-master}
+takes one square root when converting to quadratic transport.
+
+Under \Cref{ass:nd} and at fixed $T$, the constants are uniform and
+the fixed-confidence rates are $m^{-1/2}$ on weights and $m^{-1/4}$
+on scores. This removes the factors $\log^{T-1}(en)$ and
+$\log^{T/2}(en)$ from \Cref{thm:mixed}. For $T=1$ the Euclidean score
+bound in \Cref{thm:elliptic-master} gives $m^{-1/2}$.
+
+\begin{proposition}[Sharp weight exponent for the current reference]
+\label{prop:weight-sharp}
+There are common spherical models satisfying \Cref{ass:nd} for
+which the time-one empirical weight-coordinate law is never within
+$o_{\Pbb}(m^{-1/2})$ in $W_2$ of the corresponding empirical
+reference law under any coupling. The same lower bound applies
+to the trajectory laws for all $T\ge1$.
+\end{proposition}

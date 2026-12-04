@@ -1,0 +1,117 @@
+\documentclass{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amsthm,amssymb,mathrsfs,enumitem,mathtools,bm}
+\usepackage[numbers]{natbib}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\hypersetup{colorlinks=true,citecolor=blue,linkcolor=blue,urlcolor=blue}
+\setlength{\emergencystretch}{3em}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}[section]
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb R}
+\newcommand{\Pbb}{\mathbb P}
+\newcommand{\Ebb}{\mathbb E}
+\newcommand{\1}{\mathbf 1}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\tr}{tr}
+\allowdisplaybreaks[2]
+
+\title{High-Dimensional Dynamics of Self-Training with Confidence Selection and Data Reuse\\[4pt]
+\large Class-Specific Covariances and Quantitative Gaussian Comparison}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+We study confidence-thresholded binary self-training on Gaussian mixtures
+with class-specific covariances and reuse of the observations. At a fixed
+horizon we bound three Wasserstein errors for the weight-coordinate and
+training-score paths. We first couple an exact copy of the learner and a
+Gaussian-driven reference using the same innovations. The comparison bound
+depends on the reference history gaps and innovation variances. Weighted row
+$\ell^1$ errors and feature $\ell^2$ errors propagate linearly through the
+hard gates. At fixed confidence this gives Wasserstein-2 errors of order
+$\min(n,d)^{-1/2}$ for the weights and $\min(n,d)^{-1/4}$ for the scores.
+For $T\ge2$, rematching score paths gives an exponent $1/4+1/(8T)$
+under a positive terminal innovation bound. We next estimate the sampling error of the reference
+empirical measures by multiscale transport, including for dependent
+weight coordinates. Finally we give deterministic bounds to fixed laws in
+terms of moduli for the joint type proportions, the initialization and the
+covariance geometry. A pooled Gaussian block recovers the common spherical
+model. We also give a perturbation result for degenerate histories and
+discuss finite-sample convergence, classification and the long-time limit.
+\end{abstract}
+\input{overview}
+\tableofcontents
+
+\input{setting}
+\section{Term 1. Coupling the learner and the Gaussian reference}\label{sec:main}
+\input{weighted-comparison}
+\input{reference}
+\input{score-transport}
+\input{sampling}
+\input{geometry}
+\input{combined-comparison}
+\input{asymptotic-comparison}
+\input{statistical}
+\input{long-time}
+\input{degenerate}
+
+\section{Relation to previous results}
+Loureiro et al.\ study supervised convex ERM for Gaussian mixtures with
+class-specific covariances~\citep{loureiro2021}. Their Gaussian proxy is for
+the estimator. Here the reference is coupled to the actual finite sequence
+of adaptive updates. The exact transcript argument uses Gaussian
+conditioning as in \citet[Appendix A.1]{gerbelot2024rigorous}. Their
+Appendix B.1 also motivates the perturbation argument. The present hard gate
+requires a score-band estimate in place of a global Lipschitz estimate.
+The first-order method framework of \citet{celentano2026highdimensionalasymptoticsordermethods}
+provides a related asymptotic description under its regularity hypotheses.
+Our finite-confidence estimates follow from the exact two-class kernels
+and the concentration and transport estimates proved below. The isotropic
+results referred to in the text are those of the project manuscript
+(\texttt{manuscript/main.tex}, working tree based on \texttt{bf9a38b}).
+
+\paragraph{Finite-sample AMP bounds.}
+\citet[Theorem 1 and Lemma 5]{rush2018finite} give exponential
+concentration of order-two pseudo-Lipschitz AMP statistics around
+state evolution for an i.i.d.\ Gaussian sensing matrix under their
+regression and denoiser assumptions. The two-block conditioning here
+tracks the history of a shared weight vector under two covariance
+operators. The conditional crossing estimate in
+\Cref{lem:weighted-crossings} lets \Cref{thm:weighted} carry hard-gate
+errors in weighted row $\ell^1$ and convert to quadratic score transport
+at the end.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\input{conditional-appendix}
+\input{first-step}
+\section{Comparison using row maxima}\label{app:mixed-comparison}
+\input{mixed-comparison}
+\input{proof-mixed}
+\input{proof-weighted}
+\input{proof-score-transport}
+\input{quantitative-comparison}
+\input{proof-quantitative}
+\input{elliptic-comparison}
+\input{proof-elliptic}
+\input{proof-sampling}
+\input{proof-closure}
+\input{proof-weighted-closure}
+\input{proof-ridge}
+\input{proof-consequences}
+\end{document}

@@ -1,0 +1,1165 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amsthm,amssymb,amsfonts,mathtools,bm,mathrsfs}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\allowdisplaybreaks
+\title{Binary self-training with class-specific Gaussian covariances\\
+\large Candidate extension for independent mathematical review}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+For every fixed number of updates, we construct a Gaussian reference
+for the actual hard-selection dynamics with shared weights, class-specific
+covariances, and reuse of the same observations. Initial query energies
+and normalized covariance overlaps suffice for a comparison in normalized
+Euclidean norm and for moving deterministic Wasserstein equivalents on
+both sides. A covariance perturbation also treats arbitrary bounded
+positive semidefinite pairs under a threshold-band condition on the actual
+trajectory. Primitive limits for expressions in the
+covariance square roots, the signal, the initialization, and the penalty
+yield deterministic limiting observables. A common bounded block structure
+in the penalty basis also yields a weight-coordinate Wasserstein limit.
+\end{abstract}
+\tableofcontents
+
+\section{Model, hypotheses, and finite-sample identities}
+Fix deterministic labels $Y_i\in\{-1,1\}$ and supervision indicators
+$\Delta_i\in\{0,1\}$. Let $I_{\mathcal L}=\{i:\Delta_i=1\}$ and $I_{\mathcal U}=\{i:\Delta_i=0\}$. Write $N=\sum_i\Delta_i$, $M=n-N$,
+$\rho=N/n$, $\delta=n/d$, and $p=n^{-1}\sum_i{\bf1}_{\{Y_i=1\}}$.
+All probabilities below are conditional on the deterministic environment.
+In true class $c$, let $U_c$ contain the corresponding rows of a standard
+Gaussian $n\times d$ matrix, keeping their original order within the class.
+Generate the rows of $X$ as
+\[
+ X_i=Y_i\mu/\sqrt d+\Sigma_{Y_i}^{1/2}U_i,
+ \qquad U_i\sim N(0,I_d)\ \text{independently}
+\]
+(in this display $U_i$ is a column). The square roots are symmetric.
+In the original row order, the same design has the masked representation
+\[
+ X=Y\mu^\top/\sqrt d+
+ \sum_{c=\pm1}\operatorname{diag}\bigl((\mathbf1_{\{Y_i=c\}})_{i=1}^n\bigr)
+ U\Sigma_c^{1/2}.
+\]
+The disjoint row restrictions of $U$ are the independent blocks $U_c$.
+Sorting by class only permutes these rows. The learner uses $(X_i,\Delta_iY_i)$.
+
+\paragraph{Standing fixed-horizon hypotheses.}
+The ratio $\delta$ tends to a finite positive limit and the empirical
+law of $(Y_i,\Delta_i)$ converges, with $\bar p,\bar\rho\in(0,1)$.
+The deterministic $(\mu,w^0)$ have a joint empirical coordinate limit
+in $W_2$, with positive limiting weight second moment, and $b^0$ has a finite
+limit. For the dimension-dependent comparison we use only bounded
+$\|\mu\|/\sqrt d$, $\|w^0\|/\sqrt d$ and $|b^0|$ from these assumptions.
+For a constant $A<\infty$, assume $0\preceq\Sigma_c\preceq AI$ for both classes.
+We impose the following two nondegeneracy conditions, for each $c=\pm1$:
+\begin{equation}\tag{ND}\label{eq:cov-overlap}
+ \liminf_{d\to\infty}\frac{(w^0)^\top\Sigma_c w^0}{d}>0,\qquad
+ \liminf_{d\to\infty}\frac1d
+ \sum_{b:\, b\ \mathrm{active}}\operatorname{tr}(\Sigma_c\Sigma_b)>0.
+\end{equation}
+Activity is defined in Section~\ref{sec:ref} using the limiting type
+proportions and the scalar residual. One may sum only over classes with
+positive limiting supervised mass for a simpler sufficient condition.
+For instance, if $\Sigma_+=\Sigma_-$ are a common orthogonal projector,
+the normalized overlap with any active class is the rank divided by $d$.
+A positive limiting rank fraction and positive normalized initial
+energy in the range suffice.
+The scalar derivatives $\ell'(c,\cdot)$ and $j'$ are globally Lipschitz,
+and each $\ell'(c,\cdot)$ is nonconstant. The original coordinate penalty
+is $J(w)=\sum_k j(w_k)$. The step $\eta>0$, coefficients $\lambda,\pi\ge0$,
+and thresholds $\kappa_-<0<\kappa_+$ are fixed. The extra hypotheses for
+deterministic limits and for time tending to infinity are stated separately.
+
+Write $C(r)={\bf1}_{\{r\ge\kappa_+\}}-{\bf1}_{\{r\le\kappa_-\}}$
+for the active pseudo-label, with $\ell'(0,r)=0$. For type $(c,e)$ put
+\begin{equation}\label{eq:residual}
+ f_{c,e}(r)=\frac e\rho\ell'(c,r)
+       +\frac{\pi(1-e)}{1-\rho}\ell'(C(r),r).
+\end{equation}
+Throughout, $\varepsilon^t=M^{-1}\sum_{\Delta_i=0}|C(r_i^t)|$ denotes
+the unlabeled selection rate. In a step from $(b^t,w^t)$ set
+$g_i^t=f_{Y_i,\Delta_i}(r_i^t)$, $r^t=b^t{\bf1}+Xw^t/\sqrt d$.
+In the current manuscript the supervised, unsupervised and penalty
+terms in the objective have multipliers $1/N,\pi/M,\lambda/d$.
+Holding the teacher fixed in differentiation gives intercept derivative
+${\bf1}^\top g^t/n$ and weight derivative
+$X^\top g^t/(n\sqrt d)+\lambda j'(w^t)/d$. Applying the preconditioner
+$\operatorname{diag}(1,dI_d)$ and inserting the row model gives the identities
+\begin{gather}
+ \omega_c^t=\Sigma_c^{1/2}w^t,\qquad q_c^t=U_c\omega_c^t/\sqrt d,\qquad
+ p_c^t=U_c^\top g_c^t/\sqrt n, \label{eq:queries}\\
+ m^t=\mu^\top w^t/d,\qquad r_c^t=(b^t+cm^t){\bf1}+q_c^t,\qquad
+ b^{t+1}=b^t-\eta{\bf1}^\top g^t/n,\label{eq:sample}\\
+ w^{t+1}=w^t-\eta\left(\lambda j'(w^t)+
+        \mu\,Y^\top g^t/n+\delta^{-1/2}
+        \sum_{c=\pm1}\Sigma_c^{1/2}p_c^t\right). \label{eq:weight}
+\end{gather}
+All times use the original two Gaussian blocks, one shared $w^t$ and one
+penalty gradient. Equation \eqref{eq:weight} is an identity for the
+observable gradient, including on threshold hits. The factor $\sqrt n$
+in $p_c^t$ is the same for both classes. At $\Sigma_c=\sigma^2 I$
+the data agree row by row with the original draw and the updates agree
+pathwise.
+
+\section{Exact conditional laws}\label{sec:conditioning}
+For a single class suppress $c$. Before the forward half-step let
+$\Omega,G,Q,P$ collect the columns $\omega^s,g^s,q^s,p^s$ for $s<t$.
+The subscript $+$ on a history appends its time-$t$ column.
+Use $\Pi_H$ for orthogonal projection onto $\operatorname{col}(H)$
+and ${}^\dagger$ for Moore--Penrose inversion. Empty histories contribute zero.
+We reveal \emph{each} forward and backward product in its own block.
+Predictable modifications of the residual, used below, are permitted in this construction.
+
+\begin{lemma}[Conditioning on the two block transcripts]\label{lem:exact}
+At the forward half-step, put $u=(I-\Pi_\Omega)\omega^t$.
+At the backward half-step, put $v=(I-\Pi_G)g^t$.
+The respective conditional product laws have the following realizations:
+\begin{align}
+ q^t={}&Q\Omega^\dagger\omega^t
+ +\sqrt\delta\,G(G^\top G)^\dagger P^\top u
+ +\frac{\|u\|}{\sqrt d}(I-\Pi_G)h, \label{eq:forward}\\
+ p^t={}&PG^\dagger g^t
+ +\delta^{-1/2}\Omega_+(\Omega_+^\top\Omega_+)^\dagger Q_+^\top v
+ +\frac{\|v\|}{\sqrt n}(I-\Pi_{\Omega_+})k. \label{eq:backward}
+\end{align}
+Use new independent standard normal vectors at each half-step and for each
+class, of the corresponding row or feature dimension.
+\end{lemma}
+\begin{proof}
+Initially the joint matrix law is a product of standard Gaussian laws.
+The queries at the next half-step are fixed conditional on the preceding
+transcript, and observations in each class are linear functions of that
+block alone. The conditional laws therefore disintegrate block by block.
+For a standard Gaussian vector in a Euclidean space, revealing a linear
+image fixes its orthogonal projection on the kernel's orthogonal complement
+and leaves an independent standard Gaussian on the kernel. This follows by
+choosing orthonormal bases in the two complementary spaces. Apply this
+fact successively in the Frobenius spaces of the two matrices. The
+fluctuation space before the forward step is
+$\{D:D\Omega=0,\ D^\top G=0\}$, whose projector sends $D$ to
+$(I-\Pi_G)D(I-\Pi_\Omega)$. The conditional mean is
+$U_c\Pi_\Omega+\Pi_G U_c(I-\Pi_\Omega)$: it satisfies both observed
+constraints and is orthogonal to this fluctuation space.
+After the forward reveal replace $\Omega$ by $\Omega_+$.
+This induction works also for linearly dependent queries. Multiplication
+by $\omega^t/\sqrt d$ or by $g^t/\sqrt n$ on the transpose side gives
+\eqref{eq:forward}--\eqref{eq:backward}, since
+$U_c\Omega=\sqrt d\,Q$ and $U_c^\top G=\sqrt n\,P$.
+Successive sampling of the conditional kernels gives their joint-in-time
+realization. A query known to have zero output by virtue of its zero input
+can be omitted.
+\end{proof}
+
+\section{Gaussian reference and deterministic equivalent}\label{sec:ref}
+We specify all coefficients at the current dimensions. Call a type
+\emph{retained} if it has positive limiting mass. For the reference only,
+use $f_{c,e}=0$ on the other types. In the auxiliary finite algorithm
+with this convention use the \emph{original} $n,N,M$.
+A class is \emph{active} if at least one retained type in it has a
+nonconstant residual as a function of a Gaussian argument
+(up to Lebesgue-null sets). A retained supervised type always qualifies.
+For an unlabeled type the function vanishes in the central interval.
+If it is constant almost everywhere, it is identically zero: continuity
+on the two tails with their one-sided endpoint values gives this
+also at the cutoffs. Activity is independent of dimension for all
+sufficiently large dimensions, because changing $\rho$ multiplies each
+type's residual by a positive scalar. Each inactive class has $g=p=0$ in
+the auxiliary recursion. Every row, including an omitted type, has a score.
+
+In the following definition all quantities on the right and left are
+\emph{reference} quantities. We suppress reference superscripts within the
+definition. For random columns or histories of the indicated sizes use
+\[
+ [F,H]_w=d^{-1}\mathbb E(F^\top H),\qquad
+ [F,H]_c=n^{-1}\mathbb E(F^\top H)\quad\text{on rows of class }c .
+\]
+The brackets distinguish the two normalizations and allow a single
+recursion for all memory coefficients. Take independent standard Gaussian
+vectors $h_c^t$ on the row side and $k_c^t$ on the feature side,
+independent across times, classes and sides. The two sides communicate
+through deterministic brackets and scalar expectations. Start at the
+same deterministic $b^0,w^0$. At each time set
+$\omega_c^t=\Sigma_c^{1/2}w^t$ and $m^t=\mathbb E(\mu^\top w^t)/d$.
+For each class use histories as in Section~\ref{sec:conditioning}, with
+the class index suppressed within the following equations:
+\begin{align}
+ \alpha&=[\Omega,\Omega]_w^{-1}[\Omega,\omega^t]_w,
+ & u&=\omega^t-\Omega\alpha, \nonumber\\
+ q^t&=Q\alpha+
+ \delta^{-1/2}G[G,G]_c^{-1}[P,u]_w+
+ \sqrt{[u,u]_w}\,h_c^t. \label{eq:refq}
+\end{align}
+Set $r_i^t=b^t+Y_i m^t+q_i^t$ and apply the retained-type convention in
+\eqref{eq:residual} to obtain $g^t$. In each active class set
+\begin{align}
+ \beta&=[G,G]_c^{-1}[G,g^t]_c,
+ & v&=g^t-G\beta,\nonumber\\
+ p^t&=P\beta+
+ \sqrt\delta\,\Omega_+[\Omega_+,\Omega_+]_w^{-1}[Q_+,v]_c+
+ \sqrt{[v,v]_c}\, k_c^t .\label{eq:refp}
+\end{align}
+In an inactive class omit the $G,P$ term in \eqref{eq:refq} and set
+$p^t=0$. Apply the intercept and weight updates in
+\eqref{eq:sample}--\eqref{eq:weight} using
+$\mathbb E({\bf1}^\top g^t)/n$ and $\mathbb E(Y^\top g^t)/n$ for the
+two scalar gradient terms. All new coefficients are computed from objects
+already defined in the current or an earlier half-step. In particular the
+$Q_+$ in \eqref{eq:refp} includes the current forward field.
+
+These equations specify the entire joint law over time, including the
+dependence of future memory terms on earlier Gaussian fields. The
+conditional innovations at distinct times are independent. For example the
+fresh part of the weight step has conditional covariance
+$\eta^2\delta^{-1}\sum_c[v_c,v_c]_c\Sigma_c$ given the feature past,
+where $v_c$ is the class residual regression error. Unconditional
+cross-time moments follow by applying the brackets to the recursions.
+With fixed coefficients, rows are independent, with one law per type.
+Feature coordinates can be dependent even at the first update.
+A dimension-dependent deterministic equivalent means that the law,
+coefficients, and predicted expectations are determined without the training
+design. Evaluating a dense feature expectation can still require Gaussian
+vectors and operator applications in dimension $d$.
+
+\begin{lemma}[Reference bounds and rank]\label{lem:reference}
+At each fixed horizon, for all sufficiently large dimensions, the
+deterministic coefficients are bounded. All nonempty feature query
+Grams and all nonempty active residual Grams used above have smallest
+eigenvalue bounded away from zero. Both innovation variances in the
+active blocks and the forward innovation variances in every block are
+bounded away from zero. The constants may depend on the horizon.
+Every row history has uniformly bounded moments of every fixed order.
+Each feature vector used in the recursion is a Lipschitz function of the
+concatenated feature Gaussian vectors, with dimension-independent Euclidean
+Lipschitz constant and norm at zero $O(\sqrt d)$.
+\end{lemma}
+\begin{proof}
+At initialization $[\omega_c^0,\omega_c^0]_w=(w^0)^\top\Sigma_c w^0/d$.
+Its lower bound follows from \eqref{eq:cov-overlap} and its upper bound
+from $\Sigma_c\preceq AI$. Proceed in half-step
+order. Given the previous Gram bounds and feature bounds, normalized
+second moments of all feature arguments are bounded by the Lipschitz
+estimate, since the number of driving vectors is fixed. Cauchy--Schwarz
+bounds every cross bracket. In \eqref{eq:refq} the coefficients and
+the innovation scale are thus bounded above. Each row is a finite linear
+combination of its earlier fields, its earlier residuals, and a new normal.
+The residual has uniform linear growth since $\rho$ stays away from zero
+and one. Induction gives uniform row moments including for the conditional
+mean before the new normal is drawn; $b,m$ are bounded by the preceding
+moment bounds.
+
+Suppose the forward innovation standard deviation is bounded below as
+at initialization. In each active class choose a retained active type.
+Let $D$ be the conditional row-score mean on that type given the preceding
+row normals. Its second moment is bounded, so $\mathbb P(|D|\le K)\ge1/2$
+for a fixed $K$. On this event the variance of the new residual
+conditional on the past is bounded below. Indeed, for any nonconstant
+a.e.\ active function $f$, the variance of $f(x+sZ)$ is strictly positive
+for $s>0$ by positivity of the Gaussian density. On compact sets of $x$
+and $s$ bounded away from zero and infinity it is continuous by dominated
+integration against Gaussian densities and the linear-growth bound. The
+type-dependent normalizing multiplier has a uniform positive lower bound.
+Thus for \emph{all} deterministic regression coefficients the expected
+squared regression error is at least this conditional variance, averaged
+over the chosen rows and divided by $n$. Their fraction is bounded below.
+In particular $[v,v]_c$ has a fixed positive lower bound in every active
+class. This is the Schur complement when augmenting its expected residual
+Gram. A positive lower bound, bounded old inverse and bounded off-diagonal
+entries bound the augmented inverse by the block inverse formula.
+
+The augmented query Gram used in \eqref{eq:refp} is boundedly invertible
+by the same Schur complement argument applied to $[u,u]_w$. Thus
+\eqref{eq:refp} and the weight update have bounded coefficients.
+Multiplication by either square root has norm at most $\sqrt A$, coordinatewise
+$j'$ has Euclidean Lipschitz constant $L_j$ and norm at zero
+$\sqrt d|j'(0)|$. These facts propagate the claimed feature Lipschitz
+and zero-input bounds. To close the forward lower bound at the next time,
+condition on all feature normals strictly before the time-$t$ backward
+step. There is at least one active class because $\bar\rho>0$.
+The independent backward normals give
+\[
+ \frac1d\operatorname{tr}\operatorname{Cov}
+  (\Sigma_c^{1/2}w^{t+1}\mid\text{feature past})
+ =\frac{\eta^2}{\delta}
+   \sum_{b:\,b\ \mathrm{active}}
+    [v_b,v_b]_b\,\frac{\operatorname{tr}(\Sigma_c\Sigma_b)}{d}.
+\]
+Each active residual innovation is bounded below by the preceding
+argument. The traces are nonnegative because both matrices are positive
+semidefinite. The sum is bounded below by \eqref{eq:cov-overlap}.
+Past query columns are measurable before the backward normals. The
+conditional mean-square identity therefore bounds the expected
+normalized error of every deterministic regression on those columns
+below by this normalized trace. Its infimum is the next $[u,u]_w$.
+This proves the induction, including classes that receive no backward update.
+\end{proof}
+
+\begin{lemma}[Concentration and continuity of the gate]\label{lem:concentration}
+At fixed times all normalized reference inner products used in
+\eqref{eq:refq}--\eqref{eq:refp} differ from their expectations by
+$o_{\mathbb P}(1)$. The same holds for the scalar feedback, the
+unweighted weight Gram, both covariance-weighted weight Grams, and the
+signal overlaps. For either boundary $\kappa$ and fixed $\gamma>0$,
+the fraction of reference scores in $[\kappa-\gamma,\kappa+\gamma]$
+is at most $C_T\gamma+o_{\mathbb P}(1)$. This conclusion holds
+conditionally on membership in any type of positive limiting mass.
+\end{lemma}
+\begin{proof}
+On the feature side write a cross product by polarization of squared
+norms. For feature expressions $F,H$, $\|F\pm H\|/\sqrt d$ is
+$O(d^{-1/2})$-Lipschitz in the concatenation of independent standard
+Gaussians and has bounded second moment by Lemma~\ref{lem:reference}.
+Gaussian Lipschitz concentration (Vershynin, Proposition 5.34, applied
+to the function and its negative) bounds its variance by $O(1/d)$
+by integration of the two tails. Its square consequently differs from
+its expectation by $o_{\mathbb P}(1)$. This also applies to deterministic
+columns $\mu,w^0$, and after applying either bounded square root.
+On the sample side the rows are independent, with bounded fourth moments,
+so the variance of a normalized sum of row products is $O(1/n)$.
+The reference score given the previous row normals is normal with standard
+deviation at least a fixed $s_T>0$. Its density is bounded by
+$1/(\sqrt{2\pi}s_T)$, regardless of its conditional mean.
+Apply the same independence argument to the band indicators.
+
+We record the perturbation estimate used below. Each type residual has
+uniform Lipschitz constant on each of three intervals. Along a segment
+between $x$ and $y$, its total change is bounded by $L|x-y|$ plus the
+sum of the fixed jump magnitudes at the boundaries hit or crossed.
+Use closed boundaries in this upper bound to include the specified ties.
+For two vectors $x,y$, the fraction crossing a boundary $\kappa$ is at
+most the fraction with $|y_i-\kappa|\le\gamma$ plus
+$\|x-y\|^2/(n\gamma^2)$ (using $n$ to normalize the counts).
+Squaring the preceding scalar inequality and summing proves that
+if $\|x-y\|/\sqrt n=o_{\mathbb P}(1)$ and $y$ satisfies the band bounds,
+then the normalized residual discrepancy is $o_{\mathbb P}(1)$.
+First take the dimension limit for fixed $\gamma$, then send $\gamma$
+to zero. The same argument controls the fraction of unequal configurations.
+A sequence $o_{\mathbb P}(\sqrt n)$ away from $y$ inherits the band
+bounds, with a doubled bandwidth. This proof also applies to zeroed types.
+\end{proof}
+
+\begin{theorem}[Fixed-horizon comparison for general covariances]\label{thm:comparison}
+Under the standing fixed-horizon hypotheses, fix $T<\infty$. At each
+sufficiently large dimension there is a coupling of the original learner
+and the reference of \eqref{eq:refq}--\eqref{eq:refp} such that
+\begin{equation}\label{eq:comparison}
+ \max_{0\le t\le T}\left(
+ |b^t-b_{\rm ref}^t|+\|w^t-w_{\rm ref}^t\|/\sqrt d
+ +\|r^t-r_{\rm ref}^t\|/\sqrt n\right)
+ \xrightarrow{\mathbb P}0.
+\end{equation}
+The same tracking holds for $\omega_c^t,p_c^t$ in norm divided by
+$\sqrt d$, and for $q_c^t,g_c^t$ in norm divided by $\sqrt n$,
+at each computed half-step. The normalized signal overlaps, unweighted and
+both class-weighted weight Grams differ from their reference expectations
+by $o_{\mathbb P}(1)$ at all fixed pairs of times. The empirical law of
+$(\mu_k,w_k^{0:T})$ is within $o_{\mathbb P}(1)$ in $W_2$ of the
+reference empirical law and of the deterministic measure
+$d^{-1}\sum_k\mathcal L(\mu_k,w_{{\rm ref},k}^{0:T})$.
+The empirical law of
+$(Y_i,\Delta_i,r_i^{0:T})$ is within $o_{\mathbb P}(1)$ in $W_2$ of the
+deterministic mixture of the reference row path laws with their
+\emph{current} type fractions. The selection and selected-error fractions
+differ by $o_{\mathbb P}(1)$ from the corresponding reference probabilities
+conditional on $\Delta=0$.
+\end{theorem}
+\begin{proof}
+First run the auxiliary finite algorithm with the gradients on omitted
+types set to zero. Lemma~\ref{lem:exact} realizes its queries on the
+reference Gaussian drives. We prove normalized tracking on this coupling
+by induction, ending with a comparison on the same design between the
+original and auxiliary algorithms.
+
+At time zero the parameters agree. At the start of a forward half-step
+suppose the entire previous transcripts, current weights and intercepts
+track in their indicated norms. All historical columns have normalized
+norms $O_{\mathbb P}(1)$ by Lemmas~\ref{lem:reference} and
+\ref{lem:concentration} and the induction hypothesis. The same holds for
+$\omega^t$ by the uniform upper operator bound. To compare any empirical
+normalized inner product on the same side to its reference bracket, write
+the difference from the empirical reference product as a sum with one
+column difference in each term. Cauchy--Schwarz gives $o_{\mathbb P}(1)$.
+Lemma~\ref{lem:concentration} gives the same error between the
+empirical reference product and its expected value. In particular the
+empirical signal overlap tracks $m_{\rm ref}^t$. Finite history sizes make
+these comparisons simultaneous in operator norm for every matrix involved.
+
+Use in \eqref{eq:forward} the empirical analogues of the brackets in
+\eqref{eq:refq}, obtained by deleting the expectation. Then
+$\Omega^\dagger\omega^t$ is the empirical analogue of $\alpha$ on the
+full-rank event. By Lemma~\ref{lem:reference}, with probability tending
+to one every needed matrix has smallest eigenvalue at least half its
+deterministic lower bound. The identity
+$H^{-1}-K^{-1}=H^{-1}(K-H)K^{-1}$ shows that these inverse differences
+and the coefficient differences are $o_{\mathbb P}(1)$. Empty matrices
+are omitted. In an inactive block $g=p=0$ at every step of this
+auxiliary algorithm, so it has no residual inversions. Combining the
+coefficients with the tracking of $\Omega,\omega$ gives tracking of
+the projected query $u$. Its normalized squared norm and
+$P^\top u/d$ track $[u,u]_w$ and $[P,u]_w$ in reference notation.
+This proves convergence of the other forward coefficients, including
+the nonnegative square root by continuity. The normalization in the
+second term is $\sqrt\delta\,d/n=\delta^{-1/2}$ after writing
+$G^\top G/n$ and $P^\top u/d$.
+
+The independent $h$ has $\|h\|/\sqrt n=O_{\mathbb P}(1)$ and,
+conditionally on the past, $\mathbb E\|\Pi_G h\|^2
+=\operatorname{rank}(G)\le t$. Thus removing this projection costs
+$o_{\mathbb P}(1)$ in normalized norm, even when the history itself
+is adaptive. Termwise comparison of \eqref{eq:forward} with
+\eqref{eq:refq} gives the result for $q$ and then for $r$ by
+\eqref{eq:sample}. Apply the gate estimate of
+Lemma~\ref{lem:concentration} with the reference scores as the comparison
+point, type by type or with their common finite set of thresholds.
+This proves tracking of the auxiliary residual, and of the selected
+configurations in normalized Hamming distance. The averages
+${\bf1}^\top g/n,Y^\top g/n$ track their reference expectations by
+Cauchy--Schwarz and the row concentration. This proves the intercept step.
+
+For an active backward half-step the preceding argument first compares
+$G^\top g/n$ and $G^\top G/n$, hence $\beta$ and $v$. It next compares
+$Q_+^\top v/n$, $\Omega_+^\top\Omega_+/d$, and $\|v\|^2/n$.
+The finite and expected coefficients in \eqref{eq:backward} and
+\eqref{eq:refp} differ by $o_{\mathbb P}(1)$, the factor on replacing
+the raw cross and Gram products being $\delta^{-1/2}n/d=\sqrt\delta$.
+The fresh $k$ has $\mathbb E(\|\Pi_{\Omega_+}k\|^2\mid
+\text{forward history})\le t+1$. Dropping this projection costs
+$o_{\mathbb P}(1)$ after division by $\sqrt d$. These estimates compare
+$p$ in the required norm, with equality to zero on inactive blocks.
+The uniform Lipschitz constant of $j'$, the norms of the covariance square
+roots, and $\|\mu\|/\sqrt d=O(1)$ transfer the update \eqref{eq:weight}
+to $w^{t+1}$. This completes the induction. All exact identities use
+pseudoinverses on the exceptional events as well. A finite union of
+the exceptional events has probability tending to zero.
+
+Now put the full algorithm on the same design as the auxiliary one.
+Formally, on the coupling just constructed one can draw the full matrix
+from its regular conditional distribution given the auxiliary transcript
+and then run the full recursion. The spaces are finite-dimensional
+Euclidean spaces with Borel transitions, and Lemma~\ref{lem:exact}
+gives precisely the transcript marginal needed for this disintegration.
+Write a superscript $*$ on auxiliary finite quantities in this paragraph.
+On omitted rows the normalized energy of the \emph{original} residual
+evaluated at the auxiliary scores goes to zero. Indeed,
+$|f_{c,e}(r)|^2\le C(1+r^2)$, the fraction omitted tends to zero,
+and
+\[
+ n^{-1}\sum_{i\ {\rm omitted}} |r_i^{*,t}|^2
+ \le 2\|r^{*,t}-r^t_{\rm ref}\|^2/n+
+      2n^{-1}\sum_{i\ {\rm omitted}}|r^t_{{\rm ref},i}|^2
+ =o_{\mathbb P}(1).
+\]
+The last sum has vanishing expectation by the uniform row moment bound.
+Also $\|X\|_{\rm op}/\sqrt n=O_{\mathbb P}(1)$. The mean matrix has
+normalized norm $\|\mu\|/\sqrt d$ and the squared norm of a row stack is
+at most the sum of the squared block norms. Each centered block has norm
+at most $\sqrt A\|U_c\|_{\rm op}$, and the Gaussian norm estimate
+(Vershynin, Corollary 5.35) gives $\|U_c\|_{\rm op}=O_{\mathbb P}(\sqrt n+\sqrt d)$.
+
+Assume full and auxiliary parameters track at $t$ (equality at zero).
+The common-design score update gives
+$\|r^t-r^{*,t}\|/\sqrt n\le|b^t-b^{*,t}|+
+(\|X\|_{\rm op}/\sqrt n)\|w^t-w^{*,t}\|/\sqrt d$.
+The auxiliary scores inherit the reference band bounds. Apply the
+perturbation estimate to the \emph{original} residual map on both score
+vectors and then add the omitted-row error just established.
+Thus $\|g^t-g^{*,t}\|/\sqrt n=o_{\mathbb P}(1)$. In the full-design
+weight update the normalized error due to this difference is at most
+$\eta(\|X\|_{\rm op}/\sqrt n)\|g^t-g^{*,t}\|/\sqrt n$.
+The penalty and intercept errors are bounded by the preceding
+Lipschitz and averaging estimates. This closes the second induction
+and proves \eqref{eq:comparison}. The block operator bound gives the
+corresponding full-query discrepancies by \eqref{eq:queries}. This step
+does not require coefficientwise tracking of a near-zero residual
+history in the untrimmed algorithm.
+
+The Gram and overlap assertions follow by the normalized product
+argument above. Matching weight coordinates by index bounds their
+squared empirical transport distance by
+$d^{-1}\sum_{t=0}^T\|w^t-w_{\rm ref}^t\|^2$.
+To compare the reference empirical law to its expectation, write
+$F_k=(\mu_k,w_{{\rm ref},k}^{0:T})$ and $a_k=\mathbb E F_k$.
+Lemma~\ref{lem:reference} gives a uniformly Lipschitz map from the
+feature normals to the concatenated paths $(F_k)_k$. In particular
+Gaussian concentration gives $\sup_k\mathbb E\|F_k-a_k\|^4=O(1)$,
+and Jensen's inequality gives $d^{-1}\sum_k\|a_k\|^2=O(1)$.
+Split the empirical measure and its expectation into submeasures
+on $\|a_k\|\le R$ and $\|a_k\|>R$. For all large fixed $R$, the retained
+indices have a fraction bounded below by Markov's inequality.
+Their normalized mean empirical laws have uniformly bounded fourth
+moments at fixed $R$. A bounded Lipschitz test averaged over those
+indices is $O(d^{-1/2})$-Lipschitz in the Gaussian drives.
+The squared-norm average also concentrates by the norm and square
+argument of Lemma~\ref{lem:concentration}. Relative compactness of
+the mean laws in $W_2$ and the weak convergence and second-moment
+criterion give a vanishing $W_2$ distance between the two normalized
+retained laws, by the subsequence argument used for the rows below.
+On the discarded indices couple each $F_k$ to an independent draw
+from its own law. The expected total cost of this second part,
+with mass $1/d$ per index, is
+$2d^{-1}\sum_{\|a_k\|>R}\mathbb E\|F_k-a_k\|^2=O(R^{-2})$.
+First take $d\to\infty$ and then $R\to\infty$, and use Markov's
+inequality. This proves the deterministic moving comparison for
+weights, even if a few means carry nonvanishing normalized squared
+energy.
+
+Matching row $i$ to row $i$ in the coupling bounds
+the squared empirical $W_2$ distance to the reference empirical law by
+$\sum_{t\le T}\|r^t-r^t_{\rm ref}\|^2/n$. It remains to replace this
+last law by its deterministic mixture. The mixtures are relatively
+compact in $W_2$ by the uniform fourth moments of the fixed-length paths.
+From any subsequence take one on which the mixtures converge in $W_2$.
+For each bounded Lipschitz test the reference empirical average differs
+from its mixture expectation by $o_{\mathbb P}(1)$ by independence,
+and the same holds for squared path norm by fourth moments. The
+weak convergence and second-moment criterion for $W_2$ then yields
+convergence in probability to the same subsequential limit
+(current manuscript, Proposition~E.3). The triangle
+inequality and the subsequence criterion prove the moving-mixture claim.
+For the two rates, use the crossing estimate, the independent-row law
+of large numbers for the corresponding indicators and $M/n\to1-\bar\rho>0$.
+\end{proof}
+
+\subsection{Initialization and the first weight step}
+At initialization $q_i^0$ are independent centered normals of variance
+$\|\omega_{Y_i}^0\|^2/d$. Conditional on all these fields,
+\begin{equation}\label{eq:firstp}
+ p_c^0 =
+ \omega_c^0\frac{(q_c^0)^\top g_c^0}
+ {\sqrt\delta\,\|\omega_c^0\|^2}
+ +\frac{\|g_c^0\|}{\sqrt n}(I-\Pi_{\omega_c^0})k_c^0
+ \quad\text{in conditional law}.
+\end{equation}
+Indeed, split each Gaussian row into its component along the deterministic
+$\omega_c^0$ and an independent orthogonal component, then sum the
+weighted rows. This derivation also holds for the original residual on
+rare types. If $\omega_c^0=0$ at an exceptional finite dimension, then $q_c^0=0$ and the parallel term and its projector are zero by Lemma~\ref{lem:exact}. The first condition of \eqref{eq:cov-overlap} ensures $v_c^0=\|\omega_c^0\|^2/d$ is bounded below eventually. The two deterministic
+numbers needed for the noise part are
+\[
+ L_c=\mathbb E[(q_c^0)^\top g_c^0]/n,\qquad
+ K_c=\mathbb E\|g_c^0\|^2/n .
+\]
+Each expectation is the sum of one-dimensional Gaussian integrals
+against the corresponding type fractions: substitute
+$q_i^0=\sqrt{v_c^0}\,Z$ and $g_i^0=f_{c,\Delta_i}(b^0+c m^0+q_i^0)$
+with $Z$ standard normal. The empirical counterparts minus these
+expectations converge to zero in probability by bounded fourth moments.
+Dropping a rank-one projection from each fresh Gaussian and substituting
+in \eqref{eq:weight} gives, up to $o_{\mathbb P}(\sqrt d)$,
+\[
+ w^1=w^0-\eta\left(\lambda j'(w^0)+\mu\,\mathbb E[Y^\top g^0]/n+
+ \sum_c\left(\frac{L_c}{v_c^0}\Sigma_c w^0+
+       \sqrt{K_c/\delta}\,\Sigma_c^{1/2}k_c^0\right)\right).
+\]
+This identifies the class-specific drift and noise normalizations
+independently of the induction. The first intercept step uses the
+same scalar integrals for $\mathbb E[{\bf1}^\top g^0]/n$. Ignoring the
+zero-limit types here changes each deterministic number by $o(1)$.
+\section{Deterministic limits and coordinate laws}\label{sec:cov-closure}
+
+We give assumptions on the deterministic inputs which imply convergence of the coefficients in the finite-horizon comparison. All expectations in the following geometry condition are over independent, auxiliary standard Gaussian vectors. These vectors may be sampled before observing the data.
+
+\paragraph{Geometry condition.}
+Take finitely many independent $d$-vectors with law $N(0,I_d)$ and use the same vectors in both members of each test. Start with these vectors, $\mu,w^0,\mathbf 1_d$, and form finite expressions by rational linear combinations, multiplication by $\Sigma_+^{1/2}$ or $\Sigma_-^{1/2}$, and application of $j'$ coordinatewise. Assume that for every two such expressions $F,H$ the limit
+\begin{equation}
+\lim_{d\to\infty}d^{-1}\mathbb E[F^\top H]
+\label{eq:cov-geometry}
+\end{equation}
+exists. The order of the operations and the choice of a shared or independent input in a test matter. The tests use only deterministic model inputs, a specified penalty, and standard normals. They can be evaluated independently of the training dynamics. This is a sufficient, potentially strong, condition on a dense deterministic sequence.
+
+\begin{theorem}[Fixed-horizon limit under joint geometry]\label{thm:cov-closure}
+Under the hypotheses of Theorem~\ref{thm:comparison} and \eqref{eq:cov-geometry}, all deterministic coefficients and tracked normalized inner products in its reference converge for each fixed horizon. The limiting recursion uses the limiting type fractions and the limiting inner products \eqref{eq:cov-geometry} on the feature side. In particular, $b^t$ and
+\[
+d^{-1}\mu^\top w^t,\qquad d^{-1}(w^s)^\top w^t,\qquad
+d^{-1}(w^s)^\top\Sigma_c w^t
+\]
+converge in probability to deterministic values, jointly for $0\le s,t\le T$ and $c=\pm1$. The empirical law of $(Y_i,\Delta_i,r_i^{0:T})$ converges in $W_2$ in probability to the mixture of the four scalar reference path laws with limiting coefficients and type proportions. A type of mass zero contributes zero. The empirical average $d^{-1}\sum_k j(w_k^t)$ also has a deterministic limit.
+\end{theorem}
+
+\begin{proof}
+Write the normalized mean-square size of an expression $F$ as $(d^{-1}\mathbb E\|F\|^2)^{1/2}$. At fixed depth it is uniformly bounded for coefficients in bounded sets. This follows by induction from the initial norm bounds, the Gaussian second moments, the operator bounds, and $|j'(x)|\le |j'(0)|+L_j|x|$. For any given finite expression, replacing its scalar coefficients by converging coefficients produces a discrepancy tending to zero in this normalized mean-square size, uniformly over dimensions as the coefficient error tends to zero on bounded sets. Indeed, linear combinations use the triangle inequality, multiplication by $\Sigma_c^{1/2}$ costs at most $\|\Sigma_c^{1/2}\|_{\rm op}$, and $j'$ costs at most $L_j$. Cauchy--Schwarz gives the same continuity for normalized expected inner products. Rational approximation therefore extends \eqref{eq:cov-geometry} to real coefficients and to dimension-dependent coefficients with real limits.
+
+Proceed through the deterministic reference in its order of construction. With all previously formed coefficients replaced by their limits, each feature history column is a finite expression of the indicated form. The constructions of $\omega_c^t,p_c^t,w^{t+1}$ use only linear combinations, $j'$, the two specified matrix square roots, and new independent Gaussian vectors. Consequently every feature Gram or cross-history entry needed at the next step converges by \eqref{eq:cov-geometry} and the preceding continuity estimate. This includes cross-products with an innovation history and the same Gaussian input used in an earlier column. Equivalently these limits define a positive semidefinite inner product on formal feature expressions. Quotient by zero norm and complete to obtain a Hilbert realization if desired. The two matrix actions and the coordinatewise map induced by $j'$ respect zero distance by their uniform Lipschitz bounds.
+
+For each positive-mass row type, drive its successive scalar reference recursions at all dimensions by the same finite sequence of independent standard normals. The initial intercept, overlap, type weights, and forward variance converge by the input hypotheses and the feature argument. At any forward half-step with converging coefficients, the score is a function of previously convergent row histories plus an independent centered normal with converging standard deviation bounded below at this fixed time. Hence the limiting score has zero mass at either cutoff conditional on the past. Coupled convergence of the histories gives almost sure convergence of the residual at that step, since the denominators converge to positive limits and the residual is continuous on the complement of the cutoffs. At bounded coefficients, all these scalar variables on a fixed horizon satisfy a common bound $C_T(1+\sum_{s\le T}|Z_s|)$ by linear growth. Dominated convergence gives mean-square convergence of the row variables and convergence of their cross-products and expectations. The same bound makes contributions from vanishing type fractions negligible when taking deterministic averages. Gram inversions in the reference take place on active histories with eigenvalues bounded below at each fixed horizon by Lemma~\ref{lem:reference}. Inactive backward histories are omitted. The trimmed reference evaluates scores on absent limiting types and gives those cells zero gradient. Inversion, square root of a nonnegative variance, and all the other finite-dimensional operations on the coefficient arrays are continuous on these sets. The two half-steps therefore close the induction, including the scalar intercept and signal feedback.
+
+The finite reference row laws converge in $W_2$ by the typewise mean-square coupling and convergence of the finite mixture weights (couple the types maximally, and use bounded row second moments per type on the mismatch). Theorem~\ref{thm:comparison} gives the asserted empirical score law, convergence of the intercept, and convergence of the normalized history products. For the penalty, the identity
+\[
+d^{-1}\sum_k j(F_k)=j(0)+\int_0^1 d^{-1}F^\top j'(uF)\,du
+\]
+and the uniform second-moment bound show by \eqref{eq:cov-geometry} and dominated convergence that the reference expectation converges. For concentration, apply the norm polarization argument of Lemma~\ref{lem:concentration} to $F$ and $j'(uF)$ with $0\le u\le1$. The normalized norms of $F\pm j'(uF)$ have variances $O(1/d)$ and bounded second moments uniformly in $u$, since the underlying feature Lipschitz constants and normalized norms at zero are uniform. Cauchy--Schwarz therefore bounds the mean absolute deviation of their squared normalized norms by $O(d^{-1/2})$ uniformly in $u$. Polarize and integrate to obtain the same bound for the mean absolute deviation of the reference penalty average. Finally $|j(x)-j(y)|\le (|j'(0)|+L_j(|x|+|y|))|x-y|$ and Cauchy--Schwarz transfer this average to the actual trajectory.
+\end{proof}
+
+There are only countably many pairs of rational expressions in a countable indexed family of Gaussian inputs. The normalized expectations are bounded for each pair. A diagonal subsequence thus always satisfies \eqref{eq:cov-geometry}. On the full sequence, the finite-dimensional reference can be computed from deterministic expectations even when these expectations have several limiting values. Under \eqref{eq:cov-geometry}, one scalar path per row type and limiting feature inner products specify the sample and overlap limits. The feature Hilbert space can retain the full joint geometry of the two operators and the coordinate penalty.
+
+\begin{corollary}[Ridge with noncommuting covariances]\label{cor:cov-ridge}
+For $j(x)=x^2/2$, it suffices that for every ordered word $V$ in $\Sigma_+^{1/2},\Sigma_-^{1/2}$, including the identity, $d^{-1}{\rm tr}(V)$ and $d^{-1}u^\top Vv$ converge for $u,v\in\{\mu,w^0\}$. The conclusions of Theorem~\ref{thm:cov-closure} then hold. The same word conditions stated in $\Sigma_+,\Sigma_-$ suffice.
+\end{corollary}
+\begin{proof}
+Ridge gives $j'(x)=x$. The expressions generated by the reference feature equations reduce inductively to sums of ordered words applied to $\mu,w^0$ or independent standard Gaussian drives, with scalar coefficients. No constant vector is needed for these actual expressions. In normalized expected products, centered Gaussian terms vanish against deterministic terms and against independent drives. For the same drive $Z$, $d^{-1}\mathbb E[(VZ)^\top WZ]=d^{-1}{\rm tr}(V^\top W)$, and $V^\top$ reverses the word since each square root is symmetric. The stated moments give exactly the feature induction in the preceding proof. The penalty average for ridge is half the normalized squared norm. Uniform polynomial approximation to $x^{1/2}$ on the common compact spectral interval and a telescoping bound for the product operator norm give the assertion for words in the covariances themselves. The trace and anchored bilinear errors are bounded by that operator error times $1$ or $\|u\|\|v\|/d$.
+\end{proof}
+
+\begin{corollary}[Weight-coordinate trajectories for a block geometry]\label{cor:cov-block}
+Suppose both covariances are block diagonal for the same partition in the penalty coordinates. Assume first that all blocks have fixed size $k$ and $d$ is divisible by $k$. The empirical law, over blocks $B$, of the ordered tuples
+\[
+(\Sigma_{+,B},\Sigma_{-,B},\mu_B,w_B^0)
+\]
+converges in $W_2$, with Frobenius norms on matrix components and Euclidean norms on vectors. Retain the uniform spectral bounds and the base finite-horizon hypotheses. Then Theorem~\ref{thm:cov-closure} holds. Moreover, for each fixed $T$, the empirical law of $(\mu_i,w_i^0,\ldots,w_i^T)$ converges in $W_2$ in probability. Its limit is obtained by drawing one tuple from the limiting block law, running the feature reference on that block with its limiting coefficients and independent block Gaussian drives, and choosing one of its $k$ coordinates uniformly.
+\end{corollary}
+\begin{proof}
+Every finite probe in \eqref{eq:cov-geometry} acts blockwise once its coefficients are fixed. The expected inner product per block divided by $k$ is continuous in the displayed tuple. Matrix square root is continuous on the spectral interval, $j'$ is Lipschitz, and for fixed depth each block expression is bounded in norm by $C(1+\|\mu_B\|+\|w_B^0\|+\sum_l\|Z_{l,B}\|)$. This bound justifies passage under Gaussian expectation locally and gives a quadratic growth bound on the resulting deterministic test of the tuple. The block $W_2$ hypothesis thus yields \eqref{eq:cov-geometry}. The theorem supplies all limiting coefficients.
+
+Using the same drives, replacing the reference coefficients by their limits costs $o(1)$ in normalized mean-square distance by the first paragraph of the theorem's proof. With limiting coefficients, distinct reference blocks are independent. For a bounded Lipschitz test of the coordinate path, first average the test over the $k$ coordinates in each block. Its empirical mean has variance at most the squared test bound divided by the number of blocks. Its expectation tends to the stated single-block expectation by continuity, boundedness, and block-law convergence. The empirical second moment of the path converges in probability by the feature Gram concentration and convergence already proved, summed over times and including $\|\mu\|^2/d$. The limiting value is precisely the second moment of the proposed path law, since each expected block second moment is continuous with quadratic growth in the tuple. The weak-convergence and second-moment characterization of $W_2$ now gives reference convergence. Finally the coordinate-by-coordinate transport plan costs at most $\sum_{t\le T}\|w^t-w_{\rm ref}^t\|^2/d=o_{\mathbb P}(1)$ on the comparison coupling. This transfers the conclusion to the original weights.
+
+If there is one further invariant block of size less than $k$, its normalized quenched input energy tends to zero by the original coordinate $W_2$ assumption and its vanishing proportion. Its Gaussian drive and output energies divided by $d$ tend to zero by the same linear-growth bound. Discarding this block therefore has vanishing effect on all test averages and second moments.
+\end{proof}
+
+For $k=1$ this is the diagonal result in the penalty basis. For $\Sigma_c=\sigma_c^2 I$, constant positive $\sigma_c$, the joint marks add only constants to the manuscript's initialization law. If both scales equal $\sigma$, the same Gaussian rows give $X_i=Y_i\mu/\sqrt d+\sigma U_i$ exactly at each dimension. The actual iterates and empirical measures agree pathwise, so uniqueness of deterministic probability limits identifies both coordinate laws with manuscript Theorem~4.7 and their observables with Corollary~4.8. Auxiliary innovations chosen on different enlarged filtrations need not coincide. A common orthogonal change of coordinates preserves the gradient metric and replaces the penalty by $v\mapsto J(Ov)$ for $w=Ov$. One may use the diagonal corollary in that basis when the penalty there has the asserted separable form (in particular for ridge) and the transformed initialization satisfies the marked-law hypothesis. The resulting coordinate law refers to the rotated basis. For a nonorthogonal $w=Cv$ the induced weight gradient metric is $C^{-1}C^{-\top}$. A simultaneous congruence does not justify applying the diagonal corollary in the Euclidean metric.
+
+For a genuinely noncommuting nonlinear example, repeat the $2\times2$ pair
+\[
+\begin{pmatrix}1&0\\0&2\end{pmatrix},
+\qquad
+\begin{pmatrix}2&1/2\\1/2&2\end{pmatrix}
+\]
+on every block and take periodic $\mu,w^0$ with nonzero $w^0$. Both spectra are uniformly bounded above and below and the commutator has off-diagonal entries $-1/2,1/2$. Corollary~\ref{cor:cov-block} applies, for instance to $j(x)=x^2/2+(1-\cos x)/4$.
+
+\paragraph{A coordinate criterion for dense geometry.}
+For general covariances, the same coordinate-by-coordinate plan gives weight $W_2$ convergence whenever the reference empirical path law converges weakly in probability to a deterministic law and its squared path norms are uniformly integrable in probability. Explicitly, for every $e>0$ the limsup over $d$ of the probability that the empirical squared-norm tail beyond $R$ exceeds $e$ must tend to zero as $R\to\infty$. Apply bounded truncations to the squared norm to obtain convergence of the second moment and finiteness of the limiting second moment, then use the preceding characterization. A primitive sufficient condition is that the mean coordinate-path law of every fixed tuple of feature probes has a $W_2$ limit. Bounded Lipschitz coordinate-test averages and empirical second moments of probes concentrate by the feature Gaussian concentration argument. The uniform coefficient replacement estimate extends this reasoning from probes with fixed real coefficients to the reference with converging coefficients. The fixed-block condition verifies this criterion directly.
+
+\begin{proposition}[Two obstructions]\label{prop:cov-obstructions}
+Separate spectral laws do not suffice for a unique limiting sample law. Even a convergent dense ridge word geometry need not yield weight-coordinate $W_2$ convergence.
+\end{proposition}
+\begin{proof}
+Let $d$ be even, $0<a<A$, $\Sigma_+=\operatorname{diag}(aI_{d/2},AI_{d/2})$, and let $\Sigma_-$ alternate between this arrangement and its swapped arrangement. Choose $\mu=0$, $b^0=0$, $w^0=(\sqrt2\mathbf1_{d/2},0)$. The initial negative-class score variances alternate between $a$ and $A$, and the negative mass has a positive limit. Conditional row independence gives two different limiting empirical laws already at time zero, although both separate spectra are constant.
+
+For the second assertion take $u=(0,1,\ldots,1)/\sqrt{d-1}$, $w^0=\sqrt{d-1}\,u$, $\mu=0$, $b^0=0$, $\Sigma_+=I+\epsilon(e_1u^\top+ue_1^\top)$, $\Sigma_-=I$, $0<\epsilon<1$. Use logistic loss, ridge, $\pi=0$, and positive limiting labeled mass of class $+1$. The conditions of Corollary~\ref{cor:cov-ridge} hold. On $\operatorname{span}(e_1,u)$ the matrices have the same two-dimensional representation at every dimension, on its complement both are identity, and $\|w^0\|^2/d\to1$. The original quenched empirical law converges in $W_2$. Gaussian integration by parts yields
+\[
+\mathbb E[X_{i1}\ell'(Y_i,r_i^0)]
+=(\Sigma_{Y_i}w^0)_1\,\mathbb E[\ell''(Y_i,r_i^0)]/\sqrt d .
+\]
+The variance of the labeled average of these independent variables is $O(1/N)$ because the logistic derivative is bounded. The first-coordinate ridge contribution vanishes initially, so
+\[
+w_1^1/\sqrt d\ \longrightarrow\
+-\eta\epsilon\,\bar p_{\mathcal L}\,\mathbb E[\ell''(+1,Z)]\ne0
+\quad\text{in probability},\qquad Z\sim N(0,1),
+\]
+where $\bar p_{\mathcal L}$ is the limiting positive fraction among labeled rows. The normalized squared second-moment tail beyond any fixed cutoff is bounded below in probability by a strictly positive constant, due to this coordinate alone. Such tails exclude convergence in probability in $W_2$ to any deterministic probability law with finite second moment.
+
+The same obstruction holds with active self-training at sufficiently small
+fixed $\pi>0$. Use positive limiting fractions for all four types. The
+absolute change in $w_1^1/\sqrt d$ from adding the unlabeled term is at most
+$\eta\pi M^{-1}\sum_{\Delta_i=0}|X_{i1}|$, since the selected logistic
+derivative has absolute value at most one. Both covariances here have
+first diagonal entry one, so this average tends to $\mathbb E|Z|$ in
+probability. Choose $\pi\mathbb E|Z|<
+\epsilon\bar p_{\mathcal L}\mathbb E[\ell''(+1,Z)]/2$. With probability
+tending to one, the escaping coordinate still contributes a positive
+constant to the normalized second-moment tail.
+\end{proof}
+\section{Finite-sample convergence and statistical consequences}
+
+\begin{proposition}[Finite-sample convergence]\label{cc:finite}
+Fix a design with $N,M>0$ and both classes among the labeled rows. Suppose
+$\lambda,\pi>0$, $\kappa_-<0<\kappa_+$, and assume the manuscript's
+Assumption~4.1: the nonnegative $C^2$ losses obey $y\ell'(y,r)<0$,
+$0<\ell''(y,r)\le L_\ell$, and the nonnegative coercive $C^2$ penalty
+obeys $0<j''\le L_j$. Write $Z_{\mathcal A}=[\mathbf1,X_{\mathcal A}]$
+for $\mathcal A=\mathcal L,\mathcal U$, to express the curvature in
+Euclidean coordinates $(b,w/\sqrt d)$. Put
+\[
+ \Lambda=\left\|L_\ell Z_{\mathcal L}^{\top} Z_{\mathcal L}/N+
+ \pi L_\ell Z_{\mathcal U}^{\top} Z_{\mathcal U}/M+
+ \lambda L_j\operatorname{diag}(0,I_d)\right\|_{\rm op}.
+\]
+For $0<\eta<2/\Lambda$, the active configuration is eventually constant.
+The parameter converges, geometrically after identification in the norm
+$(b^2+\|w\|^2/d)^{1/2}$, to the unique unconstrained minimizer of the
+identified branch objective, in its branch closure.
+\end{proposition}
+\begin{proof}
+In the displayed coordinates the frozen step is Euclidean gradient descent
+on the current branch. Each score is affine with feature $(1,X_i)$.
+Integrating the unlabeled scalar residual gives the same continuous
+piecewise smooth potential and branch constants as in Propositions~4.1--4.2
+of the manuscript. Proposition~4.3 gives coercivity and positive-definite
+branch Hessians using the labeled classes and penalty. The displayed
+$\Lambda$ is exactly the scaled upper curvature of manuscript
+Theorem~4.4. Its descent, finite identification and branch contraction apply
+to every such realized sample, hence conditionally on any class assignments
+and covariance matrices. All constants here may depend on the sample.
+\end{proof}
+
+\begin{proposition}[Test error, optimal threshold and Bayes benchmark]\label{cc:risk}
+Let $(b,w)$ be training-measurable. For an independent test draw write
+$p=\mathbb P(Y=+1)$, $m=\mu^\top w/d$ and
+$v_c=w^\top\Sigma_c w/d$. Given the fit and test class $c$, the score has
+law $\mathcal N(b+cm,v_c)$. For $v_\pm>0$ the conditional error is
+\[
+ R(b,w)=p\,\Phi\!\left(\frac{-b-m}{\sqrt{v_+}}\right)
+       +(1-p)\,\Phi\!\left(\frac{b-m}{\sqrt{v_-}}\right).
+\]
+For zero $v_+$ replace the first Gaussian probability by
+$\mathbf1_{\{b+m<0\}}$, and for zero $v_-$ replace the second by
+$\mathbf1_{\{b-m\ge0\}}$. Under the fixed-horizon closure of
+Theorem~\ref{thm:cov-closure} this error converges in probability at each
+fixed $t$ to the same expression in the limiting observables whenever the
+limiting variances are positive and the test prior converges, as it does
+for the manuscript choice $p=n^{-1}\sum_i\mathbf1_{\{Y_i=+1\}}$.
+\end{proposition}
+\begin{proof}
+Conditioning on the fit leaves the test Gaussian vector independent and
+standard. Its inner product with $\Sigma_c^{1/2}w/\sqrt d$ has variance
+$v_c$. The classifier assigns a zero score to $+1$, giving the displayed
+strict and weak inequalities. The asserted limit follows by continuity. In Theorem~\ref{thm:cov-closure}, finite-time positivity itself follows from the forward innovation lower bound of Lemma~\ref{lem:reference}, since the feature energy dominates its regression error.
+The training scores are governed by the forward conditioning history of
+Theorem~\ref{thm:comparison}.
+
+For a fixed $w$ with positive variances, differentiating in $b$ shows that
+every finite minimizer solves
+\[
+ \frac{p}{\sqrt{v_+}}
+       \exp\!\left(-\frac{(b+m)^2}{2v_+}\right)
+ =\frac{1-p}{\sqrt{v_-}}
+       \exp\!\left(-\frac{(b-m)^2}{2v_-}\right).
+\]
+The infimum is the smallest risk among its real roots and the limits
+$p,1-p$ at $-\infty,+\infty$. If the identity holds for all $b$, the risk is
+constant. For $v_+=v_-=v$ and $m>0$ the unique optimal intercept is
+$v\log(p/(1-p))/(2m)$, since the derivative changes from negative to
+positive. With unequal variances the log equation is quadratic.
+
+For nonsingular covariances the log posterior odds at $x$ are
+\[
+ \log\frac p{1-p}+\frac12\log\frac{\det\Sigma_-}{\det\Sigma_+}
+ +\frac12(x+\mu/\sqrt d)^\top\Sigma_-^{-1}(x+\mu/\sqrt d)
+ -\frac12(x-\mu/\sqrt d)^\top\Sigma_+^{-1}(x-\mu/\sqrt d).
+\]
+This follows from the two Gaussian densities. Choosing the class with
+larger posterior probability minimizes conditional error pointwise. Denote
+this Bayes error by $R_{\rm B}$, and the infimum of affine test errors by
+$R_{\rm aff}$. The exact decomposition
+\begin{align*}
+ R(b,w)-R_{\rm B}={}&[R(b,w)-\inf_u R(u,w)]\\
+ &+[\inf_u R(u,w)-R_{\rm aff}]+[R_{\rm aff}-R_{\rm B}]
+\end{align*}
+has nonnegative terms by nesting the three decision classes. The last term
+vanishes for common covariance because the displayed odds are affine.
+For fixed unequal spherical variances $\sigma_c^2$, the conditional mean of
+$\|X\|^2/d$ tends to $\sigma_c^2$ and its variance is
+$2\sigma_c^4/d+4\sigma_c^2\|\mu\|^2/d^3$. A norm threshold halfway between the
+two variances thus has error tending to zero. The best affine direction
+when $\mu\ne0$ is along $\mu$, since at fixed $b\sqrt d/\|w\|$ both
+class errors decrease in $m\sqrt d/\|w\|$, whose maximum is
+$\|\mu\|/\sqrt d$. With bounded signal norm in this scaling and priors
+bounded away from zero and one, the best affine error stays bounded away
+from zero: the limiting risk is strictly positive at finite normalized
+thresholds and at both extended-real endpoints. For general covariances the
+two variances vary with the direction. Limits of the optimized affine and
+unrestricted Bayes benchmarks need their own justification.
+\end{proof}
+
+\paragraph{Selection and drift.}
+The unlabeled selection and selected-error fractions
+\[
+\varepsilon^t=\frac1M\sum_{\Delta_i=0}|C(r_i^t)|,\qquad
+e^t=\frac1M\sum_{\Delta_i=0}\mathbf1_{\{C(r_i^t)=-Y_i\}}
+\]
+converge
+under Theorem~\ref{thm:cov-closure} to the corresponding probabilities
+conditional on $\Delta=0$: the limiting scores have no mass at either cutoff.
+If $-y\ell'(y,r)\ge0$, the contribution of each unlabeled row to the
+intercept gradient before averaging and multiplication by $\pi$ is
+$-C(r)|\ell'(C(r),r)|$. Multiplication by the true $Y$
+therefore counts errors positively and correct selections negatively, with
+weight $|\ell'(C(r),r)|$. These identities also hold after passage
+to the sample law by linear growth and $W_2$ convergence. The complete
+finite-sample overlap increment satisfies
+\[
+ m^{t+1}-m^t=-\eta\left[
+ \frac{\lambda}{d}\mu^\top j'(w^t)
+ +\frac{\|\mu\|^2}{d}\frac{Y^\top g^t}{n}
+ +\frac1{d\sqrt\delta}\sum_c \mu^\top\Sigma_c^{1/2}p_c^t
+ \right].
+\]
+It follows by taking the signal inner product of the shared weight update.
+
+\begin{proposition}[Covariance-swap symmetry]\label{cc:symmetry}
+Suppose $\kappa_-=-\kappa_+$,
+$\ell'(-y,-r)=-\ell'(y,r)$, and an orthogonal $O$ obeys
+\[
+ O\mu=\mu,\quad Ow^0=w^0,\quad O\Sigma_cO^\top=\Sigma_{-c},
+ \qquad J(Ow)=J(w) \text{ for all }w .
+\]
+Under $b^0=0$ and exact class balance in each supervision group, reflecting all labels
+and all scores preserves the law of the joint empirical sample trajectory,
+and $b^{0:T}$ has the same law as $-b^{0:T}$. With limiting balance,
+$b^0\to0$, and the full-sequence closure in Theorem~\ref{thm:cov-closure},
+the limiting sample law is reflection invariant and the limiting intercept
+vanishes at every fixed time.
+\end{proposition}
+\begin{proof}
+Map $(X_i,Y_i,\Delta_i)$ to $(-OX_i,-Y_i,\Delta_i)$. Given the reflected
+labels these rows have the stipulated Gaussian law. Initialization at
+$(-b^0,Ow^0)$ gives, by induction, parameters $(-b^t,Ow^t)$, scores $-r_i^t$
+and residuals $-g_i^t$. The penalty gradient obeys
+$\nabla J(Ow)=O\nabla J(w)$. This proves equivariance with the same gradient
+metric. Exact class balance permits a row permutation restoring the
+original type array. Under limiting balance the two deterministic type
+arrays have the same limiting cell masses and the two initial intercepts
+have the same limit. The reference limit of Theorem~\ref{thm:cov-closure}
+depends on those inputs only through their limits and has the same
+feature geometry in both experiments. Equivariance now gives the asserted
+limiting identities, as well as equality of the limiting test variances
+since reflection swaps them.
+
+Balance alone can give a nonzero first intercept drift. Take logistic loss,
+$b^0=0$, fixed $m^0>0$ and $\|w^0\|/\sqrt d=1$. With balanced labeled classes
+and spherical covariances the expected labeled gradient is
+$(F(\sigma_-)-F(\sigma_+))/2$, where
+$F(s)=\mathbb E[(1+\exp(m^0+sZ))^{-1}]$, $Z\sim\mathcal N(0,1)$.
+Here $F(0)<1/2$ and $F(s)\to1/2$ by dominated convergence, so two finite
+positive scales make the drift nonzero. A sufficiently small fixed
+$\pi>0$ preserves its sign since the unlabeled gradient has absolute value
+at most $\pi$. Independent initial rows concentrate this gradient by the
+variance bound for averages of bounded independent variables.
+\end{proof}
+
+\section{Identification times and long-time passage}
+
+\begin{corollary}[Nonuniform onset of exact identification]\label{cc:identification}
+Let $T_{\rm id}$ be the first integer $t\ge1$ at which the entire
+unlabeled configuration agrees with its configuration at every future
+iteration, with $\inf\varnothing=+\infty$.
+Under the standing fixed-horizon hypotheses, $T_{\rm id}$ diverges in probability.
+\end{corollary}
+\begin{proof}
+First suppose the joint geometry limits \eqref{eq:cov-geometry} exist.
+Conditional on its type and past, the next scalar reference score is a
+shifted Gaussian with positive variance. For every current active state
+there is an open interval of next scores giving a different state. Thus
+$h(t,t+1)=\mathbb P(C(r^t)\ne C(r^{t+1})\mid\Delta=0)>0$
+in the limiting process for each fixed $t\ge1$. The empirical fraction of
+unlabeled rows switching at that step converges to $h(t,t+1)$ by joint path
+convergence and boundary nullity. Exact identification by $t$ implies that
+this fraction is zero at $t$. Hence $\mathbb P(T_{\rm id}\le t)\to0$.
+For general input sequences, every subsequence has a further subsequence
+on which the countably many geometry limits exist, by the boundedness
+and diagonal extraction following Theorem~\ref{thm:cov-closure}. The
+preceding argument on that subsequence proves the full-sequence assertion
+for each fixed $t$.
+\end{proof}
+
+\begin{theorem}[Long-time convergence after the dimension limit]\label{cc:longtime}
+Suppose Theorem~\ref{thm:cov-closure} holds on every finite horizon for the
+same inputs. Assume $aI\preceq\Sigma_\pm\preceq AI$ uniformly, the hypotheses
+of Proposition~\ref{cc:finite} on loss, penalty and coefficients, plus
+$\sup_{y,r}|\ell'(y,r)|<\infty$, $\inf j''>0$, $j(0)=0$ and both labeled
+classes of positive limiting labeled proportion. For
+$\mathcal A=\mathcal L,\mathcal U$ let
+\[
+ K_{\mathcal A}=\lim_{d\to\infty}\|\mu\|/\sqrt d
+       +\sqrt A\left(1+\lim_{d\to\infty}\sqrt{d/|I_{\mathcal A}|}\right).
+\]
+Require
+\[
+ 0<\eta<2\big/
+ \big[\lambda L_j+L_\ell(1+K_{\mathcal L}^2)
+             +\pi L_\ell(1+K_{\mathcal U}^2)\big].
+\]
+The limiting intercept converges and the limiting weight trajectory
+converges in the Hilbert space generated by its limiting unweighted Gram
+kernel. The limiting sample scores converge in $L^2$. Conditional on
+$\Delta=0$, the active state stabilizes almost surely. The limiting
+selection and selected-error fractions converge with finite total variation.
+If the limiting score at infinite time avoids $\{\kappa_-,\kappa_+\}$ on
+unlabeled rows almost surely, its threshold state is the stabilized state.
+\end{theorem}
+\begin{proof}
+We give the finite-dimensional estimates before taking fixed-index limits.
+Use Euclidean coordinates $x^t=(b^t,w^t/\sqrt d)$, with scores
+$Z_{\mathcal A}x^t$ on each subdesign. Constants below are deterministic,
+independent of time and dimension.
+
+\emph{Uniform upper curvature.}
+For a centered subdesign on $k=|I_{\mathcal A}|$ rows its operator norm is
+the supremum, over unit vectors $u\in\mathbb R^k,v\in\mathbb R^d$, of the
+centered Gaussian process $\sum_i u_i U_i^\top\Sigma_{Y_i}^{1/2}v$.
+The increment variance for two index pairs is
+$\sum_i\|\Sigma_{Y_i}^{1/2}(u_i v-u'_i v')\|^2\le
+A\sum_i\|u_i v-u'_i v'\|^2$. The right side is the increment variance of
+the corresponding process with noise $\sqrt A\,U$. Gaussian comparison
+bounds its expected supremum by $\sqrt A(\sqrt k+\sqrt d)$.
+The supremum is $\sqrt A$-Lipschitz in the concatenated standard normals
+by the same bound on the squared norm of each linear functional.
+Gaussian concentration therefore gives an additional $o_{\mathbb P}(\sqrt k)$
+in the one-sided bound. The deterministic signal matrix has norm
+$\sqrt k\|\mu\|/\sqrt d$. Thus both subdesign norms divided by $\sqrt k$
+are at most $K_{\mathcal A}$ plus an arbitrarily small fixed slack with
+probability tending to one. The comparison, iid norm expectation and
+concentration invoked here are, respectively, Lemma~5.33, Theorem~5.32
+and Proposition~5.34 in Vershynin, \emph{Introduction to the non-asymptotic
+analysis of random matrices}, arXiv:1011.3027v7, pp.~20--21.
+Since $\|Z_{\mathcal A}\|^2/k\le 1+\|X_{\mathcal A}\|^2/k$,
+strict step-size slack gives on this event an upper bound $\Lambda_*<2/\eta$
+for all branch curvatures, and deterministic upper bounds on both
+$\|Z_{\mathcal A}\|/\sqrt k$.
+
+\emph{Descent and localization.}
+For $\Psi(r)=\int_0^r\ell'(C(v),v)\,dv$ the potential is the
+labeled loss plus $\lambda J(w)/d$ plus $(\pi/M)\sum_{\Delta_i=0}\Psi(r_i)$.
+Here $\Psi$ is bounded because each selected tail is a difference of two
+values of a nonnegative monotone loss, bounded on that tail. Its one-sided
+slope jumps down at both thresholds. Along every oriented segment, the
+derivative of the potential has downward jumps and its smooth second
+derivative is bounded above by $\Lambda_*$ times the squared segment length.
+At a starting cutoff the directional derivative is at most the frozen
+directional derivative, since the frozen slope is one of the two extremal
+one-sided slopes. Integration along the update gives
+\[
+ V(x^{t+1})\le V(x^t)
+ -(1/\eta-\Lambda_*/2)\|x^{t+1}-x^t\|^2.
+\]
+The initial potential is bounded above uniformly on the design event:
+bounded $\ell'$ and the design bound control mean labeled loss by the
+normalized initial score norm, and
+$j(w)\le L_j w^2/2$ since $j(0)=j'(0)=0$.
+Nonnegativity of the supervised terms and the lower bound of $\Psi$ give
+a uniform lower bound for $V$. Consequently the sum of squared increments
+is uniformly bounded. All iterates belong to a common convex sublevel set
+of the labeled loss plus penalty. On this set $\|w\|/\sqrt d$ is bounded
+since $j(u)\ge(\inf j'')u^2/2$. The tangent at zero to the loss of the class
+opposite the sign of $b$ gives for the labeled mean loss a lower bound
+$c|b|-C N^{-1}\sum_{\Delta_i=1}|X_i^\top w|/\sqrt d$, with $c>0$
+from the labeled class proportions and nonzero slope at zero. Cauchy--Schwarz
+and the design norm bound the second term, hence also $|b|$.
+
+The mean squared labeled score on this sublevel set is bounded by a
+constant. At least half the scores lie in a fixed compact interval where
+the minimum of $\ell''$ over both labels is strictly positive. Thus
+$N^{-1}\sum_{\Delta_i=1}\ell''(Y_i,r_i)\ge c>0$ throughout the set.
+For a direction $(s,u)$ in the scaled coordinates, the identity
+$s=(s+X_i^\top u)-X_i^\top u$ and the bound on $\|X_{\mathcal L}\|/\sqrt N$
+give
+\[
+ c s^2\le
+ \frac2N\sum_{\Delta_i=1}\ell''(Y_i,r_i)(s+X_i^\top u)^2+C\|u\|^2.
+\]
+Adding the penalty curvature $\lambda(\inf j'')\|u\|^2$ shows that every
+branch Hessian on this convex set is bounded below by $c_* I$ for some
+$c_*>0$.
+
+\emph{A uniform bound on switching.}
+Let $a_-=\ell'(-1,\kappa_-)>0$ and $a_+=-\ell'(+1,\kappa_+)>0$.
+Use the finite alphabet $\{0,\pm a_-,\pm a_+,\pm(a_-+a_+)\}$.
+For each fixed nonzero vector $v$ with $M$ letters, project
+$X_{\mathcal U}^\top v$ onto a $(d-1)$-dimensional subspace of $\mu^\perp$.
+In orthonormal coordinates this centered Gaussian vector has covariance at
+least $a\|v\|^2 I$. For $Z\sim\mathcal N(0,I_{d-1})$,
+$\mathbb P(\|Z\|<s\sqrt{d-1})\le(\sqrt e\,s)^{d-1}$ by exponential
+Markov applied to $\exp(-\|Z\|^2/(2s^2))$. By diagonalizing the
+covariance the same upper bound holds for the projected norm at threshold
+$\sqrt a\|v\|s\sqrt{d-1}$. A union bound over $7^M$ vectors and $M/d$
+bounded allow a fixed sufficiently small $s>0$. With probability tending
+to one, simultaneously on the alphabet,
+\[
+  \|Z_{\mathcal U}^\top v\|\ \ge\ \gamma \sqrt M\|v\|
+\]
+for some fixed $\gamma>0$. Intersect this event with the upper curvature
+event. Both are common to all times.
+
+Write $h(s,t)$ for the empirical fraction of unlabeled rows switching
+between $s,t$, and $D^t=\|x^{t+1}-x^t\|^2$. For consecutive configurations,
+evaluate both residuals at $r_i^{t+1}$ and let $e_i$ be new minus old.
+Set $v_i$ equal to the difference of the corresponding constants
+$a_-,0,-a_+$ for states $-1,0,+1$. Every changed state crosses the
+relevant cutoff(s), so $|e_i-v_i|\le2L_\ell|r_i^{t+1}-r_i^t|$, including
+at an endpoint. Thus
+$\|e-v\|/\sqrt M\le C\sqrt{D^t}$ and
+$\|v\|/\sqrt M\ge\min(a_-,a_+)\sqrt{h(t,t+1)}$.
+The gradient difference of the new and old branch at $x^{t+1}$ equals
+$(\pi/M)Z_{\mathcal U}^\top e$. The new gradient has norm
+$\sqrt{D^{t+1}}/\eta$, and the old gradient differs by at most
+$\Lambda_*\sqrt{D^t}$ from its value of norm $\sqrt{D^t}/\eta$ at $x^t$.
+Combining with the simultaneous alphabet lower bound and the design upper
+bound gives $h(t,t+1)\le C(D^t+D^{t+1})$.
+
+For arbitrary $s,t$, at a common parameter the difference of two branch
+gradients has norm at most $C\sqrt{h(s,t)}$ by bounded $\ell'$, since only
+the changed rows contribute. Strong monotonicity of the branch at time $t$
+on the segment $[x^s,x^t]$, followed by the update identity at $s,t$, gives
+\[
+ c_*\|x^s-x^t\|\le
+ \eta^{-1}(\sqrt{D^s}+\sqrt{D^t})+C\sqrt{h(s,t)}.
+\]
+The normalized score distance is at most $C\|x^s-x^t\|$ by the design bound.
+
+\emph{Passage at fixed indices.}
+The limit of $d^{-1}(w^s)^\top w^t$ is a positive semidefinite kernel
+since each finite Gram matrix is positive semidefinite. Give formal vectors
+indexed by the times this Gram inner product, quotient by the zero-norm
+subspace and complete. Adjoin the limiting intercept as a real coordinate.
+In this space $\|x^s-x^t\|^2$ converges in probability to the corresponding
+squared Hilbert distance. The consistent sample path laws at finite
+horizons give a process on a common countable product space. Sample
+$W_2$ convergence gives each two-time mean squared score distance, and
+absence of boundary atoms gives convergence of each $h(s,t)$ to the
+corresponding conditional switching probability. Pass the inequalities
+above to these deterministic limits for each fixed set of indices. Uniform
+boundedness of every finite partial sum of limiting squared increments
+gives summability, hence vanishing increments. The switch bound makes the
+sum of consecutive limiting switch probabilities finite. Borel--Cantelli
+gives almost-sure eventual constancy on unlabeled rows, and the tail sum
+bounds the two-time discrepancy uniformly in both tail indices.
+The two-time estimate therefore gives the Cauchy property in the Hilbert
+space, and the score estimate gives it in $L^2$. Selection and selected-error
+indicators differ at consecutive times only at a switch, which proves
+convergence with finite total variation. Finally use a subsequence of the
+scores converging almost surely to their $L^2$ limit and continuity of the
+state away from the two thresholds. All infinite-time assertions concern
+the process obtained after the dimension limit.
+\end{proof}
+
+\paragraph{Terminal observables.}
+Under Theorem~\ref{cc:longtime} the limiting signal overlaps and both
+class-specific test variances have limits as $t\to\infty$. Indeed,
+$|\mu^\top(w^s-w^t)|/d\le(\|\mu\|/\sqrt d)(\|w^s-w^t\|/\sqrt d)$, and
+\[
+ \frac{|(w^s)^\top\Sigma_c w^s-(w^t)^\top\Sigma_c w^t|}{d}
+ \le A\,\frac{\|w^s\|+\|w^t\|}{\sqrt d}
+          \frac{\|w^s-w^t\|}{\sqrt d}.
+\]
+Pass these inequalities at fixed $s,t$ and use the bounded, Cauchy
+limiting weight trajectory. If both terminal variances are positive,
+Proposition~\ref{cc:risk} and continuity give the limiting test error
+by substitution of the terminal values. Under
+Corollary~\ref{cor:cov-block} the single-block feature construction
+also realizes all limiting coordinate paths on one probability space.
+The mean squared difference of its time-$s$ and time-$t$ weight
+coordinates equals the limiting normalized squared weight distance.
+Thus this coordinate converges in $L^2$ as $t\to\infty$ as well.
+
+\section{Perturbation for degenerate query histories}
+
+\begin{theorem}[Bounded semidefinite covariances under a threshold-band condition]
+\label{thm:band-perturb}
+Fix $T$. Retain the standing fixed-horizon hypotheses except
+\eqref{eq:cov-overlap}, and assume the original learner's scores satisfy,
+for every $\zeta>0$,
+\[
+\lim_{\gamma\downarrow0}\limsup_{d\to\infty}
+\mathbb P\left(
+ \max_{0\le t<T}
+ \frac1M\sum_{\Delta_i=0}
+ \mathbf1_{\{\min_{\kappa\in\{\kappa_-,\kappa_+\}}|r_i^t-\kappa|\le\gamma\}}
+ >\zeta\right)=0 .
+\]
+An empty maximum is zero. There is a deterministic positive schedule
+$\tau\to0$ along the dimension sequence such that the conclusions
+of \eqref{eq:comparison} and both moving deterministic $W_2$
+comparisons in Theorem~\ref{thm:comparison} hold with the reference
+computed using $\Sigma_c+\tau I$ for both classes, with the same
+initialization and type proportions.
+\end{theorem}
+\begin{proof}
+For fixed $0<\tau\le1$ draw the original design and its perturbed version
+with the same Gaussian rows. Spectral calculus for each $\Sigma_c$ gives
+$\|(\Sigma_c+\tau I)^{1/2}-\Sigma_c^{1/2}\|_{\rm op}\le\sqrt\tau$.
+The Gaussian block norm bound used in Theorem~\ref{thm:comparison}
+therefore gives a single high-probability event on which
+$\|X^{(\tau)}-X\|_{\rm op}/\sqrt n\le C\sqrt\tau$ and the two normalized
+design norms are bounded for all $0<\tau\le1$. Here and below the
+constants can depend on $T$. Positive lower bounds for $N/n,M/n$,
+linear growth of all residuals, and the finite updates give uniform
+bounds for normalized parameter, score and residual norms up to $T$
+by induction on that event.
+
+Put $E^t=|b^{(\tau),t}-b^t|+\|w^{(\tau),t}-w^t\|/\sqrt d$.
+The normalized score difference is at most $C(E^t+\sqrt\tau)$.
+Apply the crossing estimate from Lemma~\ref{lem:concentration} with
+the original scores as the comparison point. Supervised residuals
+are Lipschitz, and changes at unlabeled cutoffs are bounded by the
+sum of the two jumps plus the within-interval Lipschitz change.
+Writing $B^t(\gamma)$ for the original unlabeled band fraction above,
+the two parameter updates consequently give
+\[
+ E^{t+1}\le
+ C\left(E^t+\sqrt\tau+\sqrt{B^t(\gamma)}
+                  +(E^t+\sqrt\tau)/\gamma\right).
+\]
+The terms involving the changed design in the weight update are
+bounded by its normalized operator discrepancy times the uniformly
+bounded residual norm. With $E^0=0$, fix $\gamma>0$ and induct on
+time in the order $\lim_{\tau\downarrow0}\limsup_{d\to\infty}$ for
+the probability of error above any fixed positive tolerance. At each
+step the induction controls the terms in $E^t,\tau$ for that fixed
+$\gamma$, then the band assumption lets $\gamma$ tend to zero.
+The normalized score differences satisfy the same iterated-limit
+conclusion up to and including $T$.
+
+For every fixed $\tau>0$, positive limiting weight energy and
+$\Sigma_c+\tau I\succeq\tau I$ imply \eqref{eq:cov-overlap} for the
+perturbed problem. Apply Theorem~\ref{thm:comparison} to it. Glue the
+coupling to the same-design coupling above by conditioning on the
+perturbed learner's design or trajectory. These finite-dimensional
+random vectors admit regular conditional distributions.
+For any integer $j$ choose a fixed $\tau_j>0$ decreasing to zero so
+the original-to-perturbed path error exceeds $1/j$ with limsup
+probability smaller than $1/j$. Then choose an increasing dimension
+threshold so that beyond it this probability is at most $2/j$ and
+the fixed-$\tau_j$ reference errors in normalized path distance and
+both deterministic $W_2$ comparisons exceed $1/j$ with probability
+at most $1/j$ (enlarging the threshold if necessary). Keep $\tau=\tau_j$
+until the next threshold. The normalized path result now follows
+by the triangle inequality. Matching actual and perturbed indices
+and applying the two deterministic comparisons gives the stated
+$W_2$ results. The schedule is an existence statement and uses no
+estimate for the speed of convergence.
+\end{proof}
+
+\paragraph{Why the band condition appears.}
+Gerbelot et al., Appendix B.1, Eqs.~(B.46)--(B.49), regularize their
+auxiliary iteration by injecting independent Gaussian noise into its
+update maps and remove the noise by stability. Here the covariance
+perturbation supplies sufficient rank for the already constructed
+two-block reference. Removing it across a hard gate requires control
+of threshold crossings. For example, take $\mu=0$, $\Sigma_+=\Sigma_-=0$,
+$b^0=\kappa_+$, $\|w^0\|^2/d=1$, logistic loss and $\pi>0$.
+Originally all unlabeled rows are positively selected. With
+covariances $\tau I$, their scores at initialization are independent
+$\mathcal N(\kappa_+,\tau)$ and the positive selection probability is
+$1/2$. As $\tau\downarrow0$ the negative selection probability
+tends to zero. The supervised intercept gradient changes by a term
+tending to zero by continuity, while the unlabeled contribution to
+the intercept update in the original learner minus the perturbed one
+converges in the iterated limit to $-\eta\pi\ell'(+1,\kappa_+)/2\ne0$.
+Thus small design errors alone cannot justify unperturbing a
+hard-gated trajectory at a boundary atom.
+
+\section*{Sources and scope}
+The manuscript references are to the working-tree inputs of
+\texttt{manuscript/main.tex} based on revision
+\texttt{bf9a38b}. The Gaussian concentration and matrix bounds are
+from R.~Vershynin, \emph{Introduction to the non-asymptotic analysis of
+random matrices}, \href{https://arxiv.org/pdf/1011.3027v7}{Theorem 5.32,
+Lemma 5.33, Proposition 5.34 and Corollary 5.35}.
+The auxiliary perturbation precedent is \href{https://arxiv.org/pdf/2210.06591v3#page=34}{Gerbelot et al.,
+Appendix B.1, equations (B.46)--(B.49)}.
+The conditional matrix argument extends the manuscript's Appendix B.
+The fixed-horizon results concern the original discrete hard-selection
+algorithm. Asymptotic statements above specify their geometry and order
+of limits. A weight-coordinate law for unrestricted dense input geometry,
+general uniform approximation at growing horizons, and a full-sequence
+limit for the unrestricted Bayes risk on arbitrary covariance sequences
+are outside the conclusions established here.
+\end{document}

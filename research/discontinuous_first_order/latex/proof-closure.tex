@@ -1,0 +1,215 @@
+\section{Proofs of the deterministic reference bounds}\label{app:closure}
+
+\subsection{Stability under frozen inputs}
+We prove the deterministic radii in \Cref{thm:transport-order}.
+Use the same forward drives for current and target prototypes of
+each type. On the feature side, use the same feature drives for
+current and frozen arrays in the current dimension. Put
+\[
+ \|F\|_*=\left(d^{-1}\Ebb\|F\|_F^2\right)^{1/2},
+ \qquad
+ \|R_\tau\|_{1,a}=\Ebb[a\|R_\tau\|],
+ \qquad a=1+\sum_{t=0}^T\|\xi^t\|.
+\]
+Uniform reference envelopes follow in reveal order as in
+\Cref{app:comparison}. In particular, each type's row fields and
+conditional means have pointwise norms at most \(Ha\) for a common
+\(H\), and the feature arrays have uniformly bounded normalized
+root second moments. The frozen feature arrays have bounded moments
+by the same size induction with the target coefficients. Throughout,
+constants depend on these bounds and the fixed horizon.
+
+\paragraph{Raw products and feedback.}
+For a feature bracket, insert the two frozen arguments before
+comparing to its prescribed target value. Cauchy--Schwarz gives
+\begin{align}
+ &\bigl\|\Ebb\langle F,H\rangle_{I_d/d}
+                    -\overline{\langle F,H\rangle}\bigr\|_F
+ \notag\\
+ &\quad\le
+ \|F-F^\circ\|_*\,\|H\|_*+
+ \|F^\circ\|_*\,\|H-H^\circ\|_*+\Delta(F,H).
+ \label{eq:frozen-product}
+\end{align}
+Here \(H\) in the arguments denotes a feature array. For a row
+product, expand the difference of outer products at each type
+under its path coupling. The norm of the difference of its expected
+products is bounded by the envelope constant times the sum of the
+two weighted row errors. Replacing \(p_\tau\) by \(\bar p_\tau\)
+then costs at most \(2d_{\rm type}\) times the largest expected
+product norm. These arguments apply to the type-weighted products
+in each class, including types with zero mass. The order-two
+pseudo-Lipschitz factor of the feedback map \(\psi_{t,\tau}\) is
+bounded by a constant times \(a\), which gives the same weighted
+comparison of the input paths. Add its map defect and that
+from changing the type probabilities.
+
+\paragraph{Projections onto the histories.}
+For a regression \(A\alpha=b\), subtract the target equation to get
+\[
+ A(\alpha-\bar\alpha)=(b-\bar b)-(A-\bar A)\bar\alpha .
+\]
+The history gaps bound the inverse and the coefficients. For
+the second regression, first expand the cross-product with the
+residual using the first coefficient, as in
+\Cref{lem:half-step}. The coefficients and squared innovation
+covariances thus have linear bounds in the errors of the raw
+products. In each nonterminal half-step the augmented history
+Gram has gap at least \(\ell\), so both reference innovation
+covariances are bounded below by \(\ell I_k\). In particular, the
+full residual Gram supplies the last backward Schur complement
+and is inverted in the terminal forward reveal. The square-root
+perturbation bound in \Cref{lem:half-step} is linear at the
+nonterminal reveals.
+The memory terms in \eqref{eq:forward-ref}--\eqref{eq:backward-ref}
+are products of bounded coefficients and bounded history arrays.
+Subtracting these products gives linear estimates in the
+prescribed row or feature norms. Multiplication of a shared fresh
+normal by the factor difference costs a constant times the
+Frobenius norm of that difference in either norm. The changes in
+\(\sqrt\delta\) and \(\delta^{-1/2}\) are \(O(|\delta-\bar\delta|)\)
+under the aspect-ratio bounds.
+
+\paragraph{Row maps.}
+At a preterminal reveal, write the two scores of a type as
+\(r=M+S\xi^t\), \(\bar r=\bar M+\bar S\xi^t\), with the same
+standard Gaussian vector. Condition on the two row histories
+through \(t-1\). The contribution to the conditional mean of the
+weight \(a\) from times greater than \(t\) is deterministic, so
+the weight in \Cref{lem:one-crossing} can be taken as
+\(1+\sum_{s<t}\|\xi^s\|+\sum_{s>t}\Ebb\|\xi^s\|\).
+For a unit interface normal the signed coefficients differ by
+at most \(\|S-\bar S\|_F\) and have reference scale at least
+\(\sqrt\ell\). Summing \eqref{eq:one-crossing} with the jump weights
+and averaging yields
+\[
+ \Ebb\!\left[a\sum_{H\in\mathcal H_{t,\tau}}J_{t,\tau,H}
+                   \1_{\{[r,\bar r]\cap H\ne\varnothing\}}\right]
+ \le C\left(\Ebb[a\|M-\bar M\|]+\|S-\bar S\|_F\right).
+\]
+There is no projected innovation in this comparison. Add the
+within-interval term and the map difference at \(\bar r\) to bound
+\(\Ebb[a\|g_\tau^t-\bar g_\tau^t\|]\). The same row envelope bounds
+the conditional means because their histories are contained in
+the past.
+
+\paragraph{Shared states and transport.}
+Combine the preceding estimates in reveal order with the
+Lipschitz bounds for the feature and shared-state updates. The
+current and frozen primitive feature arrays agree. The initial
+shared-state defect is at most \(D_{\rm in}\), and each half-step
+maps a preceding error bound \(e\) to a bound at most
+\(C(e+D_{\rm in})\). By fixed-horizon induction the feature,
+row, and coefficient errors before the terminal innovation
+are \(O(D_{\rm in})\). At the terminal forward reveal, apply
+\eqref{eq:frozen-product} to its query products and subtract
+the normal equations and squared covariance formula. This gives
+\(\|V^T-\bar V^T\|_F=O(D_{\rm in})\), and the conditional means
+still have a weighted linear bound. The terminal factors obey
+\(\|S^T-\bar S^T\|_F^2=O(D_{\rm in})\) by the semidefinite
+square-root estimate, even when one factor is singular.
+
+For weights, choose a coordinate uniformly and share its current
+mark and feature drives with its frozen counterpart. This gives
+a root mean square displacement at most
+\(\big(\sum_{t=0}^T\|w_{\mathrm{ref}}^t-(w^t)^\circ\|_*^2\big)^{1/2}
+ =O(D_{\rm in})\). Glue this plan to one attaining
+\(d_{{\rm coord},p_-}\). Since \(p_-\le2\), the resulting current-to-target
+plan has an \(L^{p_-}\) displacement at most
+\(C D_{\rm in}+d_{{\rm coord},p_-}\) by Minkowski's inequality.
+For \(p\le2\), this already bounds the distance of order \(p\).
+For \(p>2\), the plan has bounded \(L^s\) displacement by the
+assumed marginal moments. Interpolation yields
+\[
+ \|Z\|_{L^p}\le \|Z\|_{L^2}^{\theta_p}\|Z\|_{L^s}^{1-\theta_p},
+ \qquad \theta_p=\frac{1/p-1/s}{1/2-1/s},
+\]
+where \(Z\) is its displacement. This gives the weight radius.
+
+For scores, couple the common mass \(\min\{p_\tau,\bar p_\tau\}\)
+of each type using the common forward drives. Before the terminal
+reveal the envelope gives
+\(\Ebb\|r_\tau^t-\bar r_\tau^t\|^2
+\le 2H\,\Ebb[a\|r_\tau^t-\bar r_\tau^t\|]\).
+The terminal squared cost is
+\(\Ebb\|M^T-\bar M^T\|^2+\|S^T-\bar S^T\|_F^2\) within each type,
+since the fresh drive is centered and independent of the conditional
+means. Each term is \(O(D_{\rm in})\).
+Couple the two unmatched type masses, drawing paths within the
+selected types independently. The squared cost per unit mass is
+bounded by the squared mark diameter plus four times the largest
+within-type path second moment. Thus the full score displacement
+\(Z\) has \(\Ebb Z^2\le C D_{\rm in}\), since
+\(d_{\rm type}\le D_{\rm in}\). The two marginal row envelopes
+and bounded marks give \(\Pbb(Z>u)\le C e^{-cu^2}\) for \(u\ge1\).
+
+More generally, for any such score plan with
+\(\Ebb Z^2\le C\epsilon\), Jensen's inequality gives
+\((\Ebb Z^p)^{1/p}\le C\epsilon^{1/2}\) for \(p\le2\).
+For \(p>2\), splitting at \(R\ge1\) gives
+\(\Ebb Z^p\le R^{p-2}\Ebb Z^2+C_p e^{-c'R^2}\).
+For \(0<\epsilon\le1\) choose \(R\) proportional to
+\(\sqrt{\log(e/\epsilon)}\). For \(\epsilon>1\) the uniform
+marginal moments give a constant bound, and at \(\epsilon=0\)
+the distance vanishes. In all cases,
+\begin{equation}\label{eq:score-cost-conversion}
+ (\Ebb Z^p)^{1/p}\le C_p h_p(\epsilon).
+\end{equation}
+This proves the score radius in \eqref{eq:closure-bounds}.
+
+\subsection{Construction of the limiting coefficient system}
+\begin{proof}[Proof of \Cref{thm:closure-limit}]
+For a finite bounded list of coefficient slots, changing the
+values in the slots by \(\epsilon\) changes each frozen feature
+array by at most \(C\epsilon\) in \(\|\cdot\|_*\), uniformly in
+dimension. To see this, induct on the feature program: bounded
+linear combinations and fresh Gaussian terms have this property,
+and the normalized Lipschitz feature updates preserve it.
+The frozen arrays have uniformly bounded root mean squares on
+bounded slot sets by the same induction. Thus the feature
+brackets are uniformly continuous on bounded coefficient sets
+by Cauchy--Schwarz. Rational tests suffice to define limits for
+real coefficient slots. In particular, limits of Gram matrices
+are positive semidefinite.
+
+Construct the target in reveal order. The primitive feature arrays
+agree with their frozen versions. By the uniform update bounds,
+the initial feature arrays computed using \(b^0\) and \(\bar b^0\)
+differ by \(O(\|b^0-\bar b^0\|)\) in \(\|\cdot\|_*\).
+The feature tests and scalar input limits determine the initial
+forward products and shifts. Inductively suppose all prior
+coefficients have been constructed with vanishing current-to-frozen
+feature errors and vanishing current-to-target weighted row errors.
+Equation \eqref{eq:frozen-product} and the weighted row-product estimate
+show that the raw brackets at the next reveal converge. In
+particular the uniform current gap passes to every used limiting
+history Gram. Matrix inversion and the PSD square root therefore
+define the next limiting coefficients. Before a gate, the
+limiting augmented forward Gram has gap at least \(\ell\) and so
+does its innovation covariance, by the Schur complement.
+Consequently the limiting score assigns zero mass to the
+exceptional hyperplanes in \Cref{ass:limiting-inputs}.
+Uniform growth bounds and dominated convergence then give
+vanishing map defects at these scores and their feedback paths.
+The conditional crossing estimate gives vanishing weighted
+row errors after the gate. The backward step and scalar feedback
+update follow by the same raw-product comparison. This proves
+the induction and uniqueness, since each operation is prescribed
+from quantities already available. The terminal covariance uses
+continuity of the PSD square root.
+
+There are finitely many required defects, so \(D_{\rm in}\to0\).
+The score radius in \eqref{eq:closure-bounds} gives the asserted
+convergence to the mixture of the constructed prototype laws.
+For the frozen weight inputs, the same-index plan between any
+two choices of slots within \(\epsilon\) on a bounded set has
+root mean square cost at most \(C\epsilon\). Since \(p_-\le2\),
+it also bounds the \(L^{p_-}\) cost. Rational approximation and
+completeness of \(W_{p_-}\) supply the frozen law at the real limiting
+slots under the stated rational sufficient condition.
+When the frozen law converges in \(W_{p_-}\), the gluing argument
+above gives convergence of the current weights in \(W_{p_-}\).
+If \(p>2\), the target inherits the uniform \(s\)-moment bound
+by weak convergence and lower semicontinuity. Interpolation
+then gives convergence in order \(p\).
+\end{proof}

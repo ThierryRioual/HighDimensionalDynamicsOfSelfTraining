@@ -1,0 +1,391 @@
+\section{Proofs of the deterministic reference bounds}
+\label{app:closure}
+
+\input{closure-bounds}
+
+\begin{proof}[Proof of \Cref{lem:closure-transport}]
+Use the typewise common row normals and the feature normals shared by
+the current and frozen expressions. In the feature bracket first replace
+$F,H$ by their frozen versions in the same space. The difference
+of the products is $(F-F^\circ)^\top H+(F^\circ)^\top(H-H^\circ)$.
+Cauchy--Schwarz in normalized mean square gives the first two terms
+of \eqref{eq:closure-feature-rate}. The third compares the frozen
+bracket to its prescribed limit. For the row bracket perform the
+same subtraction inside each type expectation, then change the
+type probabilities. This gives \eqref{eq:closure-row-rate}, including
+the feedback estimates with the deterministic type marks.
+The linear and operator rules in \eqref{eq:closure-feature-ops}
+use the triangle inequality and the operator norms on the common
+feature space. The coordinate penalty uses its Euclidean Lipschitz
+constant after dividing the norm by $\sqrt d$.
+
+For any deterministic regression $K\alpha=h$ and its barred analogue,
+\[
+ K(\alpha-\bar\alpha)=(h-\bar h)-(K-\bar K)\bar\alpha .
+\]
+The inverse norm bound gives the first radius in
+\eqref{eq:closure-coeff-rate}. Subtracting $\chi$ and $\bar\chi$ in
+the stated order gives the next radius, and solving the second
+difference equation gives $D(\zeta)$. For the squared scale,
+\[
+ s^2-\bar s^2=[x,x]-[\bar x,\bar x]
+             -(h_x-\bar h_x)^\top\bar\alpha
+             -h_x^\top(\alpha-\bar\alpha),
+\]
+so its absolute difference is at most $V$. Taking square roots
+gives the scale radius. Expand the output difference as the sum of
+the memory differences with current multiplier $k$, the change in
+multiplier $(k-\bar k)\bar J\bar\zeta$ and the change in innovation
+$(s-\bar s)z$. Cauchy--Schwarz on each history and $\|z\|_*=1$ give
+\eqref{eq:closure-product-rate}. There is no projection difference
+between these two reference outputs.
+
+The score bound \eqref{eq:closure-score-rate} follows by addition.
+For \eqref{eq:closure-gate-rate}, first compare the current residual
+map evaluated at the coupled scores. A crossing of a cutoff is
+contained in the union of the band event for the barred score and
+the event $|r_{c,e}^t-\bar r_{c,e}^t|\ge\gamma$. The latter has
+probability at most $D(r_{c,e}^t)^2/\gamma^2$. Within continuity
+intervals the error costs $L_f D(r_{c,e}^t)$ and the jumps cost at
+most $J_f$ times the square root of the crossing probability in
+$L^2$. When the scores agree almost surely only the normalization
+can change. Changing to the barred map at the barred score costs
+the residual growth bound times the normalization discrepancy.
+The density bound follows by conditioning on preceding row
+normals. Finally the triangle inequality, applied to the two
+parameter updates, gives \eqref{eq:closure-update-rate}. All terms
+are computed after their inputs are known, so the induction gives
+the stated radii through time $T$.
+
+To transport the marked score measures, reserve mass
+$\min(p_{c,e},\bar p_{c,e})$ in each type and use its path coupling
+with the common normals. The remaining source and target masses
+equal $d_{\rm type}$. Couple them by an arbitrary coupling of the
+remaining type weights and independent paths of the paired types.
+The squared mark displacement is at most $(-1-1)^2+(0-1)^2=5$,
+and the expected squared score path displacement is at most
+$2\Ebb\|r^{0:T}\|^2+2\Ebb\|\bar r^{0:T}\|^2\le4B_{\rm path}^2$
+on every paired type. Adding these costs proves
+\eqref{eq:closure-transport-r}. For the weight measures first choose
+one coordinate uniformly and use the same feature normals in
+the current and frozen paths at that coordinate. The signal mark
+is unchanged. The squared cost is
+$\sum_t d^{-1}\Ebb\|w^t-(w^t)^\circ\|^2$. Use the triangle inequality
+with \eqref{eq:coordinate-defect} to obtain \eqref{eq:closure-transport-w}.
+The intercept radii have already been established by the update.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{lem:block-transport}]
+Both feature marginal systems can be evaluated on a random block with
+their respective block marks and independent block standard normals.
+For the current system the expected block inner product divided by
+$k$ equals the normalized expected inner product in dimension $d$,
+by uniform choice of the block. This holds for every current feature
+column since its recursion acts blockwise once the scalar coefficients
+are set. For the target it is the definition of the barred bracket.
+On a coupling of the block marks use the same normals on both sides.
+Cauchy--Schwarz on this common block space proves
+\eqref{eq:closure-feature-rate} without the frozen discrepancy.
+
+For two covariance marks $S,\bar S$ with lower eigenvalue at least $a>0$,
+let $H=S^{1/2}-\bar S^{1/2}$. The identity
+$S-\bar S=S^{1/2}H+H\bar S^{1/2}$ gives
+\[
+ \langle H,S-\bar S\rangle_{\rm F}
+ =\tr(H^\top S^{1/2}H)+\tr(H^\top H\bar S^{1/2})
+ \ge 2\sqrt a\,\|H\|_{\rm F}^2 .
+\]
+Cauchy--Schwarz yields $\|H\|_{\rm F}\le\|S-\bar S\|_{\rm F}/(2\sqrt a)$.
+For positive semidefinite matrices apply this to $S+\tau I,\bar S+\tau I$,
+then use spectral calculus for each single matrix to move back to
+its unshifted square root. For $\tau>0$ this yields
+\[
+ \|H\|_{\rm op}\le 2\sqrt\tau+\frac{\|S-\bar S\|_{\rm F}}{2\sqrt\tau}.
+\]
+With $\tau=\|S-\bar S\|_{\rm F}/4$ for unequal matrices, the right side
+is $2\|S-\bar S\|_{\rm F}^{1/2}$. In all cases $\|H\|_{\rm op}\le2\sqrt A$.
+Taking the root second moment under the joint optimal block coupling
+gives the asserted bound $q_{\rm block}$ and its covariance-floor
+improvement.
+
+Now $S^{1/2}V-\bar S^{1/2}\bar V=S^{1/2}(V-\bar V)+H\bar V$.
+Given both block tuples, the conditional normalized root second moment
+of $\bar V$ is bounded by $C(\bar V)(1+M_B)$ by the stated rules
+and independence of the common normals. On $\{M_B\le R\}$ the
+second product consequently costs at most
+$C(\bar V)(1+R)q_{\rm block}$ in normalized root mean square. On
+$\{M_B>R\}$ use $\|H\|_{\rm op}\le2\sqrt A$. Summing these bounds
+proves \eqref{eq:closure-block-op}, also for noncommuting matrices.
+The remaining radius rules and the typewise score transport are
+unchanged. Draw one uniform coordinate in the coupled blocks with
+the same index in each block. The cost of the weight path and the
+signal mark is the sum of their normalized block mean-square errors,
+bounded by \eqref{eq:closure-transport-block}.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{thm:cov-closure}]
+Consider first a fixed feature expression with fixed coefficients in
+the geometry condition. The operator and coordinate Lipschitz bounds
+and the primitive column sizes give a uniform normalized mean-square
+bound on the expression. More generally, at fixed expression depth and
+on any bounded set of scalar coefficients, replacing coefficients by
+nearby ones costs a vanishing amount in that norm, uniformly in
+dimension. This follows by induction from the linear rule in
+\eqref{eq:closure-feature-ops}, the operator bounds and the Lipschitz
+bound for $j'$. Cauchy--Schwarz gives uniform continuity of both
+arguments of the normalized expected bracket under this replacement.
+Thus the bracket limits for rational coefficients extend to real
+coefficients, by approximating with rationals. They give a positive
+semidefinite inner product on feature expressions, with zero-norm
+expressions identified. Bounded operator actions and the Lipschitz
+action of $j'$ respect this identification by the corresponding
+normalized mean-square inequalities.
+
+We construct the limiting reference in reveal order and control the
+deviations by \Cref{lem:closure-transport}. The finite coefficients
+and moment envelopes are uniformly bounded by induction using the
+reference gap in \Cref{ass:closure}, as in the proof of
+\Cref{sec:elliptic-comparison}. The same row growth bounds apply to
+the prototype row paths of types that are absent at a given dimension.
+At initialization all feature expressions agree with their frozen
+versions and the initial feature brackets have the stipulated limits.
+Suppose the prior coefficients and fields have been constructed,
+with the row errors and the errors to frozen features tending to zero.
+The raw bracket discrepancies at the next reveal tend to zero
+by \eqref{eq:closure-feature-rate} and \eqref{eq:closure-row-rate}.
+In particular, the limiting inverse matrices are the limits of
+positive definite matrices with a fixed lower bound. The same normal
+equations and the nonnegative square root then define the limiting
+coefficients. The right-hand sides in
+\eqref{eq:closure-coeff-rate}--\eqref{eq:closure-product-rate}
+tend to zero, with the square-root bound also valid for a vanishing
+terminal scale.
+
+At a gate time $t<T$ the augmented feature Gram for the forward
+query is among the used Grams. Its limit is positive definite with
+the same lower bound, since it uses the feature queries already
+constructed through $t$. Its Schur complement gives a strictly
+positive limiting forward scale. Hence the bandwidth rule in
+\eqref{eq:closure-gate-rate} yields vanishing errors, or a zero gate
+comparison error when the coupled scores agree. The normalization
+change tends to zero by \eqref{eq:closure-multipliers}. The backward
+coefficients and outputs then converge by the same bracket argument.
+The difference of the two feedbacks tends to zero by the row rule,
+and \eqref{eq:closure-update-rate} gives the next intercept and
+frozen feature errors. This closes the induction and establishes
+the barred recursion and the convergence of all its tracked
+deterministic brackets. In particular, the right side of
+\eqref{eq:closure-transport-r} tends to zero. In
+\eqref{eq:closure-transport-w} the first term tends to zero,
+and a coordinate-law modulus with $d_{\rm coord}\to0$ gives the
+corresponding weight-law conclusion.
+
+For the learner, \Cref{thm:quant} gives vanishing normalized
+trajectory errors under the uniform inputs in \Cref{ass:closure}.
+\Cref{lem:ref-sampling} and the triangle inequality transfer the
+deterministic score limit to the empirical measure, and do the same
+for a weight law when it is defined. Concentration of normalized
+reference feature inner products follows by polarization and the
+Gaussian Lipschitz bound as in \Cref{lem:concentration}. The same
+inner products of the learner differ by $o_{\Pbb}(1)$ by
+Cauchy--Schwarz and the vanishing normalized weight discrepancy.
+The uniform operator bounds cover the two covariance-weighted
+products. The intercept comparison follows directly from the
+two bounds for $b^t$.
+
+For the penalty use
+\[
+ \frac1d\sum_k j(F_k)=j(0)+\int_0^1 \frac{F^\top j'(uF)}d\,du .
+\]
+With $F=w_{\rm ref}^t$, normalized expected products inside the
+integral converge by the geometry condition and coefficient
+replacement. Their uniform bounds follow from
+$\|j'(uF)\|_*\le |j'(0)|+L_j\|F\|_*$. Dominated convergence gives
+the limiting expectation. The concentration argument by polarization
+gives vanishing mean absolute deviations uniformly in $u\in[0,1]$,
+since the normalized second moments and Gaussian Lipschitz bounds
+are uniform for both columns under the integral. Integrating gives
+convergence in probability of the reference penalty average.
+The inequality
+$|j(x)-j(y)|\le (|j'(0)|+L_j(|x|+|y|))|x-y|$ and Cauchy--Schwarz
+transfer this average to the learner.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{cor:cov-ridge}]
+With $j'(x)=x$, every feature expression used by the actual
+reference is a sum of ordered words applied to $\mu,w^0$ or to
+one of the independent feature drives. No constant vector occurs
+in the recursion. Terms with a centered drive against a deterministic
+column, or with two independent drives, have expectation zero.
+For the same drive $Z$ the product of terms $VZ,WZ$ contributes
+$\tr(V^\top W)/d$. Two anchored terms $Vu,Wv$ contribute
+$u^\top V^\top Wv/d$, where $V^\top$ reverses the word since
+the square roots are symmetric. The defect in each frozen bracket
+is bounded by the sum of the defects in these terms weighted
+by the absolute products of their scalar coefficients. This supplies
+exactly the required geometry in the proof of \Cref{thm:cov-closure}
+and its rate inputs \eqref{eq:feature-defect}. The ridge penalty is
+half of the squared weight norm and uses no additional bracket.
+
+If the given words are in $\Sigma_c$, approximate $x^{1/2}$
+uniformly on $[0,A]$ by a polynomial with error $e>0$.
+For a word of length $j$, replacing every square root by the
+polynomial changes its operator norm by at most
+$je(\sqrt A+e)^{j-1}$, by telescoping the product. The normalized
+trace error is at most this bound and an anchored error costs
+this bound times $\|u\|\|v\|/d$. Thus the difference from a target
+moment is bounded by the sum of the polynomial-word discrepancies
+with the absolute polynomial coefficients, plus the approximation
+errors for the current and limiting moments. Letting $e\downarrow0$
+gives the result for square-root words.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{cor:cov-block}]
+For any fixed feature test use the block coupling with its scalar
+coefficients held fixed. The primitive input discrepancies tend
+to zero by the block $W_2$ assumption. The covariance term in
+\eqref{eq:closure-block-op} tends to zero by first fixing $R$ in
+the first summand and then sending $R\to\infty$ in the tail
+summand, since the limiting initial marks have finite energy.
+Induction on the expression, followed by Cauchy--Schwarz for
+the bracket, therefore verifies \eqref{eq:cov-geometry}.
+The barred coefficients exist by \Cref{thm:cov-closure}, and its
+limiting feature brackets are the normalized expected products
+of the corresponding target block columns. Now apply the
+direct block radii with the actual and barred coefficients.
+The same covariance estimate and the reveal-order induction
+give vanishing errors. \Cref{lem:block-transport} yields the
+deterministic weight law bound. Adding the sampling and coupling
+terms gives its empirical limit in probability.
+
+If one block has size $r<k$, its contribution to normalized feature
+brackets is bounded by a fixed multiple of
+$(r+\|\mu_B\|^2+\|w_B^0\|^2)/d$ for each frozen test, by the
+pointwise growth estimate in mean square. The other blocks use
+the same block geometry with weight $(d-r)/d\to1$. The resulting
+limiting coefficients are therefore unchanged. Freeze them and
+compare the weight laws. The full-size blocks have vanishing normalized
+transport cost as above. Couple the leftover mass $r/d$
+independently to the same mass of the limiting coordinate law.
+Its cost is at most twice its normalized mean-square path energy,
+which tends to zero, plus $2r/d$ times the target second moment.
+This proves the stated convergence for one leftover block.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{cor:moving}]
+The exact copy of the learner has the original joint law, and the
+reference on that coupling has the marginal law in \Cref{sec:ref}.
+Thus each sampling event has its stated probability on this space.
+Intersect the three events and use the union bound and
+\eqref{eq:three-errors}. The deterministic radii use no failure
+budget. The intercept bounds follow by the scalar triangle inequality
+and the intercept tracking in the first and third terms.
+\end{proof}
+
+\subsection{A pooled reference for the common spherical model}
+Suppose $\Sigma_+=\Sigma_-=\sigma^2 I_d$ for fixed $\sigma>0$.
+For this specialization pool all rows into one Gaussian block
+$U\in\R^{n\times d}$. The forward query is $\omega^t=\sigma w^t$
+and the backward product is $p^t=U^\top g^t/\sqrt n$.
+Use \eqref{eq:forward}--\eqref{eq:refp} once per half-step,
+with the full row histories and bracket numerator $\Ebb(F^\top H)$
+on all rows, still divided by $n$. The exact and reference scores
+retain their row-specific shifts $Y_i m^t$. The update uses the
+single term $\sigma p^t$ in place of
+$\sum_c\Sigma_c^{1/2}p_c^t$. This amounts to grouping the
+Gaussian rows for conditioning, while leaving the learner and its
+observed labels unchanged.
+
+The nondegeneracy certificate uses the sum of the contributions
+from the two supervised types, even if one is absent. With
+$a=A=\sigma^2$ and the quantities of
+\eqref{eq:elliptic-model-inputs}--\eqref{eq:elliptic-backward-lower},
+take
+\begin{equation}\label{eq:pooled-certificate}
+ \nu_0=\sigma^2 W^2,\qquad
+ \upsilon_t=\sum_{c=\pm1}\upsilon_{c,t},\qquad
+ \nu_{t+1}=\frac{\eta^2\sigma^4}{\delta}\upsilon_t .
+\end{equation}
+Use these in \eqref{eq:elliptic-history-gaps} and the remaining
+envelopes. For the deterministic radius recursion, use all four
+types in the one row bracket in \eqref{eq:closure-row-rate}.
+The feature input is the scalar block law with a fixed covariance
+mark.
+
+\begin{proof}[Proof of \Cref{cor:pooled-isotropic}]
+For common spherical covariance the model with one Gaussian block
+is the original design, with the same scores and parameter updates
+at each realization. The conditional Gaussian argument of
+\Cref{lem:exact} applies to a single block. The moment and projection
+estimates of \Cref{lem:prob-event} use at most the original number
+of columns, pairs and reveals. The two-regression estimates and
+the gate bound are within each reveal and apply with the same
+normalization, $n$ on rows and $d$ on features. The forward error
+contribution is now one block norm, and the coefficient $2$ used
+to bound the sum of backward errors is still an upper bound.
+Thus the classwise radius formulas and the master upper constants
+remain valid with the sums restricted to the single block
+and with the stated pooled certificate.
+
+To verify the certificate, for each labeled type the pair of
+intervals in the proof of \Cref{lem:elliptic-reference} gives
+the contribution \eqref{eq:elliptic-backward-lower} to the
+one pooled regression residual. Add those contributions, since
+one regression leaves at least the conditional variance on
+each type. The result is strictly positive when $\rho>0$.
+The fresh feature innovation at the next step, transformed
+by the forward query operator $\sigma I_d$, has normalized
+variance $\eta^2\sigma^4 (s_{\rm b}^t)^2/\delta$. This gives
+\eqref{eq:pooled-certificate}. The upper envelopes and Schur
+complement argument of \Cref{lem:elliptic-reference} now apply
+to the single block. At each fixed horizon the norms, ratios
+and $\rho,1-\rho$ have the required upper and lower bounds,
+and $|W-\|\tilde w^0\|_{L^2}|\le d_{\rm init}$. The original
+$W_2$ assumption on the joint type law is equivalent to
+$d_{\rm type}\to0$: the squared $W_2$ distance between the type
+laws is between $d_{\rm type}$ and $5d_{\rm type}$ by the
+minimum and maximum off-diagonal mark costs and maximal matching.
+Uniform positivity of $\upsilon_t$ follows from
+positive $\rho$: in \eqref{eq:elliptic-backward-lower} the
+label-dependent factor multiplying $N_c/n$ is bounded below
+uniformly over both possible labels whenever the current
+envelopes and forward scale have their uniform bounds.
+Induction therefore gives the uniform gap and sampling inputs.
+
+The coupling and sampling radii vanish for each fixed choice
+of their confidence budgets. All feature expressions act
+coordinatewise in the pooled reference once the coefficients
+are fixed. They use one independent scalar normal per time
+on a typical feature coordinate. This is the scalar block
+case, with its constant covariance mark and input modulus
+\eqref{eq:isotropic-init-defect}. The row brackets sum over all
+four types. The construction and estimates of
+\Cref{thm:cov-closure,lem:block-transport} give the barred
+recursion and vanishing deterministic radii. Both probability
+claims follow from \Cref{cor:moving}, with the budgets arbitrary.
+
+For identification of the fixed laws, write the barred row field
+in the companion as $\sigma\tilde q^t$ and the barred parameter
+fields as $\tilde w^t,\tilde p^t$. The forward projection
+coefficients are unchanged when all weight columns and the
+weight query are multiplied by $\sigma$, since both sides of
+their normal equations are multiplied by $\sigma^2$.
+The forward residual is $\sigma$ times the weight residual
+in the original recursion. Accordingly the forward
+cross-bracket and innovation scale are both multiplied by
+$\sigma$. Divide the forward field by $\sigma$ to recover
+the original forward recursion with multiplier $\bar\delta^{-1/2}$.
+In the backward memory term the factors on the feature history,
+its inverse Gram, and the row cross-bracket are $\sigma$,
+$\sigma^{-2}$, and $\sigma$, respectively. They cancel. The
+backward projection and its innovation scale are unchanged.
+These are the original backward normal equations with multiplier
+$\sqrt{\bar\delta}$. Expanding the resulting one-step memory
+terms recursively yields the cumulative memory and Gaussian
+innovations of the original effective recursion. The score,
+residual, intercept and weight updates are identical, including
+the $\sigma/\sqrt{\bar\delta}$ factor multiplying $\tilde p^t$.
+The coupled inputs have the manuscript's marked laws and standard
+normal sequences, so the barred laws are precisely the laws of
+its effective processes.
+\end{proof}

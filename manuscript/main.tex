@@ -9,6 +9,7 @@
 \usepackage{bm}
 \usepackage{float}
 \usepackage{graphicx}
+\usepackage{subcaption}
 
 \usepackage{tikz}
 \usetikzlibrary{decorations.markings, decorations.pathreplacing, arrows.meta, positioning, shapes.geometric, trees, backgrounds, fit, calc}
@@ -70,8 +71,6 @@
 %\Crefname{assumption}{Assumption}{Assumptions}
 
 
-
-
 \AtBeginEnvironment{pmatrix}{\everymath{\displaystyle}}
 
 
@@ -81,8 +80,6 @@
     Jason Klusowski\thanks{Department of Operations Research and Financial Engineering, Princeton University},
     Thierry Rioual\thanks{Department of Operations Research and Financial Engineering, Princeton University}
 }
-
-
 
 \begin{document}
 
@@ -109,18 +106,23 @@ At last, under additional assumptions, we show that these effective
 parameter and score processes converge as the number of iterations 
 tends to infinity.
 
-Numerical experiments validate our theoretical findings, and we illustrate 
-the dynamics via a classification error decomposition and 
-a study of the effect of class imbalance.
+Numerical experiments validate our theoretical predictions
+on Gaussian data and transformed representations of real images.
+We further apply our results to investigate the effects of
+class imbalance on classification-error trajectories,
+quantifying the contributions of intercept and alignment
+regret through an exact error decomposition.
 \end{abstract}
 
 \tableofcontents
+
+\input{alternative-introduction}
 
 \input{introduction}
 \input{related_work}
 \input{setting}
 
-\section{Main Results}
+\section{Main Theoretical Results}
 \label{sec:main-result}
 
 We distinguish three limiting regimes. First, we let the number of iterations tend to infinity with the dimension and training sample fixed, studying convergence of the self-training algorithm on a given dataset. Second, we let the dimension and sample size grow proportionally while keeping the iteration horizon fixed, obtaining an effective description of the training trajectory. Third, we study the long-time behavior of this limiting trajectory, establishing convergence and stabilization after the high-dimensional limit has been taken. 
@@ -143,9 +145,5 @@ We distinguish three limiting regimes. First, we let the number of iterations te
 \input{proof-numerical}
 
 \input{mathematical-preliminaries}
-
-
-
-
 
 \end{document}

@@ -15,6 +15,28 @@ from typing import Optional, Union
 import torch
 
 
+def empirical_product(
+    left: torch.Tensor, right: torch.Tensor, weights: Optional[torch.Tensor] = None,
+) -> torch.Tensor:
+    """Uniform particle inner product, or a bracket with prescribed row masses."""
+    if weights is None:
+        return (left.T @ right) / left.shape[0]
+    row_weights = weights if right.ndim == 1 else weights[:, None]
+    return left.T @ (row_weights * right)
+
+
+def project_onto_basis(
+    query: torch.Tensor, basis: torch.Tensor, weights: Optional[torch.Tensor] = None,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Two-pass empirical projection of a vector or a block of query columns."""
+    if basis.shape[1] == 0:
+        return query.new_empty((0, *query.shape[1:])), query.clone()
+    beta = empirical_product(basis, query, weights)
+    residual = query - basis @ beta
+    correction = empirical_product(basis, residual, weights)
+    return beta + correction, residual - basis @ correction
+
+
 @dataclass(frozen=True)
 class OrthogonalizationResult:
     """Result of projecting one trajectory column onto the past basis.
@@ -126,15 +148,7 @@ class EmpiricalOrthogonalBasis:
         rank_before = self.rank
         past_basis = self._basis
 
-        if rank_before == 0:
-            beta = x.new_empty((0,))
-            residual = x.clone()
-        else:
-            c1 = (past_basis.T @ x) / self.particle_count
-            u1 = x - past_basis @ c1
-            c2 = (past_basis.T @ u1) / self.particle_count
-            residual = u1 - past_basis @ c2
-            beta = c1 + c2
+        beta, residual = project_onto_basis(x, past_basis)
 
         input_norm = torch.sqrt(torch.mean(x.square()))
         rho = torch.sqrt(torch.mean(residual.square()))

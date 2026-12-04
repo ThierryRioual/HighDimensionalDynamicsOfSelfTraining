@@ -1,0 +1,63 @@
+\section{Model, hypotheses, and finite-sample identities}\label{sec:setting}
+Fix deterministic labels $Y_i\in\{-1,1\}$ and supervision indicators
+$\Delta_i\in\{0,1\}$. Let $I_{\mathcal L}=\{i:\Delta_i=1\}$ and $I_{\mathcal U}=\{i:\Delta_i=0\}$. Write $N=\sum_i\Delta_i$, $M=n-N$,
+$\rho=N/n$, $\delta=n/d$, and $p=n^{-1}\sum_i{\bf1}_{\{Y_i=1\}}$.
+In the classwise construction both the labeled and the unlabeled samples
+contain observations of each class. The pooled specialization in
+\Cref{cor:pooled-isotropic} uses the original model convention $N,M>0$.
+All probabilities and expectations are conditional on the deterministic
+environment $(Y,\Delta,\mu,w^0,b^0,\Sigma_+,\Sigma_-)$.
+Throughout, $\|\cdot\|$ is the Euclidean vector norm and
+$\|\cdot\|_{\rm op}$ the induced matrix norm.
+In true class $c$, let $U_c$ contain the corresponding rows of a standard
+Gaussian $n\times d$ matrix, keeping their original order within the class.
+Generate the rows of $X$ as
+\[
+ X_i=Y_i\mu/\sqrt d+\Sigma_{Y_i}^{1/2}U_i,
+ \qquad U_i\sim N(0,I_d)\ \text{independently}
+\]
+(in this display $U_i$ is a column). The square roots are symmetric.
+In the original row order, the same design has the masked representation
+\[
+ X=Y\mu^\top/\sqrt d+
+ \sum_{c=\pm1}\operatorname{diag}\bigl((\mathbf1_{\{Y_i=c\}})_{i=1}^n\bigr)
+ U\Sigma_c^{1/2}.
+\]
+The disjoint row restrictions of $U$ are the independent blocks $U_c$.
+Sorting by class only permutes these rows. The learner uses $(X_i,\Delta_iY_i)$.
+
+The scalar derivatives $\ell'(c,\cdot)$ and $j'$ are globally Lipschitz,
+and each $\ell'(c,\cdot)$ is nonconstant. The original coordinate penalty
+is $J(w)=\sum_k j(w_k)$. The step $\eta>0$, coefficients $\lambda,\pi\ge0$,
+and thresholds $\kappa_-<0<\kappa_+$ are fixed.
+
+Write $C(r)={\bf1}_{\{r\ge\kappa_+\}}-{\bf1}_{\{r\le\kappa_-\}}$
+for the active pseudo-label, with $\ell'(0,r)=0$. For type $(c,e)$ put
+\begin{equation}\label{eq:residual}
+ f_{c,e}(r)=\frac e\rho\ell'(c,r)
+       +\frac{\pi(1-e)}{1-\rho}\ell'(C(r),r).
+\end{equation}
+Throughout, $\varepsilon^t=M^{-1}\sum_{\Delta_i=0}|C(r_i^t)|$ denotes
+the unlabeled selection rate. In a step from $(b^t,w^t)$ set
+$g_i^t=f_{Y_i,\Delta_i}(r_i^t)$, $r^t=b^t{\bf1}+Xw^t/\sqrt d$.
+In the current manuscript the supervised, unsupervised and penalty
+terms in the objective have multipliers $1/N,\pi/M,\lambda/d$.
+Holding the teacher fixed in differentiation gives intercept derivative
+${\bf1}^\top g^t/n$ and weight derivative
+$X^\top g^t/(n\sqrt d)+\lambda j'(w^t)/d$. Applying the preconditioner
+$\operatorname{diag}(1,dI_d)$ and inserting the row model gives the identities
+\begin{gather}
+ \omega_c^t=\Sigma_c^{1/2}w^t,\qquad q_c^t=U_c\omega_c^t/\sqrt d,\qquad
+ p_c^t=U_c^\top g_c^t/\sqrt n, \label{eq:queries}\\
+ m^t=\mu^\top w^t/d,\qquad r_c^t=(b^t+cm^t){\bf1}+q_c^t,\qquad
+ b^{t+1}=b^t-\eta{\bf1}^\top g^t/n,\label{eq:sample}\\
+ w^{t+1}=w^t-\eta\left(\lambda j'(w^t)+
+        \mu\,Y^\top g^t/n+\delta^{-1/2}
+        \sum_{c=\pm1}\Sigma_c^{1/2}p_c^t\right). \label{eq:weight}
+\end{gather}
+All times use the original two Gaussian blocks, one shared $w^t$ and one
+penalty gradient. Equation \eqref{eq:weight} is an identity for the
+observable gradient, including on threshold hits. The factor $\sqrt n$
+in $p_c^t$ is the same for both classes. At $\Sigma_c=\sigma^2 I$
+the data agree row by row with the original draw and the updates agree
+pathwise.

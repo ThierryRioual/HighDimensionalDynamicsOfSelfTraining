@@ -1,0 +1,358 @@
+\section{Proof of the score-path rematching bound}\label{app:score-rematching}
+
+\subsection{Inputs and finite-confidence bound}
+Put $q=T+1$. At a desired failure budget $0<\beta<1$, evaluate the
+inputs of \Cref{app:weighted-inputs} and \eqref{eq:weighted-master-constants}
+at budget $\beta/3$ and impose the corresponding smallness test.
+Use the common constants $h,B_*,A_\alpha,A_\zeta,k_*,c_\alpha,c_\zeta,c_s$
+of \Cref{app:mixed-inputs}, with $u,a_0,p_*$ evaluated at the budget of
+the Gaussian events in the weighted proof. The pointwise constants below
+can also be evaluated at any budget for \Cref{thm:weighted}. Define
+\begin{align}
+ e_*&=\max(1,\sqrt A) C_T\sqrt{v/m},&
+ a_*&=c_*(u+e_*),\notag\\
+ b_*^{\rm shift}&=(1+\mu_*)C_T\sqrt{v/m}+a_0,&
+ S_*&=B_*\sqrt{2h/\ell}\,H p_*,\notag\\
+ L_*&=\max\{1,\sqrt h(A_\alpha+k_*A_\zeta L_f)\},\notag\\
+ D_*&=\sqrt h\,k_*A_\zeta J_f\sum_{j=0}^T L_*^j,\notag\\
+ \gamma&=\left(\sum_{j=0}^T L_*^j\right)\Big[
+    (1+\sqrt h A_\alpha)b_*^{\rm shift}
+    +\sqrt h H(c_\alpha+k_*c_\zeta)a_*\notag\\
+ &\qquad\qquad\qquad\qquad\quad
+    +c_s(a_*+e_*+p_*)+S_*\Big].
+ \label{eq:rematch-clean-radius}
+\end{align}
+For rematching, write $s_->0$ for a lower bound on the reference forward
+standard deviations through time $T$. The constants controlling the
+reference density and inverse recursion are
+\begin{align}
+ M_*&=|b^0|+\eta T B+1+\mu_*(B_*+1),\notag\\
+ L_0&=\max\{1,M_*+\sqrt h[A_\alpha(1+M_*)+k_*A_\zeta C_f]\},\notag\\
+ K_0&=(L_0+B_*+1)\sum_{j=0}^T L_0^j,
+ &D_0&=(1+L_0)/s_-,\notag\\
+ E&=1+qD_0,\notag\\
+ b_{\rm dens}&=(4K_0^2)^{-1},
+ &c_{\rm dens}&=(2\pi)^{-q/2}B_*^{-q}.
+ \label{eq:rematch-density-constants}
+\end{align}
+Use $0<\alpha<1$ and $\sigma>0$ with
+\begin{equation}\label{eq:rematch-exponent}
+  \sigma(q-1)<\frac12,
+  \qquad \sigma\left(q+1+\frac{1}{1-\alpha}\right)<1.
+\end{equation}
+Any $0<\sigma<\min\{1/[2(q-1)],1/(q+2)\}$ is admissible by choosing
+$\alpha=\tfrac12[1-(1/\sigma-q-1)^{-1}]$. A fixed choice is
+$\alpha=1/2$ and $\sigma=1/[4(q-1)]$. Define the radii and cost constants
+\begin{align}
+ R&=\left(2\sigma\log n/(1-\alpha)\right)^{1/2},
+ &a_n&=n^{-\sigma},\notag\\
+ R_{\rm grid}&=K_0(1+R)+D_*+2,
+ &J_{\rm grid}&=\lceil2R_{\rm grid}/a_n\rceil,\notag\\
+ s&=2R_{\rm grid}/J_{\rm grid},\notag\\
+ C_{\rm move}&=9q[q(D_*+1)+q+2],&C_{\rm stay}&=q(D_*+1)^2,
+ \label{eq:rematch-parameters}
+\end{align}
+and put
+\begin{align*}
+ D_{\rm grid}&=\frac{\sqrt q}{s_-}
+       \bigl[(1+L_*)(D_*+2)+\sqrt h\,k_*A_\zeta J_f\bigr],\\
+ D_{\rm loc}&=\frac{\sqrt q}{s_-}
+       \bigl[(1+L_*)(D_*+3)+\sqrt h\,k_*A_\zeta J_f\bigr].
+\end{align*}
+For the thresholds $\kappa_-,\kappa_+$, put
+\begin{align}
+ \lambda_{\rm band}&=\alpha b_{\rm dens}/4,
+ &b_\beta&=\log(30/\beta),\notag\\
+ C_{\rm band}&=8T E(2\pi)^{-q/2}s_-^{-q}\exp(\alpha/2+2\lambda_{\rm band})
+ \notag\\
+ &\quad\cdot\int_{\R^{q-1}}\bigl(1+\max_{\pm}|\kappa_\pm|+\|y\|_\infty\bigr)
+                      \exp(-\alpha b_{\rm dens}\|y\|_\infty^2/2)\,dy,\notag\\
+ C_{\rm loc}&=4T E (2D_*+6)^{q-2}(2\pi)^{-q/2}s_-^{-q}.
+ \label{eq:rematch-band-constants}
+\end{align}
+The integral is finite and explicit. For $k=q-1$ and
+$c=\alpha b_{\rm dens}/2$, its value is
+\[
+ 2^k c^{-k/2}\Gamma(1+k/2)(1+\max_{\pm}|\kappa_\pm|)
+ +k2^{k-1}c^{-(k+1)/2}\Gamma((k+1)/2).
+\]
+The row-envelope constant $J$ below is the one in \Cref{app:weighted-inputs}.
+
+\begin{lemma}[Finite-confidence rematching]\label{lem:score-rematch-finite}
+Assume $\gamma E\le1/2$ and $\gamma E(1+R_{\rm grid})\le s$.
+Let $n_\tau$ denote the number of rows of type $\tau=(c,e)$. A type is
+large when $n_\tau\ge n^{1-\sigma}$. Put
+\[
+ \lambda_{\min}=c_{\rm dens} n^{1-\sigma}s^q
+             \exp\bigl(-(R+D_{\rm grid}+D_{\rm loc})^2/2\bigr),
+ \qquad b_{\rm loc}=\log(24J_{\rm grid}^q/\beta).
+\]
+Suppose
+\begin{equation}\label{eq:score-rematch-tests}
+ \begin{aligned}
+ \frac{({\rm e}-1)C_{\rm loc}}{c_{\rm dens}}
+       \gamma(1+R_{\rm grid})s^{1-q}
+       \exp\bigl(2D_{\rm loc}(R+D_{\rm grid}+D_{\rm loc})\bigr)
+       &\le \tfrac18,\\
+ \lambda_{\min}&\ge 8b_{\rm loc}+4 .
+ \end{aligned}
+\end{equation}
+With probability at least $1-\beta$,
+\begin{align}
+ W_2^2(\widehat\nu_r,\widehat\nu_{r,\rm ref})
+ &\le qJ^2\gamma^2
+ +\frac{C_{\rm move} a_n}{\lambda_{\rm band}}
+                                 \left(C_{\rm band}\gamma+\frac{4b_\beta}{n}\right)\notag\\
+ &\quad+\frac{C_{\rm stay}}{\lambda_{\rm band}}
+            \left[5C_{\rm band}\gamma n^{-\sigma}+\frac{5b_\beta}{n}\right].
+ \label{eq:score-rematch-finite}
+\end{align}
+On the same event the weight and intercept bounds of
+\eqref{eq:weighted-master} hold with failure budget $\beta/3$.
+\end{lemma}
+
+\begin{proof}
+\emph{Pointwise comparison and first crossings.}
+Use the event in the proof of \Cref{thm:weighted} at budget $\beta/3$.
+Write the reference and exact score paths as $x_i$ and $\widehat x_i$,
+and put $a_i^t=1+\sum_{s\le t}|h_i^s|$ using their shared forward drives.
+That event gives $n^{-1}\sum_i(a_i^T)^2\le J^2$. In all forward reveals
+the feature and weighted row discrepancies entering the coefficient
+estimates are at most $e_*$, and the resulting bracket errors
+are at most $a_*$. The intercept plus signal shift difference is at
+most $b_*^{\rm shift}$, including the reference signal bracket fluctuation.
+In a class, let $\widehat G$ be the empirical residual history just
+before the forward reveal. Its Gram bound gives
+\[
+  \|\widehat G^\dagger h_c^t\|_2\le\sqrt{2/\ell}\,p_*,\qquad
+  |(\Pi_{\widehat G}h_c^t)_i|
+     \le \sqrt{2h/\ell}\,H p_* a_i^t.
+\]
+The second inequality uses the row envelope for $\widehat G$. An empty
+history has zero projection. Thus the projection term in the score
+error is bounded by $S_* a_i^t$.
+
+Each previous forward column difference is bounded by its score
+difference plus $b_*^{\rm shift}$. Each previous residual difference
+is bounded by $L_f$ times the score difference plus $J_f$ times the
+indicator of a gate disagreement. Multiplying these history errors
+by the memory coefficients bounds their contribution by
+$L_*$ times the maximal prior score error, plus
+$\sqrt h A_\alpha b_*^{\rm shift}$, plus $\sqrt h k_*A_\zeta J_f$ if a
+gate disagreed previously in that row. The two coefficient differences
+have norms at most $c_\alpha a_*$ and $c_\zeta a_*$, so the terms
+multiplying these differences cost at most
+$\sqrt h H(c_\alpha+k_*c_\zeta)a_* a_i^t$.
+The scale difference costs at most $c_s(a_*+e_*+p_*)a_i^t$.
+With the shift and projection terms included, iterating from the
+shared time-zero scores gives, whenever the row's gates agree before $t$,
+\begin{equation}\label{eq:clean-row-score}
+ |\widehat r_i^t-r_{{\rm ref},i}^t|\le\gamma a_i^T.
+\end{equation}
+This comparison uses only the assumptions of \Cref{thm:weighted},
+with $\gamma$ at the budget of that event. If $J_f=0$ the same bound holds
+for every row, since there is no additive jump error in the recursion.
+Mark a reference path if the row is unlabeled and
+\[
+    |r_{{\rm ref},i}^j-\kappa_\pm|\le\gamma a_i^T
+                 \quad\text{for some }1\le j<T\text{ and one cutoff}.
+\]
+A disagreement in any of these gates first occurs on a marked row.
+Summing the maximal additive jump error along the recursion gives
+\begin{equation}\label{eq:rematch-path-envelope}
+ \|\widehat x_i-x_i\|_\infty\le\gamma a_i^T+D_*\1_{\{i\,\mathrm{marked}\}}.
+\end{equation}
+The mark depends only on $x_i$, since the reference recursion recovers
+the Gaussian drives from the scores by triangular inversion.
+
+\medskip\noindent\emph{Density and weighted threshold bands.}
+Within a fixed label and supervision type the reference has a triangular
+recursion in independent forward normals. At time $t$ the deterministic
+conditional mean has magnitude at most $L_0(1+\|x^{<t}\|_\infty)$.
+Every forward history value equals its score minus an intercept and
+signal shift of magnitude at most $M_*$. Each residual value is bounded
+by $C_f(1+|r_i^j|)$, yielding the bound with the two memory coefficients.
+Starting from time zero and using the bound $B_*$ on the reference scales
+gives $\|x\|_\infty\le K_0(1+\|z\|_\infty)$ for its Gaussian drive $z$.
+Inverting the scalar equations gives $\|z(x)\|_\infty\le D_0(1+\|x\|_\infty)$.
+In particular $a_i^T\le E(1+\|x_i\|_\infty)$.
+
+Denote the reference forward drives reconstructed from a path $x$ of
+type $\tau$ by $z(x)$, suppressing the type in this argument. The density is
+\[
+ f_\tau(x)=(2\pi)^{-q/2}\prod_{t=0}^T(s_{{\rm f},c}^t)^{-1}
+                                     \exp(-\|z(x)\|_2^2/2).
+\]
+The formula follows by conditional Gaussian densities and holds also with
+piecewise continuous conditional means. The inverse recursion has a
+bounded jump across each gate. More precisely, for two paths $x,x'$ of
+the same type, their forward history values differ by at most
+$\|x-x'\|_\infty$. Their residuals differ by at most
+$L_f\|x-x'\|_\infty+J_f$. Thus their time-$t$ conditional mean difference
+is at most $L_*\|x-x'\|_\infty+\sqrt h k_*A_\zeta J_f$. Subtracting the
+scalar equations for the drives gives
+\begin{equation}\label{eq:rematch-latent-distance}
+ \|z(x')-z(x)\|_2\le\frac{\sqrt q}{s_-}
+ \bigl[(1+L_*)\|x'-x\|_\infty+\sqrt h\,k_*A_\zeta J_f\bigr].
+\end{equation}
+
+For $x$ in a marked band and $y=x_{-j}$, write
+$M(y)=1+\max_\pm|\kappa_\pm|+\|y\|_\infty$.
+Since $1+\|x\|_\infty\le M(y)+|x_j-\kappa_\pm|$ and
+$\gamma E\le1/2$, the band lies in an interval of length at most
+$4\gamma E M(y)$ at fixed $y$. For every type and $r\ge0$,
+\begin{equation}\label{eq:rematch-threshold-tail}
+ \Ebb_\tau\!\left[e^{\lambda_{\rm band}(1+\|x\|_\infty)^2
+                 \1_{\{x\,\mathrm{marked},\, \|z(x)\|_2\ge r\}}}-1\right]
+ \le C_{\rm band}\gamma e^{-(1-\alpha)r^2/2}.
+\end{equation}
+Indeed, $\|x\|_\infty\le K_0(1+\|z(x)\|_\infty)$ implies
+$\|z(x)\|_2^2\ge\|x\|_\infty^2/(2K_0^2)-1$. Consequently
+\[
+ e^{-\alpha\|z(x)\|_2^2/2+\lambda_{\rm band}(1+\|x\|_\infty)^2}
+ \le e^{\alpha/2+2\lambda_{\rm band}-\alpha b_{\rm dens}\|x\|_\infty^2/2}.
+\]
+On the tail event the remaining density factor is bounded by
+$\exp(-(1-\alpha)r^2/2)$. Integrating at fixed $y$ over the band interval
+and summing at most $2T$ bands gives \eqref{eq:rematch-threshold-tail}.
+
+\medskip\noindent\emph{Available rows and tail cost.}
+For each type, apply exponential Markov at $r=0$ to the independent
+reference rows in \eqref{eq:rematch-threshold-tail}. Their sum of
+$(1+\|x_i\|_\infty)^2$ over marked rows is at most
+$(C_{\rm band}n_\tau\gamma+b_\beta)/\lambda_{\rm band}$, with failure
+probability at most $\exp(-b_\beta)$. Summing these bounds over all types,
+or over the small types, gives respectively
+\[
+ \frac{C_{\rm band}n\gamma+4b_\beta}{\lambda_{\rm band}},\qquad
+ \frac{4C_{\rm band}n^{1-\sigma}\gamma+4b_\beta}{\lambda_{\rm band}}.
+\]
+Applying the same argument with $r=R$ to all rows bounds the marked sum
+on $\|z(x_i)\|_2>R$ by
+$(C_{\rm band} n\gamma n^{-\sigma}+b_\beta)/\lambda_{\rm band}$, since
+$\exp(-(1-\alpha)R^2/2)=n^{-\sigma}$. These five weighted count bounds
+have total failure probability at most $\beta/6$.
+
+Partition $[-R_{\rm grid},R_{\rm grid}]^q$ into $J_{\rm grid}^q$ cubes of
+side $s$ by using half-open coordinate intervals, including the outer
+endpoint in the last interval.
+For a large type $\tau$, select only cubes whose points all satisfy
+$\|z(\cdot)\|_2\le R+D_{\rm grid}$. This selection is deterministic
+for each type. It includes any cube lying within sup-norm distance
+$D_*+2$ of a single point of the Gaussian drive core
+$\{x:\|z(x)\|_2\le R\}$, by \eqref{eq:rematch-latent-distance}. In every
+selected cube $C$ of type $\tau$, write $r_C=\|z(x_C)\|_2$ for the
+latent norm of its center $x_C$. By \eqref{eq:rematch-latent-distance},
+the expected number of reference rows in the cell is at least
+\[
+ \lambda_{\tau,C}=c_{\rm dens}n_\tau s^q e^{-(r_C+D_{\rm loc})^2/2}
+           \ge\lambda_{\min}.
+\]
+The binomial lower tail and the second test in
+\eqref{eq:score-rematch-tests} give at least $\lambda_{\tau,C}/2$ rows in
+every such cell, with total failure probability at most $\beta/6$.
+
+To bound local demand for relay rows, consider all marked paths in the
+grid box within sup-norm distance $D_*+3$ of $x_C$ and with initial score
+in the time-zero interval of cell $C$. This includes all marked rows
+resident in $C$. On this region the reference density is at most
+$(2\pi)^{-q/2}s_-^{-q}\exp(-(r_C-D_{\rm loc})_+^2/2)$, by
+\eqref{eq:rematch-latent-distance}. Every marked path belongs to one of
+at most $2T$ threshold bands. The band coordinate $j$ lies in an
+interval of length at most $2\gamma E(1+R_{\rm grid})$. Since $j\ge1$,
+the initial score restriction contributes a separate volume factor
+$s$. The other $q-2$ coordinates are in intervals of length $2D_*+6$.
+Hence the probability of a marked row of type $\tau$ in this region is
+at most
+\[
+ C_{\rm loc}\gamma(1+R_{\rm grid})s
+                  \exp(-(r_C-D_{\rm loc})_+^2/2).
+\]
+The row indicators are independent. By exponential Markov at parameter
+one, the local number of marked rows is bounded by $b_{\rm loc}$ plus
+$({\rm e}-1)n_\tau$ times this probability bound, simultaneously in all
+the selected cells with failure probability at most $\beta/6$.
+To compare with the number of available rows, use
+\[
+ \frac{(r_C+D_{\rm loc})^2-(r_C-D_{\rm loc})_+^2}{2}
+ \le 2D_{\rm loc}(r_C+D_{\rm loc}).
+\]
+The first test in \eqref{eq:score-rematch-tests} and
+$r_C\le R+D_{\rm grid}$ now give a local marked count of at most
+$\lambda_{\tau,C}/8+b_{\rm loc}\le(\lambda_{\tau,C}/2-1)/2$.
+All count and comparison events hold with probability at least $1-\beta$.
+
+\medskip\noindent\emph{The transport.}
+For a marked row $i$ of a large type with $\|z(x_i)\|_2\le R$,
+the reference path obeys $\|x_i\|_\infty\le K_0(1+R)$. The displacement
+bound \eqref{eq:rematch-path-envelope} gives
+$\|\widehat x_i-x_i\|_\infty\le D_*+s$, so both paths are inside the
+grid box. Join their cubes by a path of face-adjacent cubes that moves
+monotonically in each coordinate. Each cube on this path lies within
+sup-norm distance $D_*+s+s\le D_*+2$ of $x_i$ at every point, by
+monotonicity and the cell width. Hence its points satisfy
+$\|z(\cdot)\|_2\le R+D_{\rm grid}$ by \eqref{eq:rematch-latent-distance},
+and it is covered by the occupancy event. The path visits each cube
+at most once. If $L$ is the number of moves, then
+$L\le \|x_i-\widehat x_i\|_1/s+q$ by rounding coordinates.
+In each visited cube choose one unmarked row of the same type. Every
+such path stays in the initial-score slab of its source, since
+$\widehat r_i^0=r_{{\rm ref},i}^0$. Thus all marked sources whose paths
+visit a cell are counted in its local marked count. That count also
+bounds the marked rows excluded from the cell. The available stock
+of unmarked rows suffices to keep every selection distinct.
+Let $j_0,\ldots,j_L$ denote the
+selected rows along the path. Match $x_i$ to $\widehat x_{j_0}$,
+$x_{j_k}$ to $\widehat x_{j_{k+1}}$ for $0\le k<L$, and $x_{j_L}$
+to $\widehat x_i$. These assignments form disjoint cycles on the indices.
+
+For each intermediate row the displacement from its own counterpart
+is at most $\gamma E(1+R_{\rm grid})\le s$ in the sup norm. Each move in the new
+matching has length at most $3\sqrt q\,s$. The squared cost of the
+cycle for $i$ is therefore at most
+\[
+ 9q s\bigl[\|x_i-\widehat x_i\|_1+(q+2)s\bigr]
+      \le C_{\rm move}a_n,
+\]
+using $s\le a_n\le1$.
+Assign all remaining rows by index. An unmarked row pays at most
+$q\gamma^2(a_i^T)^2$. A remaining marked row pays at most
+$C_{\rm stay}(1+\|x_i\|_\infty)^2$ by
+\eqref{eq:rematch-path-envelope} and $\gamma E\le1/2$. It is either
+of a small type or outside the Gaussian drive core. The permutation
+of indices preserves both marks. With mass $1/n$ per row it defines a coupling of the two
+empirical measures. Summing the displayed costs yields
+\eqref{eq:score-rematch-finite}.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{thm:score-rematching}]
+At fixed confidence $\beta$ the weighted test holds for large dimensions
+and $\gamma=O(n^{-1/2})$ with uniform constants. The grid satisfies
+$s\ge a_n/2$ eventually, and $R_{\rm grid}=O(\sqrt{\log(en)})$. The first
+quantity in \eqref{eq:score-rematch-tests} is then at most a constant times
+\[
+ n^{-1/2+\sigma(q-1)}\sqrt{\log(en)}\exp(O(\sqrt{\log(en)})),
+\]
+which tends to zero by \eqref{eq:rematch-exponent}. Also
+\[
+ \lambda_{\min}\ge 2^{-q}c_{\rm dens}
+ n^{1-\sigma(q+1+1/(1-\alpha))}
+ \exp\bigl(-R(D_{\rm grid}+D_{\rm loc})-(D_{\rm grid}+D_{\rm loc})^2/2\bigr).
+\]
+By the second inequality in \eqref{eq:rematch-exponent} this bound
+is polynomial in $n$ up to its subpolynomial factor, so it eventually
+exceeds $8b_{\rm loc}+4$. The displacement radius test holds since
+$\gamma(1+R_{\rm grid})=O(n^{-1/2}\sqrt{\log(en)})$ and
+$s\ge n^{-\sigma}/2$. Substitution in \eqref{eq:score-rematch-finite}
+gives $O(n^{-1/2-\sigma})$ for the squared distance at fixed confidence.
+Taking square roots gives \eqref{eq:score-rematch-rate}.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{cor:score-without-jumps}]
+When $T=1$, the only gate affecting the paths is evaluated at the shared
+initial scores. When $J_f=0$, a residual changes by at most $L_f$ times
+its score change. In either case the pointwise estimate
+\eqref{eq:clean-row-score} applies to all rows and times with the
+constants of \Cref{thm:weighted} at budget $\beta$. Matching rows
+by index and using $n^{-1}\sum_i(a_i^T)^2\le J^2$ proves the bound.
+\end{proof}

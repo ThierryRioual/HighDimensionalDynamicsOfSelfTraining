@@ -1,11 +1,4 @@
-"""Monte Carlo implementation of the effective self-training dynamics.
-
-The production recursion in this module is entirely projection based.  It
-maintains empirical-orthonormal bases for the weight and pseudo-residual
-trajectories and evaluates the memory terms in those coordinates.  In
-particular, it neither forms normal-equation inverses nor differentiates the
-stochastic trajectory with autograd.
-"""
+"""Monte Carlo effective self-training dynamics and pooled scalar observables."""
 
 from __future__ import annotations
 
@@ -19,8 +12,9 @@ import numpy as np
 import torch
 
 from src.config import AlgorithmConfig, DataConfig
-from src.orthogonal import EmpiricalOrthogonalBasis, solve_transported_history
-from src.performance import oracle_calibrated_bias_and_error, population_error
+from src.evaluation import binary_population_metrics
+from src.gaussian_reference import ClassGaussianReference, ClassGaussianReferenceTrajectory, _RevealHistory
+from src.orthogonal import EmpiricalOrthogonalBasis
 from src.primitives import compute_abstract_score_gradient_from
 
 
@@ -149,9 +143,9 @@ class MacroscopicStateEvolution:
 
     weight_basis: EmpiricalOrthogonalBasis = field(init=False)
     residual_basis: EmpiricalOrthogonalBasis = field(init=False)
-    transported_forward_history: torch.Tensor = field(init=False)
-    transported_backward_history: torch.Tensor = field(init=False)
 
+    _forward_history: _RevealHistory = field(init=False, repr=False)
+    _backward_history: _RevealHistory = field(init=False, repr=False)
     _sample_innovation_generator: torch.Generator = field(init=False, repr=False)
     _parameter_innovation_generator: torch.Generator = field(init=False, repr=False)
 
@@ -250,21 +244,17 @@ class MacroscopicStateEvolution:
             dtype=self.dtype,
             device=self.device,
         )
-        self.transported_forward_history = torch.empty(
-            (self.K_g, 0), dtype=self.dtype, device=self.device
-        )
-        self.transported_backward_history = torch.empty(
-            (self.K_w, 0), dtype=self.dtype, device=self.device
-        )
+        self._forward_history = _RevealHistory(self.weight_basis, self.K_g)
+        self._backward_history = _RevealHistory(self.residual_basis, self.K_w)
         self._current_t = 0
 
     def _validate_numerical_configuration(self) -> None:
         if (
             isinstance(self.algo_cfg.n_iterations, bool)
             or not isinstance(self.algo_cfg.n_iterations, int)
-            or self.algo_cfg.n_iterations <= 0
+            or self.algo_cfg.n_iterations < 0
         ):
-            raise ValueError("algo_cfg.n_iterations must be a positive integer")
+            raise ValueError("algo_cfg.n_iterations must be a nonnegative integer")
         if isinstance(self.mc_seed, bool) or not isinstance(self.mc_seed, int):
             raise TypeError("mc_seed must be an integer")
         if self.dtype not in (torch.float32, torch.float64):
@@ -525,6 +515,14 @@ class MacroscopicStateEvolution:
         return self.algo_cfg.step_size
 
     @property
+    def transported_forward_history(self) -> torch.Tensor:
+        return self._forward_history.transported
+
+    @property
+    def transported_backward_history(self) -> torch.Tensor:
+        return self._backward_history.transported
+
+    @property
     def Q_w(self) -> torch.Tensor:
         """Current transported forward history ``Q^[w]``."""
 
@@ -641,16 +639,6 @@ class MacroscopicStateEvolution:
             raise RuntimeError("trajectory history is not contiguous")
         return count
 
-    def _solve_transported(
-        self, trajectory: torch.Tensor, coordinates: torch.Tensor
-    ) -> torch.Tensor:
-        return solve_transported_history(
-            trajectory,
-            coordinates,
-            rcond=self.lstsq_rcond,
-            driver=self.lstsq_driver,
-        )
-
     def _solve_original_memory(
         self, coordinates: torch.Tensor, psi: torch.Tensor
     ) -> torch.Tensor:
@@ -719,33 +707,14 @@ class MacroscopicStateEvolution:
         if current_weight is None:
             raise RuntimeError(f"w^{t} has not been computed")
 
-        past_residual_basis = self.residual_basis.B
-        projection = self.weight_basis.project_and_update(current_weight)
-        beta_w = projection.beta
-        weight_perp = projection.residual
-        v_w = projection.rho
-
-        P_previous_g = self.transported_backward_history
-        if P_previous_g.shape != (self.K_w, past_residual_basis.shape[1]):
-            raise RuntimeError("P^[g] has inconsistent dimensions")
-        psi_w = (P_previous_g.T @ weight_perp) / self.K_w
-
-        Q_previous_w = self.transported_forward_history
-        if Q_previous_w.shape != (self.K_g, beta_w.numel()):
-            raise RuntimeError("Q^[w] has inconsistent dimensions")
-        q = (
-            Q_previous_w @ beta_w
-            + (past_residual_basis @ psi_w) / math.sqrt(self.delta)
-            + v_w * self.sample_innovations[t]
+        q, psi_w, projection = self._forward_history.reveal(
+            self._backward_history, current_weight,
+            self.sample_innovations[t], math.sqrt(self.delta), forward=True,
+            rcond=self.lstsq_rcond, driver=self.lstsq_driver,
         )
         if q.shape != (self.K_g,):
             raise RuntimeError("q must live in sample-particle space")
         self.forward_noise[t] = q
-
-        Q_trajectory = self._stack(self.forward_noise, t + 1, self.K_g)
-        self.transported_forward_history = self._solve_transported(
-            Q_trajectory, self.weight_basis.Theta
-        )
 
         m = self.compute_weight_signal_alignment(t)
         self.compute_weight_norm(t)
@@ -788,7 +757,7 @@ class MacroscopicStateEvolution:
             )
 
         self.weight_memory_coordinates[t] = psi_w
-        self.forward_innovation_scale[t] = v_w
+        self.forward_innovation_scale[t] = projection.rho
         self.weight_rank[t] = projection.rank_after
         self.weight_rank_truncated[t] = projection.truncated
         return r, g
@@ -809,35 +778,17 @@ class MacroscopicStateEvolution:
         if self.residual[t] is None:
             raise RuntimeError("forward_pass must be called before backward_pass")
         if self.residual_basis.n_columns == t:
-            projection = self.residual_basis.project_and_update(self.residual[t])
-            beta_g = projection.beta
-            residual_perp = projection.residual
-            v_g = projection.rho
-
-            Q_current_w = self.transported_forward_history
-            if Q_current_w.shape != (self.K_g, self.weight_basis.rank):
-                raise RuntimeError("updated Q^[w] has inconsistent dimensions")
-            psi_g = (Q_current_w.T @ residual_perp) / self.K_g
-
-            P_previous_g = self.transported_backward_history
-            if P_previous_g.shape != (self.K_w, beta_g.numel()):
-                raise RuntimeError("past P^[g] has inconsistent dimensions")
-            p = (
-                P_previous_g @ beta_g
-                + math.sqrt(self.delta) * (self.weight_basis.B @ psi_g)
-                + v_g * self.parameter_innovations[t]
+            p, psi_g, projection = self._backward_history.reveal(
+                self._forward_history, self.residual[t],
+                self.parameter_innovations[t], math.sqrt(self.delta), forward=False,
+                rcond=self.lstsq_rcond, driver=self.lstsq_driver,
             )
             if p.shape != (self.K_w,):
                 raise RuntimeError("p must live in parameter-particle space")
             self.backward_noise[t] = p
 
-            P_trajectory = self._stack(self.backward_noise, t + 1, self.K_w)
-            self.transported_backward_history = self._solve_transported(
-                P_trajectory, self.residual_basis.Theta
-            )
-
             self.residual_memory_coordinates[t] = psi_g
-            self.backward_innovation_scale[t] = v_g
+            self.backward_innovation_scale[t] = projection.rho
             self.residual_rank[t] = projection.rank_after
             self.residual_rank_truncated[t] = projection.truncated
         elif not (
@@ -989,44 +940,18 @@ class MacroscopicStateEvolution:
             self.compute_weight_signal_alignment(t)
         if self.weight_norm[t] is None:
             self.compute_weight_norm(t)
-        bias = self.bias[t].item()
-        alignment = float(self.weight_signal_alignments[t])
-        weight_scale = float(self.weight_norm[t])
-        result = population_error(
-            bias,
-            alignment,
-            weight_scale,
+        metrics = binary_population_metrics(
+            self.bias[t].item(),
+            float(self.weight_signal_alignments[t]),
+            float(self.weight_norm[t]),
             self.sigma,
             self.p,
+            machine_epsilon=torch.finfo(self.dtype).eps,
         )
-        self.error[t] = result
-        self._compute_oracle_bias_diagnostic(t, alignment, weight_scale)
-        return result
-
-    def _compute_oracle_bias_diagnostic(
-        self, t: int, alignment: float, weight_scale: float
-    ) -> None:
-        """Record the error-optimal intercept without changing the recursion.
-
-        Under this module's score convention ``b + m Y + sigma tau Z``, the
-        population-error stationarity equation is
-
-        ``2 b m = sigma**2 * tau**2 * log(p / (1 - p))``.
-
-        The resulting intercept is used only in a second population-error
-        evaluation.  The actual bias history, preactivations, residuals, and
-        parameter updates are left untouched.
-        """
-
-        self.oracle_bias[t], self.oracle_error[t] = (
-            oracle_calibrated_bias_and_error(
-                alignment,
-                weight_scale,
-                self.sigma,
-                self.p,
-                machine_epsilon=torch.finfo(self.dtype).eps,
-            )
-        )
+        self.error[t] = metrics["population_error"]
+        self.oracle_bias[t] = metrics["oracle_bias"]
+        self.oracle_error[t] = metrics["oracle_error"]
+        return self.error[t]
 
     # Diagnostic accessors and trajectory coordinates.
 

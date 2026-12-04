@@ -1,62 +1,213 @@
 \section{Numerical validation and statistical interpretation}
 \label{sec:numerical}
 
+\subsection{Validation of the effective dynamics}
+
+We demonstrate numerically that the effective processes accurately
+describe self-training dynamics on representations of real images.
+We use CIFAR-100~\cite{krizhevsky2009learning}, a dataset of
+images of animals and objects, and extract $d=768$ dimensional
+feature representations
+using a frozen DINOv2 ViT-B/14
+encoder~\cite{oquab2024dinov2}.
+We construct a binary classification problem by grouping five
+mammal superclasses into two classes, and consider balanced
+($p=0.5$) and imbalanced ($p=0.2$) settings.
+To approximate the isotropic Gaussian-mixture model, we apply
+class-specific whitening to the representations, preserving
+the separation between the class means.
+We fit the Gaussian-mixture parameters to the transformed
+training representations and compare self-training on the real
+features, on the fitted Gaussian mixture, and on the corresponding
+effective processes.
+We use $n=6{,}000$ training observations, $500$ test observations,
+and a labeled proportion $\rho=0.01$.
+The algorithm uses logistic loss, quadratic regularization,
+$\eta=0.05$, $\lambda=0.1$, $\pi=5$, and
+$\kappa_\pm=\pm\log4$.
+We run $T=200$ iterations over ten random seeds and simulate the
+effective processes using $2{,}000$ particles.
+Code for reproducing the numerical experiments is available at
+\url{https://github.com/ThierryRioual/FeedbackDynamicsOfSelfTraining}.
+
+\begin{figure}[htbp]
+    \centering
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{
+            figures/summary_p0.5.pdf
+        }
+        \caption{Balanced classes ($p=0.5$).}
+        \label{fig:dinov2-balanced1}
+    \end{subfigure}
+
+    \vspace{0.5em}
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{
+            figures/summary_p0.2.pdf
+        }
+        \caption{Imbalanced classes ($p=0.2$).}
+        \label{fig:dinov2-imbalanced1}
+    \end{subfigure}
+
+    \caption{
+        Comparison of self-training on DINOv2 representations
+        (blue), the fitted Gaussian mixture (green), and the
+        effective processes (orange).
+        The panels show held-out classification error,
+        the selected fraction, the fraction of incorrectly
+        pseudo-labeled and selected observations, the intercept,
+        signal alignment, and normalized weight norm.
+        The classification error and selection statistics are
+        evaluated on the same real DINOv2 representations
+        for all three procedures, rather than on Gaussian mixture
+        samples (see Figure~\ref{fig:dinov2-comparison2}
+        for a comparison).
+        Solid lines indicate medians, dotted lines indicate
+        means, and shaded regions represent interquartile
+        ranges across ten random seeds.
+    }
+    
+    \label{fig:dinov2-comparison1}
+\end{figure}
+
+Figure~\ref{fig:dinov2-comparison1} shows close agreement
+between the three procedures throughout training.
+In both balanced and imbalanced settings, the effective
+processes accurately reproduce the evolution of classification
+error, confidence selection, signal alignment, and weight norm.
+The intercept and trajectories exhibit somewhat larger discrepancies in the imbalanced case,
+but follow the same overall behavior.
+Using the resulting parameter trajectories to evaluate
+classification error and selection statistics on the real
+CIFAR-100 representations also yields good approximations.
+In particular, the approximation captures the rapid decrease
+in classification error and the progressive increase in the
+fraction of selected observations.
+
+
+\begin{figure}[htbp]
+    \centering
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{
+            figures/approximation_p0.5.pdf
+        }
+        \caption{Balanced classes ($p=0.5$).}
+        \label{fig:dinov2-balanced2}
+    \end{subfigure}
+
+    \vspace{0.5em}
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{
+            figures/approximation_p0.2.pdf
+        }
+        \caption{Imbalanced classes ($p=0.2$).}
+        \label{fig:dinov2-imbalanced2}
+    \end{subfigure}
+    \caption{
+        Differences between evaluations under the native fitted Gaussian-mixture
+        model and on real DINOv2 representations, for the finite
+        Gaussian simulation (green) and effective processes (orange).
+        The panels report differences in test error, selected fraction,
+        and incorrectly selected fraction.
+        Test error is evaluated either under the fitted Gaussian
+        population or on held-out DINOv2 representations;
+        selection statistics are evaluated either on Gaussian
+        training observations (or effective-process particles)
+        or on the original unlabeled DINOv2 observations.
+        Differences are computed within each seed as Gaussian-model
+        evaluation minus DINOv2 evaluation.
+        Solid lines indicate medians, dotted lines indicate means,
+        and shading represents interquartile ranges across ten seeds.
+        The gray horizontal line indicates exact agreement.
+    }
+    \label{fig:dinov2-comparison2}
+\end{figure}
+
+Figure~\ref{fig:dinov2-comparison2} further compares the
+predictions under the fitted Gaussian model with their
+evaluations on the real representations.
+The discrepancies in classification error and selection
+statistics remain relatively small, particularly after
+the initial iterations.
+This provides additional numerical evidence that the
+Gaussian approximation captures the principal features
+of the observed self-training dynamics.
+
+\begin{figure}[htbp]
+    \centering
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{
+            figures/distributions_p0.5.pdf
+        }
+        \caption{Balanced classes ($p=0.5$).}
+        \label{fig:dinov2-balanced3}
+    \end{subfigure}
+
+    \vspace{0.5em}
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{
+            figures/distributions_p0.2.pdf
+        }
+        \caption{Imbalanced classes ($p=0.2$).}
+        \label{fig:dinov2-imbalanced3}
+    \end{subfigure}
+
+    \caption{
+        Empirical marginal distributions of training scores
+        (top) and weight coordinates (bottom), comparing
+        self-training on DINOv2 representations (blue)
+        with the effective processes (orange) at iterations
+        $t\in\{0,20,50,100\}$.
+        Distributions are pooled across ten seeds.
+        Training-score distributions include labeled and
+        unlabeled observations.
+        Dashed vertical lines indicate the confidence
+        thresholds $\kappa_\pm=\pm\log4$.
+    }
+    \label{fig:dinov2-comparison3}
+\end{figure}
+
+Finally, Figure~\ref{fig:dinov2-comparison3} compares the
+empirical distributions of training scores and weight
+coordinates with those predicted by the effective processes.
+The distributions agree closely across the displayed iterations,
+including the emergence of bimodal score distributions and
+their evolution relative to the confidence thresholds.
+Thus, the approximation captures not only aggregate statistics
+but also the distributional evolution of the classifier
+and its training scores, as predicted by our mean-field theory.
+
+
+\subsection{Class imbalance and intercept dynamics}
+\label{subsec:classification-error}
+
+Motivated by the accuracy of the Gaussian-mixture model and
+the effective-process approximation in describing the dynamics
+of self-training on neural network representations, we now
+apply our theoretical results to investigate the effects of
+class imbalance.
+We compare finite-dimensional simulations of self-training
+on Gaussian data with the predictions of the effective process.
+We then use the resulting characterization to decompose the
+classification error into alignment and intercept contributions,
+providing insight into the mechanisms underlying the effects
+of class imbalance on self-training.
 Proofs of the results in this section appear in
 Appendix~\ref{sec:proof-numerical}.
 
-
-\subsection{Validation of the effective dynamics}
-\label{subsec:numerics}
-
-In this subsection, we specialize to logistic loss
-and a quadratic penalty,
-\[
-    \ell(y,r)=\log(1+e^{-yr}),
-    \qquad
-    j(u)=\frac{u^2}{2},
-\]
-with symmetric confidence thresholds $\kappa_-=-\kappa_+<0$.
-We compare trajectories generated by
-Algorithm~\ref{alg:self-training} with particle simulations of
-the effective recursion in
-Definition~\ref{def:mean-field-recursion}.
-Implementation details are available in the accompanying code
-repository\footnotemark. 
-Figure~\ref{fig:mean-field-validation} compares the resulting
-macroscopic observables over repeated simulations.
-
-\footnotetext{\url{https://github.com/ThierryRioual/HighDimensionalDynamicsOfSelfTraining}}
-
-\begin{figure}[htbp] 
-    \centering
-    \includegraphics[width=1.0\textwidth]{figures/approximation_accuracy.pdf}
-    
-\caption{
-Comparison of the self-training algorithm (blue) with the
-particle approximation of the effective process (orange) over $20$ runs,
-with $T=300$ iterations and seeds $42$--$61$.
-Solid curves are medians, dotted curves are means, and shaded
-regions are interquartile ranges.
-The parameters are $d=2{,}000$, $\delta=8$, $\sigma=1$, $p=0.2$,
-$\rho=0.1$, $\eta=0.1$, $\pi=5$, $\lambda=0.1$,  $\kappa_\pm=\pm\log4$, $b^{\mathrm{init}}=0$, with independent $w^{\mathrm{init}},\mu\sim\mathcal N(0_d,I_d)$.
-Labels and supervision indicators are sampled independently
-across observations with probabilities $p$ and $\rho$, respectively,
-and held fixed throughout training.
-Population errors use the configured class probability $p$.
-The parameter-side and sample-side
-effective processes are each simulated using $10{,}000$ particles.
-}
-    \label{fig:mean-field-validation} 
-\end{figure}
-The numerical experiments show that the effective predictions
-closely track the finite-dimensional observables over the
-displayed iteration horizon.
-For the parameter setting and dimensions considered, this
-agreement supports using the effective recursion to study
-the statistical behavior of the algorithm.
-
-\subsection{Classification error decomposition}
-\label{subsec:classification-error}
+\subsubsection{Classification error and the role of class imbalance}
 
 By Corollary~\ref{cor:mean-field-observables}, the limiting
 classification error depends on the normalized alignment
@@ -91,7 +242,53 @@ then becomes
     +(1-p)\,\Phi(\beta-\alpha).
     \label{eq:normalized-classification-error}
 \end{equation}
-We use the Bayes classification error as a benchmark to evaluate the performance of the self-training algorithm.
+We examine how class imbalance affects these quantities
+along the self-training trajectory.
+Figure~\ref{fig:class-imbalance-trajectories} compares the
+evolution of classification error, normalized intercept, and
+normalized alignment for class proportions
+$p\in\{0.1,0.2,0.3,0.4,0.5\}$.
+The effective-process predictions closely track the
+finite-dimensional Gaussian simulations.
+For balanced classes, classification error decreases and
+stabilizes, whereas imbalanced classes can exhibit nonmonotone
+error trajectories.
+In particular, for intermediate levels of imbalance,
+classification error initially decreases before increasing
+at later iterations.
+This deterioration is accompanied by increasingly negative
+normalized intercepts and, in several cases, declining
+normalized alignment.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/class_imbalance_effective_trajectories.pdf}
+    \caption{
+        Evolution of classification error (left), normalized
+        intercept (center), and normalized alignment (right)
+        for different positive-class proportions $p$.
+        Solid curves represent effective-process predictions
+        computed with $20{,}000$ particles.
+        Dotted curves and shaded bands represent the mean
+        and pointwise interquartile range, respectively,
+        over $20$ independent Gaussian simulations for each
+        class proportion.
+        All experiments use $d=2{,}000$, $\delta=8$,
+        $\rho=0.05$, $\sigma=1$, $\eta=0.2$, $\pi=2$,
+        $\lambda=0.1$, and $\kappa_\pm=\pm\log 4$,
+        with independent standard Gaussian signal and initial
+        weights and $b^{\mathrm{init}}=0$.
+    }
+    \label{fig:class-imbalance-trajectories}
+\end{figure}
+
+To better understand the changes in classification error
+observed in Figure~\ref{fig:class-imbalance-trajectories},
+we distinguish the contributions of the intercept and
+signal alignment.
+We first characterize the Bayes classification error,
+which serves as a benchmark for evaluating the
+performance of the self-training algorithm.
 Recall $\bar s_\mu=(\tilde{\mathbb E}[\tilde\mu^2])^{1/2}$
 from \eqref{eq:s-mu-k-bar}, and write
 $s_\mu:=\|\mu\|/\sqrt d$.
@@ -136,7 +333,8 @@ As $d\to\infty$, it converges to
     \label{eq:bayes-classification-error}
 \end{equation}
 \end{proposition}
-Next, we decompose the excess error
+
+We next decompose the excess classification error
 relative to the Bayes benchmark into alignment and intercept
 regrets.
 Define the smallest classification error attainable at a fixed
@@ -159,13 +357,13 @@ Assuming $\bar s_\mu>0$, define the intercept regret and
 alignment regret by
 \begin{align}
     \bar{\mathcal R}_{\mathrm{int}}^t
-    :=
+    &:=
     \mathcal E_{\bar p}(\bar\alpha^t,\bar\beta^t)
     -
     \mathcal E_{\bar p}^{\mathrm{opt}}(\bar\alpha^t),
-    \qquad
+    \nonumber\\
     \bar{\mathcal R}_{\mathrm{align}}^t
-    :=
+    &:=
     \mathcal E_{\bar p}^{\mathrm{opt}}(\bar\alpha^t)
     -
     \bar{\mathcal E}_{\mathrm B}.
@@ -199,9 +397,8 @@ and the infimum attainable by varying the intercept while
 holding the weights fixed.
 The alignment regret is the remaining excess error after this
 optimization.
-
 For finite-dimensional trajectories with $\tau^t>0$,
-$s_\mu>0$, and $p\in(0,1)$, the conditional test error satisfies
+$s_\mu>0$, and $p\in(0,1)$, the test error satisfies
 \[
     \mathcal E^t=\mathcal E_p(\alpha^t,\beta^t),
     \qquad
@@ -214,76 +411,68 @@ the second follows from Cauchy--Schwarz.
 Consequently, the same decomposition applies with
 $(p,\alpha^t,\beta^t)$ and the finite-dimensional Bayes error
 $\mathcal E_{\mathrm B}$ defined in
-Proposition~\ref{prop:bayes-risk}, with both regret terms nonnegative.
-Figure~\ref{fig:class-imbalance-regret} compares the error
-trajectories and their regret decompositions in balanced and
-imbalanced settings.
-\begin{figure}[htbp] 
+Proposition~\ref{prop:bayes-risk}, with both regret terms
+nonnegative.
+
+We apply this decomposition to the effective-process trajectories
+in Figure~\ref{fig:class-imbalance-trajectories}.
+Figure~\ref{fig:class-imbalance-regret} displays the Bayes
+classification error, alignment regret, and intercept regret
+across the different class proportions.
+The decomposition reveals that the increase in classification
+error at later iterations is largely associated with
+deteriorating signal alignment.
+Although class imbalance produces substantial intercept drift,
+its contribution to excess classification error is comparatively
+small in several of the settings considered.
+For the most imbalanced classes, the classification error
+also approaches the error $p$ of the constant majority-class
+classifier over the displayed time horizon.
+
+\begin{figure}[htbp]
     \centering
-    \includegraphics[width=\textwidth]{figures/statistical_behavior_comparison.pdf}
-\caption{
-Classification-error decomposition for balanced ($p=0.5$, left)
-and imbalanced ($p=0.2$, right) classes, using one realization
-of the self-training algorithm in each case, with $T=400$
-iterations and seed $49$.
-The stacked layers represent Bayes error, alignment regret,
-and intercept regret; each layer's thickness gives its
-contribution to the total error (black).
-Both experiments use logistic loss, the quadratic penalty, $d=5{,}000$, $\delta=8$, $\sigma=1$,
-$\rho=0.05$, $\eta=0.2$, $\pi=2$, $\lambda=0.1$, $\kappa_\pm=\pm\log4$, $b^{\mathrm{init}}=0$, with independent $w^{\mathrm{init}},\mu\sim\mathcal N(0_d,I_d)$.
-Labels and supervision indicators are sampled independently
-across observations with probabilities $p$ and $\rho$, respectively,
-and held fixed throughout training.
-Population errors use the configured class probability $p$.
-}
-\label{fig:class-imbalance-regret} 
+    \includegraphics[width=\textwidth]{figures/class_imbalance_effective_decomposition.pdf}
+    \caption{
+        Classification-error decomposition for the class
+        proportions in
+        Figure~\ref{fig:class-imbalance-trajectories}.
+        The stacked areas represent the limiting Bayes error
+        $\bar{\mathcal E}_{\mathrm B}$, alignment regret
+        $\bar{\mathcal R}_{\mathrm{align}}^t$, and intercept regret
+        $\bar{\mathcal R}_{\mathrm{int}}^t$,
+        computed from the effective process.
+        Their sum gives the limiting classification error
+        $\bar{\mathcal E}^t$ (solid line).
+        Dashed lines represent the mean classification error
+        over the corresponding $20$ finite-dimensional
+        Gaussian simulations.
+        The experimental parameters are the same as in
+        Figure~\ref{fig:class-imbalance-trajectories}.
+    }
+    \label{fig:class-imbalance-regret}
 \end{figure}
 
-\subsection{Intercept dynamics and class imbalance}
-\label{subsec:intercept-dynamics}
+\subsubsection{Pseudo-label feedback and intercept symmetry}
 
-Our experiments show that the classification performance of
-self-training depends strongly on the hyperparameters and
-the data distribution, consistent with previous empirical
-evaluations of self-training and semi-supervised learning
-\cite{oliver2018realistic,su2021realistic}.
+The preceding experiments reveal an interplay between
+intercept drift and signal alignment under class imbalance.
+Initially, the normalized intercept approaches and crosses
+its classification-optimal value
+$\beta_\star(\bar\alpha^t;\bar p)$,
+causing the intercept regret to decrease and then increase
+as the intercept continues to drift.
+This is followed by a decline in normalized alignment and
+a corresponding increase in alignment regret, suggesting
+that the weight dynamics adjust in response to the
+intercept drift.
+At later iterations, the intercept regret decreases again,
+while alignment regret remains elevated and accounts for
+a larger share of the classification error.
+To examine the feedback mechanisms underlying this evolution,
+we distinguish the contributions of pseudo-label imbalance
+and pseudo-label correctness to the effective dynamics.
 
-In balanced settings, our experiments show that classification error decreases consistently throughout training.
-In imbalanced experiments, however, we repeatedly observe an
-initial decrease followed by an increase, producing a U-shaped
-error curve over the training iterations.
-Figure~\ref{fig:class-imbalance-regret} illustrates these
-contrasting trajectories.
-Similar risk trajectories arise in the self-training regression
-model of Wu et al.~\cite{wu2026selftraininghelpshurtsdenoising}.
-In our imbalanced experiments, intercept regret begins
-increasing before alignment regret.
-We also observe that the normalized intercept moves beyond
-its classification-optimal value as training progresses.
-Figure~\ref{fig:mean-field-validation}, which uses a related
-imbalanced configuration, shows the evolution of the
-intercept, signal alignment, and weight norm.
-Meanwhile, classification error approaches the majority-class
-benchmark, equal to $0.2$ in the right panel of
-Figure~\ref{fig:class-imbalance-regret}.
-Together, these observations suggest an important role for
-intercept feedback in the deterioration observed under
-class imbalance.
-
-The importance of intercept dynamics is also emphasized by
-Takahashi~\cite{takahashi2026role}, who studies self-training
-on imbalanced Gaussian mixtures using fresh unlabeled batches
-and stagewise minimization, and proposes fixing the intercept
-as a heuristic.
-Takanami et al.~\cite{takanami2025effect} also study intercept
-drift and bias fixing under imbalance in a repeated-data
-self-distillation setting. 
-These considerations motivate a closer examination of the
-intercept and weight updates.
-The following proposition distinguishes the contributions
-of pseudo-label imbalance and pseudo-label correctness.
-
-\begin{proposition}[Weighted pseudo-label contributions]
+\begin{proposition}[Pseudo-label contributions to the effective dynamics]
 \label{prop:weighted-pseudo-label-contributions}
 Suppose the hypotheses of Theorem~\ref{theorem:trajectory} hold
 and, in addition,
@@ -302,9 +491,6 @@ For every finite $t\geq0$, define
 \]
 using the convention $\ell'(0,r)=0$.
 Then the following identities hold.
-Their algebra does not require the sign condition;
-that condition ensures $\tilde A^t\geq0$ and supports
-the subsequent interpretation.
 
 \begin{enumerate}[label=(\roman*),wide]
     \item \emph{Weighted pseudo-label contributions.}
@@ -407,43 +593,33 @@ The complete overlap update
 contribution, regularization, and memory.
 For a quadratic penalty, $j(u)=u^2/2$, its regularization
 expectation reduces to $\bar m^t$.
-These identities distinguish the quantities driving the updates,
-but explaining intercept overshoot requires understanding
-how the weighted pseudo-label imbalance evolves jointly
-with the weights.
-This raises the question:
 
-\medskip
-\emph{Under what conditions does self-training drive the
-normalized intercept beyond its classification-optimal value,
-and how does this interact with signal alignment and
-classification error?}
-\medskip
+These identities distinguish two contributions of
+pseudo-label feedback: the derivative-weighted imbalance
+between predicted classes, which directly affects the
+intercept, and the derivative-weighted balance between
+correct and incorrect pseudo-labels, which enters the
+signal-overlap update.
+Together with the classification-error decomposition
+\eqref{eq:classification-regret-decomposition},
+they relate the pseudo-labeling mechanism to the
+evolution of classification performance.
 
-The effective recursion characterizes the transient dynamics,
-but extracting an analytical explanation of intercept
-amplification remains challenging.
-Its coefficients depend self-consistently on the trajectory
-laws, while nonlinear feedback and memory prevent a closed
-description in terms of the intercept and alignment alone.
-Long-time convergence and equilibrium behavior of effective
-processes have been studied in
-\cite{celentano2026highdimensionalasymptoticsordermethods,
-fan2025dynamicalmeanfieldanalysisadaptivereplica,
-chen2025learningsingleindexmodel};
-Theorem~\ref{thm:effective-process-convergence} also establishes
-convergence for the present recursion.
-These convergence results do not by themselves provide
-quantitative conditions for intercept amplification.
-We leave such a characterization under class imbalance
-as an open problem.
+Previous studies have also identified the importance of
+intercept dynamics under class imbalance.
+Takahashi~\cite{takahashi2026role} and
+Takanami et al.~\cite{takanami2025effect}
+investigate intercept drift and propose bias-fixing
+heuristics in models of self-training and self-distillation,
+respectively.
+Their findings are based on numerical evaluations of
+high-dimensional asymptotic characterizations derived
+through the non-rigorous replica method.
 
-Nevertheless, an exact reference case arises when the classes
-are balanced within both supervision populations, the thresholds
-are symmetric, and the initial effective intercept is zero.
-Under a corresponding symmetry of the loss, the labeled and
-unlabeled contributions to the intercept update each vanish
-at every iteration.
+In our setting, we establish a rigorous symmetry result
+showing that, under suitable conditions, the effective
+intercept remains identically zero throughout
+the self-training dynamics.
 
 \begin{proposition}[Preservation of a zero intercept under symmetry]
 \label{prop:zero-intercept-symmetry}
@@ -494,17 +670,30 @@ $\bar p=1/2$ and $\bar\beta^t=0$, so
     \label{eq:symmetric-classification-error}
 \end{equation}
 Classification performance is therefore determined entirely
-by normalized alignment. At times when $\bar\alpha^t\geq0$,
-the intercept regret vanishes. Any deterioration in the
-effective classification error must be accompanied by a
-decrease in $\bar\alpha^t$.
+by normalized alignment, consistent with the balanced
+trajectories in
+Figure~\ref{fig:class-imbalance-trajectories}.
+In particular, the intercept regret vanishes whenever
+$\bar\alpha^t\geq0$, and any increase in classification error
+is accompanied by a decrease in normalized alignment.
 For the finite-dimensional iterates,
-Theorem~\ref{theorem:trajectory} also gives
+Theorem~\ref{theorem:trajectory} further implies
 \[
     \max_{0\leq t\leq T}|b^t|
     \xrightarrow{\mathbb P}0
 \]
 for every fixed finite horizon $T$.
-Thus exact preservation of the effective intercept corresponds
-to an asymptotically vanishing finite-dimensional intercept
-on fixed horizons.
+Thus the zero-intercept symmetry of the effective dynamics
+is also reflected in the finite-dimensional trajectories
+in the proportional asymptotic regime.
+
+%\subsection{Mitigating the effects of class imbalance}
+
+%\subsubsection{Asymmetric confidence thresholds}
+
+%\subsubsection{Removing pseudo-label feedback from the intercept}
+
+
+
+
+

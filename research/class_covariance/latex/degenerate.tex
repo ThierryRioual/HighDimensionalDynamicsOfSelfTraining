@@ -1,0 +1,45 @@
+\section{Perturbation for degenerate query histories}
+
+\begin{theorem}[Bounded semidefinite covariances under a threshold-band condition]
+\label{thm:band-perturb}
+Fix $T$. Retain \Cref{ass:nd} except \eqref{eq:cov-overlap}, require
+$\liminf_{d\to\infty}\|w^0\|/\sqrt d>0$, and assume the original
+learner's scores satisfy,
+for every $\zeta>0$,
+\[
+\lim_{\gamma\downarrow0}\limsup_{d\to\infty}
+\mathbb P\left(
+ \max_{0\le t<T}
+ \frac1M\sum_{\Delta_i=0}
+ \mathbf1_{\{\min_{\kappa\in\{\kappa_-,\kappa_+\}}|r_i^t-\kappa|\le\gamma\}}
+ >\zeta\right)=0 .
+\]
+An empty maximum is zero. There is a deterministic positive schedule
+$\tau\to0$ along the dimension sequence such that the conclusions
+of \eqref{eq:comparison} and both moving deterministic $W_2$
+comparisons in Theorem~\ref{thm:comparison} hold with the reference
+computed using $\Sigma_c+\tau I$ for both classes, with the same
+initialization and type proportions.
+\end{theorem}
+
+
+\paragraph{Why the band condition appears.}
+Gerbelot et al., Appendix B.1, Eqs.~(B.46)--(B.49), regularize their
+auxiliary iteration by injecting independent Gaussian noise into its
+update maps and remove the noise by stability. Here the covariance
+perturbation supplies sufficient rank for the already constructed
+two-block reference. Removing it across a hard gate requires control
+of threshold crossings. For example, take $\mu=0$, $\Sigma_+=\Sigma_-=0$,
+$b^0=\kappa_+$, $\|w^0\|^2/d=1$, logistic loss and $\pi>0$.
+Originally all unlabeled rows are positively selected. With
+covariances $\tau I$, their scores at initialization are independent
+$\mathcal N(\kappa_+,\tau)$ and the positive selection probability is
+$1/2$. As $\tau\downarrow0$ the negative selection probability
+tends to zero. The supervised intercept gradient changes by a term
+tending to zero by continuity, while the unlabeled contribution to
+the intercept update in the original learner minus the perturbed one
+converges in the iterated limit to $-\eta\pi\ell'(+1,\kappa_+)/2\ne0$.
+Thus small design errors alone cannot justify unperturbing a
+hard-gated trajectory at a boundary atom.
+
+\input{ridge-comparison}

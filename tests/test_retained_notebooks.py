@@ -50,9 +50,9 @@ def test_shared_module_import_does_not_simulate_or_create_figures(monkeypatch):
     def forbidden(*args, **kwargs):
         raise AssertionError("importing experiment definitions must not run an experiment")
 
-    monkeypatch.setattr(experiments.IsotropicGaussian, "sample_environment", forbidden)
+    monkeypatch.setattr(experiments.ClassGaussianMixture, "isotropic_binary", forbidden)
     monkeypatch.setattr(experiments.SelfTrainedGradientDescent, "fit", forbidden)
-    monkeypatch.setattr(experiments.MacroscopicStateEvolution, "compute_trajectory", forbidden)
+    monkeypatch.setattr(experiments.ClassGaussianReference, "pooled_binary", forbidden)
     monkeypatch.setattr(plt, "subplots", forbidden)
     rng = torch.get_rng_state().clone()
     figures = plt.get_fignums()
@@ -155,7 +155,7 @@ def test_statistical_zero_signal_benchmark():
 @pytest.mark.parametrize("train_bias", [True, False])
 def test_approximation_runner_config_replay_and_selection(monkeypatch, train_bias):
     finite, particles = [], []
-    effective_class = experiments.MacroscopicStateEvolution
+    pooled_binary = experiments.ClassGaussianReference.pooled_binary
 
     def capture_finite(*args, **kwargs):
         learner = SelfTrainedGradientDescent(*args, **kwargs)
@@ -163,12 +163,12 @@ def test_approximation_runner_config_replay_and_selection(monkeypatch, train_bia
         return learner
 
     def capture_effective(*args, **kwargs):
-        process = effective_class(*args, **kwargs)
+        process = pooled_binary(*args, **kwargs)
         particles.append(process)
         return process
 
     monkeypatch.setattr(experiments, "SelfTrainedGradientDescent", capture_finite)
-    monkeypatch.setattr(experiments, "MacroscopicStateEvolution", capture_effective)
+    monkeypatch.setattr(experiments.ClassGaussianReference, "pooled_binary", staticmethod(capture_effective))
     config = experiments.MonteCarloConfig(
         DataConfig(.7, .65, .4, 3., lambda: 2.),
         AlgorithmConfig(3, .07, .4, .9, positive_margin=.8, negative_margin=-.6,

@@ -25,13 +25,18 @@ from torch import Tensor
 from experiments.plotting import plot_checkpoint_distributions, plot_trajectory_comparison, save_figure
 
 from src.algorithms import SelfTrainedGradientDescent
-from src.asymptotics import MacroscopicStateEvolution
+from src.gaussian_reference import ClassGaussianReference
 from src.config import AlgorithmConfig, DataConfig
-from src.dgp import IsotropicGaussian
+from src.dgp import ClassGaussianMixture
 from src.environment import QuenchedEnvironment
+from src.evaluation import (
+    binary_population_metrics,
+    classification_error as score_classification_error,
+    evaluate_selection,
+    finite_training_snapshots,
+)
 from src.initialization import SelfTrainingInitialization
-from src.performance import population_error
-from src.primitives import compute_scores, sign_with_positive_tie
+from src.primitives import compute_scores
 
 
 Split = Literal["train", "test"]
@@ -57,8 +62,8 @@ class FileHash(Protocol):
 HashFactory = Callable[[], FileHash]
 
 
-class ComparisonRun(TypedDict):
-    """Results for one seed and one target positive-class proportion."""
+class _ComparisonTrajectories(TypedDict):
+    """Common figure inputs for both Gaussian comparisons."""
 
     p: float
     seed: int
@@ -66,12 +71,26 @@ class ComparisonRun(TypedDict):
     d: int
     class_counts: tuple[int, int]
     revealed_counts: tuple[int, int]
+    trajectories: dict[str, list[MetricRow]]
+    distribution_snapshots: dict[str, Checkpoints]
+
+
+class ComparisonRun(_ComparisonTrajectories):
+    """Oracle-whitened comparison for one seed and class proportion."""
+
     sigma: float
     signal_energy: float
     whitening_ridge: float
     midpoint_bias_shift: float
-    trajectories: dict[str, list[MetricRow]]
-    distribution_snapshots: dict[str, Checkpoints]
+
+
+class RawComparisonRun(_ComparisonTrajectories):
+    """Unprocessed embeddings with Gaussian covariances fitted by class."""
+
+    class_covariance_traces: tuple[float, float]  # Negative, positive.
+    rank_tol: float | None
+    feature_truncations: int
+    row_truncations: int
 
 
 CIFAR_URL = "https://cave.cs.toronto.edu/kriz/cifar-100-python.tar.gz"
@@ -160,24 +179,48 @@ class CIFAR100Embeddings:
             with archive.extractfile(f"cifar-100-python/{name}") as member:
                 return pickle.load(member, encoding="latin1")
 
-    @lru_cache(maxsize=2)
     def read_cifar(self, split: Split) -> tuple[ImageArray, IdArray, IdArray]:
         """Read and memoize the official split as images, coarse labels, and image IDs.
 
         Images have shape (N, 32, 32, 3). Test IDs start at 50,000 so that train
         and test IDs can be compared directly for overlap.
         """
+        images, coarse, _, ids = self._read_cifar_split(split)
+        return images, coarse, ids
+
+    @lru_cache(maxsize=2)
+    def _read_cifar_split(self, split: Split) -> tuple[ImageArray, IdArray, IdArray, IdArray]:
         expected_rows = {"train": 50_000, "test": 10_000}[split]
         record = self.read_cifar_member(split)
         images = record["data"].reshape(-1, 3, 32, 32).transpose(0, 2, 3, 1)
-        labels = np.asarray(record["coarse_labels"], dtype=np.int64)
-        assert len(images) == len(labels) == expected_rows
+        coarse = np.asarray(record["coarse_labels"], dtype=np.int64)
+        fine = np.asarray(record["fine_labels"], dtype=np.int64)
+        assert len(images) == len(coarse) == len(fine) == expected_rows
         np.testing.assert_array_equal(
-            np.bincount(labels, minlength=len(self.coarse_names)),
+            np.bincount(coarse, minlength=len(self.coarse_names)),
             np.full(len(self.coarse_names), expected_rows // len(self.coarse_names)),
         )
         ids = np.arange(expected_rows, dtype=np.int64) + (50_000 if split == "test" else 0)
-        return images, labels, ids
+        return images, coarse, fine, ids
+
+    def fine_labels_for_ids(
+        self, split: Split, ids: IdArray, *, coarse_labels: IdArray | None = None,
+    ) -> IdArray:
+        """Join verified CIFAR fine labels to image IDs without reordering rows.
+
+        Supply the corresponding coarse labels to check the alignment of a
+        cached or sampled embedding pool with the official split.
+        """
+        _, coarse, fine, split_ids = self._read_cifar_split(split)
+        ids = np.asarray(ids)
+        if ids.ndim != 1 or not np.issubdtype(ids.dtype, np.integer):
+            raise ValueError("CIFAR image IDs must be a one-dimensional integer array.")
+        if np.any((ids < split_ids[0]) | (ids > split_ids[-1])):
+            raise ValueError(f"Some image IDs do not belong to the CIFAR {split} split.")
+        positions = ids.astype(np.int64, copy=False) - split_ids[0]
+        if coarse_labels is not None and not np.array_equal(coarse[positions], coarse_labels):
+            raise ValueError("Coarse labels do not match the CIFAR image IDs.")
+        return fine[positions]
 
     @lru_cache(maxsize=1)
     def load_encoder(self) -> torch.nn.Module:
@@ -278,6 +321,12 @@ class CIFAR100Embeddings:
         coarse_names = {label: name.replace("_", " ") for label, name in coarse_names.items()}
         return coarse_names
 
+    @cached_property
+    def fine_names(self) -> dict[int, str]:
+        """Map CIFAR fine label IDs to readable names from the official metadata."""
+        names = self.read_cifar_member("meta")["fine_label_names"]
+        return {label: name.replace("_", " ") for label, name in enumerate(names)}
+
 
 def describe_cifar_groups(
     embeddings: CIFAR100Embeddings,
@@ -303,6 +352,19 @@ def describe_cifar_groups(
     return Markdown("\n".join(rows))
 
 
+def split_pilot_pool(
+    pool: EmbeddingPool, coarse_ids: Sequence[int], count: int, seed: int,
+) -> tuple[EmbeddingPool, IdArray]:
+    """Exclude the seeded pilot sample and preserve the order of the training pool."""
+    features, labels, ids = pool
+    rng = np.random.default_rng(seed)
+    pilot_ids = np.concatenate([
+        rng.choice(ids[labels == c], count, replace=False) for c in coarse_ids
+    ])
+    keep = ~np.isin(ids, pilot_ids)
+    return (features[keep], labels[keep], ids[keep]), pilot_ids
+
+
 def round_count(n: int, p: float) -> int:
     """Convert a fraction of n into a count by rounding half up."""
     return int(np.floor(n * p + 0.5))
@@ -324,9 +386,7 @@ def classification_error(scores: Tensor, labels: Tensor, p: float) -> float:
     Weight the negative and positive conditional error rates by 1 - p and p.
     A zero score predicts the positive class.
     """
-    mistakes = sign_with_positive_tie(scores) != labels
-    return ((1 - p) * mistakes[labels == -1].double().mean()
-            + p * mistakes[labels == 1].double().mean()).item()
+    return score_classification_error(scores, labels, positive_prior=p)
 
 
 def calibrate_gaussian(train: Tensor, labels: Tensor) -> tuple[Tensor, Tensor, float]:
@@ -363,11 +423,12 @@ def evaluation_errors(
     midpoint. Both metrics use the target positive-class prior p.
     """
     d = weight.numel()
+    gaussian = binary_population_metrics(
+        float(bias), float(mu @ weight / d),
+        float(torch.linalg.vector_norm(weight) / d**0.5), sigma, p,
+    )
     return {
-        "gaussian_population_error": population_error(
-            float(bias), float(mu @ weight / d),
-            float(torch.linalg.vector_norm(weight) / d**0.5), sigma, p,
-        ),
+        "gaussian_population_error": gaussian["population_error"],
         "real_test_error": classification_error(
             compute_scores(real_test_centered, bias, weight), y_test, p,
         ),
@@ -376,11 +437,10 @@ def evaluation_errors(
 
 def selection_diagnostics(scores: Tensor, labels: Tensor, cfg: AlgorithmConfig) -> dict[str, float]:
     """Report selected and incorrectly selected counts as fractions of unlabeled rows."""
-    selected = cfg.selection_mask(scores).bool()
-    wrong = sign_with_positive_tie(scores) != labels
+    metrics = evaluate_selection(scores, cfg, labels, empty_value=float("nan"))
     return {
-        "coverage": selected.double().mean().item(),
-        "selected_error_fraction": (selected & wrong).double().mean().item(),
+        "coverage": metrics.selection_rate,
+        "selected_error_fraction": metrics.selected_error_fraction,
     }
 
 
@@ -402,12 +462,9 @@ def finite_diagnostics(
     """
     unlabeled = learner.y_observed_ == 0
     sqrt_d = X.shape[1]**0.5
-    biases = [step.bias for step in learner.update_records_] + [learner.bias]
     rows, snapshots = [], {}
-    for t, (bias, weight) in enumerate(zip(biases, learner.weight_history_)):
+    for t, bias, weight, scores in finite_training_snapshots(learner, X):
         test_scores = compute_scores(X_test, bias, weight)
-        scores = (learner.update_records_[t].scores if t < len(learner.update_records_)
-                  else learner.decision_function(X))
         if t in checkpoints:
             snapshots[t] = {"scores": scores.cpu().numpy(), "weights": weight.cpu().numpy()}
         rows.append({
@@ -423,6 +480,57 @@ def finite_diagnostics(
             "weight_norm": (torch.linalg.vector_norm(weight) / sqrt_d).item(),
         })
     return rows, snapshots
+
+
+def whiten_embeddings_by_class(
+    train: Tensor,
+    labels: Tensor,
+    evaluation: Tensor,
+    evaluation_labels: Tensor,
+    classes: Sequence[int],
+    *,
+    ridge_fraction: float,
+) -> tuple[Tensor, Tensor, float]:
+    """Whiten class residuals and preserve pooled-whitened mean contrasts.
+
+    This oracle transform is fitted on training rows. Applying it to a held-out
+    row uses that row's true class. The center gives each supplied class equal
+    weight, while the pooled scatter weights each training row equally.
+    """
+    if len(classes) < 2 or len(set(classes)) != len(classes):
+        raise ValueError("Provide at least two distinct classes.")
+    groups = [train[labels == label] for label in classes]
+    if any(len(group) < 2 for group in groups):
+        raise ValueError("Class-specific whitening requires at least two training rows per class.")
+    if sum(map(len, groups)) != len(train) or sum(
+        int((evaluation_labels == label).sum()) for label in classes
+    ) != len(evaluation):
+        raise ValueError("Every training and evaluation row must have a supplied class.")
+    means = [group.mean(dim=0) for group in groups]
+    center = sum(means[1:], means[0]) / len(classes)
+    residuals = [group - mean for group, mean in zip(groups, means)]
+    scatters = [group.T @ group for group in residuals]
+    pooled_covariance = sum(scatters[1:], scatters[0]) / (len(train) - len(classes))
+    eigenvalues, eigenvectors = torch.linalg.eigh(pooled_covariance)
+    eigenvalues = eigenvalues.clamp_min(0)
+    ridge = float(ridge_fraction * eigenvalues.mean())
+    if not np.isfinite(ridge) or ridge <= 0:
+        raise ValueError("Class whitening requires a positive finite ridge.")
+    pooled_whitener = (eigenvectors * (eigenvalues + ridge).rsqrt()) @ eigenvectors.T
+
+    train_whitened, evaluation_whitened = torch.empty_like(train), torch.empty_like(evaluation)
+    for label, mean, residual, scatter in zip(classes, means, residuals, scatters):
+        covariance = scatter / (len(residual) - 1)
+        eigenvalues, eigenvectors = torch.linalg.eigh(covariance)
+        eigenvalues = eigenvalues.clamp_min(0)
+        whitener = (eigenvectors * (eigenvalues + ridge).rsqrt()) @ eigenvectors.T
+        target_mean = (mean - center) @ pooled_whitener
+        train_mask, evaluation_mask = labels == label, evaluation_labels == label
+        transformed = residual @ whitener + target_mean
+        train_whitened[train_mask] = transformed
+        evaluation_whitened[evaluation_mask] = (evaluation[evaluation_mask] - mean) @ whitener + target_mean
+        torch.testing.assert_close(transformed.mean(dim=0), target_mean)
+    return train_whitened, evaluation_whitened, ridge
 
 
 class DINOv2CIFAR100Experiment:
@@ -548,6 +656,20 @@ class DINOv2CIFAR100Experiment:
             pseudo_label_param=pseudo_weight, margin_threshold=float(np.log(self.tau / (1 - self.tau))),
         )
 
+    def _sample_comparison(
+        self, p: float, seed: int,
+    ) -> tuple[Tensor, Tensor, Tensor, Tensor, Tensor]:
+        """Pair training rows, test rows and revelations across experiments."""
+        rng = np.random.default_rng(seed)
+        X, labels, training_ids = self.sample_binary(self.available_train, self.chosen_pair, self.n_train, p, rng)
+        X_test, y_test, evaluation_ids = self.sample_binary(self.test_pool, self.chosen_pair, self.n_test, p, rng)
+        assert len(np.unique(training_ids)) == self.n_train
+        assert len(np.unique(evaluation_ids)) == self.n_test
+        assert not np.intersect1d(training_ids, self.pilot_ids).size
+        assert not np.intersect1d(training_ids, evaluation_ids).size
+        assert not np.intersect1d(self.pilot_ids, evaluation_ids).size
+        return X, labels, X_test, y_test, self.reveal_labels(labels, rng)
+
     def compare_dinov2_cifar100(
         self,
         p: float,
@@ -565,16 +687,7 @@ class DINOv2CIFAR100Experiment:
         Evaluate selection both on each method's native sample and on shared CIFAR rows.
         The oracle whitening transform uses true training and test class labels.
         """
-        rng = np.random.default_rng(seed)
-        X, labels, training_ids = self.sample_binary(self.available_train, self.chosen_pair, self.n_train, p, rng)
-        X_test, y_test, evaluation_ids = self.sample_binary(self.test_pool, self.chosen_pair, self.n_test, p, rng)
-        assert len(np.unique(training_ids)) == self.n_train
-        assert len(np.unique(evaluation_ids)) == self.n_test
-        assert not np.intersect1d(training_ids, self.pilot_ids).size
-        assert not np.intersect1d(training_ids, evaluation_ids).size
-        assert not np.intersect1d(self.pilot_ids, evaluation_ids).size
-
-        observed = self.reveal_labels(labels, rng)
+        X, labels, X_test, y_test, observed = self._sample_comparison(p, seed)
         labeled = observed != 0
         hidden = labels[~labeled]
         X, X_test, ridge = self.whiten_embeddings_by_class(X, labels, X_test, y_test)
@@ -607,7 +720,7 @@ class DINOv2CIFAR100Experiment:
             data_to_dimension_ratio=n / d, signal_law=lambda: 0.0,
         )  # The joint parameter sampler supplies the fitted signal.
         train_environment = QuenchedEnvironment(mu, labels, labeled)
-        gaussian = IsotropicGaussian(
+        gaussian = ClassGaussianMixture.isotropic_binary(
             cfg=population, n_train=n, dimensions=d, seed=seed + 23, environment=train_environment,
         )
         test_environment = QuenchedEnvironment(mu, y_test, torch.zeros_like(y_test))
@@ -647,7 +760,7 @@ class DINOv2CIFAR100Experiment:
             return (labels[idx].to(device=device, dtype=dtype),
                     labeled[idx].to(device=device, dtype=dtype), None)
 
-        process = MacroscopicStateEvolution(
+        process = ClassGaussianReference.pooled_binary(
             data_cfg=population, algo_cfg=cfg, initial_bias=bias_shift,
             K_w=d, K_g=self.sample_particles, mc_seed=self.particle_seed + seed,
             parameter_base_sampler=parameter_base, sample_base_sampler=sample_base,
@@ -723,6 +836,40 @@ class DINOv2CIFAR100Experiment:
             },
         }
 
+    def compare_raw_dinov2_cifar100(
+        self, p: float, seed: int, steps: int, *, checkpoints: Sequence[int] = (),
+        feature_replicas: int = 4, rank_tol: float | None = 1e-8,
+    ) -> RawComparisonRun:
+        """Compare unprocessed embeddings with an oracle-fitted Gaussian mixture."""
+        from experiments._raw_gaussian import compare_raw_binary_gaussian
+
+        X, labels, X_test, y_test, observed = self._sample_comparison(p, seed)
+        n, d = X.shape
+        comparison = compare_raw_binary_gaussian(
+            X, observed, labels, X_test, y_test,
+            cfg=self.head_config(steps, self.pi), initialization=random_head(d, seed),
+            positive_prior=p, gaussian_seed=seed + 23, reference_seed=self.particle_seed + seed,
+            row_particles_per_type=(self.sample_particles + 3) // 4,
+            feature_replicas=feature_replicas, rank_tol=rank_tol, checkpoints=checkpoints,
+        )
+        trajectories = comparison["trajectories"]
+        for rows in trajectories.values():
+            for row in rows:
+                row["cifar_coverage"] = row.pop("common_coverage")
+                row["cifar_selected_error_fraction"] = row.pop("common_selected_error_fraction")
+        positive_trace, negative_trace = comparison["class_covariance_traces"]
+        return {
+            "p": p, "seed": seed, "n": n, "d": d,
+            "class_counts": (int((labels == -1).sum()), int((labels == 1).sum())),
+            "revealed_counts": (int((observed == -1).sum()), int((observed == 1).sum())),
+            "class_covariance_traces": (negative_trace, positive_trace),
+            "rank_tol": comparison["rank_tol"],
+            "feature_truncations": comparison["feature_truncations"],
+            "row_truncations": comparison["row_truncations"],
+            "trajectories": trajectories,
+            "distribution_snapshots": comparison["distribution_snapshots"],
+        }
+
     def whiten_embeddings_by_class(
         self,
         train: Tensor,
@@ -736,35 +883,10 @@ class DINOv2CIFAR100Experiment:
         transform according to each evaluation row’s true label. This is an oracle
         comparison. Return the transformed features and the shared ridge.
         """
-        groups = [train[labels == y] for y in (-1, 1)]
-        if any(len(group) < 2 for group in groups):
-            raise ValueError("Class-specific whitening requires at least two training rows per class.")
-        means = [group.mean(dim=0) for group in groups]
-        midpoint = (means[0] + means[1]) / 2
-        residuals = [group - mean for group, mean in zip(groups, means)]
-        scatters = [group.T @ group for group in residuals]
-        pooled_covariance = (scatters[0] + scatters[1]) / (len(train) - 2)
-        eigenvalues, eigenvectors = torch.linalg.eigh(pooled_covariance)
-        eigenvalues = eigenvalues.clamp_min(0)
-        ridge = float(self.whitening_ridge_fraction * eigenvalues.mean())
-        if not np.isfinite(ridge) or ridge <= 0:
-            raise ValueError("The pooled within-class covariance must have positive finite trace.")
-        pooled_whitener = (eigenvectors * (eigenvalues + ridge).rsqrt()) @ eigenvectors.T
-
-        train_whitened, evaluation_whitened = torch.empty_like(train), torch.empty_like(evaluation)
-        for y, mean, residual, scatter in zip((-1, 1), means, residuals, scatters):
-            covariance = scatter / (len(residual) - 1)
-            eigenvalues, eigenvectors = torch.linalg.eigh(covariance)
-            eigenvalues = eigenvalues.clamp_min(0)
-            whitener = (eigenvectors * (eigenvalues + ridge).rsqrt()) @ eigenvectors.T
-            target_mean = (mean - midpoint) @ pooled_whitener
-            train_mask, evaluation_mask = labels == y, evaluation_labels == y
-            transformed = residual @ whitener + target_mean
-            train_whitened[train_mask] = transformed
-            evaluation_whitened[evaluation_mask] = (evaluation[evaluation_mask] - mean) @ whitener + target_mean
-
-            torch.testing.assert_close(transformed.mean(dim=0), target_mean)
-        return train_whitened, evaluation_whitened, ridge
+        return whiten_embeddings_by_class(
+            train, labels, evaluation, evaluation_labels, (-1, 1),
+            ridge_fraction=self.whitening_ridge_fraction,
+        )
 
     def prepare_training_pool(self) -> None:
         """Load selected superclasses and exclude the original seeded holdout.
@@ -777,15 +899,10 @@ class DINOv2CIFAR100Experiment:
                 or len(candidate_labels) != len(self.negative_superclasses) + len(self.positive_superclasses)):
             raise ValueError("Provide two nonempty, disjoint superclass groups without duplicates.")
         self.coarse_names = self.embeddings.coarse_names
-        train_embeddings, train_coarse, train_ids = self.embeddings.load_embeddings("train", candidate_labels)
-
-        pilot_rng = np.random.default_rng(self.pilot_seed)
-        pilot_ids = np.concatenate([
-            pilot_rng.choice(train_ids[train_coarse == label], self.pilot_holdout_per_class, replace=False)
-            for label in candidate_labels
-        ])
-        is_pilot = np.isin(train_ids, pilot_ids)
-        available_train = (train_embeddings[~is_pilot], train_coarse[~is_pilot], train_ids[~is_pilot])
+        pool = self.embeddings.load_embeddings("train", candidate_labels)
+        available_train, pilot_ids = split_pilot_pool(
+            pool, candidate_labels, self.pilot_holdout_per_class, self.pilot_seed,
+        )
         self.chosen_pair = chosen_pair
         self.candidate_labels = candidate_labels
         self.available_train = available_train
@@ -810,6 +927,21 @@ class DINOv2CIFAR100Experiment:
             for p in self.class_proportions
         ]
 
+    def run_raw_class_covariance(
+        self, *, feature_replicas: int = 4, rank_tol: float | None = 1e-8,
+    ) -> list[list[RawComparisonRun]]:
+        """Run the paired raw comparison for each configured proportion and seed."""
+        return [
+            [
+                self.compare_raw_dinov2_cifar100(
+                    p, seed, self.training_steps, checkpoints=self.checkpoint_times,
+                    feature_replicas=feature_replicas, rank_tol=rank_tol,
+                )
+                for seed in self.seeds
+            ]
+            for p in self.class_proportions
+        ]
+
 
 _DINO_METHODS = (
     ("real_self_training", "DINOv2 embedding ST", "tab:blue"),
@@ -821,7 +953,7 @@ _CIFAR_SELECTION_FIELDS = {metric: f"cifar_{field}" for metric, field in _SELECT
 
 
 def _trajectory_values(
-    runs: Sequence[ComparisonRun], method: str, fields: dict[str, str],
+    runs: Sequence[_ComparisonTrajectories], method: str, fields: dict[str, str],
 ) -> dict[str, list[list[float]]]:
     """Extract one scalar trajectory per seed for each requested plot metric."""
     return {
@@ -830,13 +962,13 @@ def _trajectory_values(
     }
 
 
-def _trajectory_iterations(runs: Sequence[ComparisonRun]) -> list[float]:
+def _trajectory_iterations(runs: Sequence[_ComparisonTrajectories]) -> list[float]:
     """Return the common state indices for all methods and seeds."""
     return [row["iteration"] for row in runs[0]["trajectories"]["real_self_training"]]
 
 
 def plot_dinov2_cifar100_trajectories(
-    runs: Sequence[ComparisonRun],
+    runs: Sequence[_ComparisonTrajectories],
     *,
     manuscript: bool = False,
     legend_font_size: float | None = None,
@@ -866,7 +998,7 @@ def plot_dinov2_cifar100_trajectories(
 
 
 def plot_dinov2_cifar100_selection(
-    runs: Sequence[ComparisonRun], *, manuscript: bool = False,
+    runs: Sequence[_ComparisonTrajectories], *, manuscript: bool = False,
 ) -> Figure:
     """Plot mean, median, and IQR of paired native-minus-DINOv2 differences."""
     cifar_fields = {"test_error": "real_test_error", **_CIFAR_SELECTION_FIELDS}
@@ -891,7 +1023,7 @@ def plot_dinov2_cifar100_selection(
 
 def save_dinov2_cifar100_figures(
     figures_dir: Path,
-    runs_by_scenario: Sequence[Sequence[ComparisonRun]],
+    runs_by_scenario: Sequence[Sequence[_ComparisonTrajectories]],
     filename_prefix: str = "dinov2_cifar100_mammal_groups",
 ) -> None:
     """Save and display a trajectory and a selection diagnostic PDF per proportion."""
@@ -908,15 +1040,22 @@ def save_dinov2_cifar100_figures(
 
 def save_checkpoint_distributions(
     figures_dir: Path,
-    runs_by_scenario: Sequence[Sequence[ComparisonRun]],
+    runs_by_scenario: Sequence[Sequence[_ComparisonTrajectories]],
     checkpoints: Sequence[int],
     *,
     score_thresholds: Sequence[float],
+    filename_prefix: str = "dinov2_cifar100_mammal_groups_class_whitened",
 ) -> None:
     """Save a combined score and weight density figure per class proportion."""
     figures_dir.mkdir(parents=True, exist_ok=True)
     for runs in runs_by_scenario:
+        effective = [run["distribution_snapshots"]["effective"] for run in runs]
+        weight_flags = {"score_weights" in run[t] for run in effective for t in checkpoints}
+        if len(weight_flags) > 1:
+            raise ValueError("Every reference checkpoint in a comparison must use the same weighting convention.")
+        weighted = True in weight_flags
         rows = []
+        effective_weights = []
         for observable, xlabel in (
             ("scores", f"Training score $r^t_i$"), ("weights", f"Weight coordinate $w^t_k$"),
         ):
@@ -929,9 +1068,22 @@ def save_checkpoint_distributions(
                 for t in checkpoints
             }
             rows.append((samples, xlabel, thresholds))
+            if weighted:
+                # Give each repetition the same total mass, with empirical
+                # type proportions within its reference score sample.
+                effective_weights.append({
+                    t: np.concatenate([
+                        (run[t]["score_weights"] / run[t]["score_weights"].sum()
+                         if observable == "scores"
+                         else np.full(run[t][observable].shape, 1 / run[t][observable].size))
+                        for run in effective
+                    ])
+                    for t in checkpoints
+                })
         fig = plot_checkpoint_distributions(
             rows, manuscript=True, labels=(_DINO_METHODS[0][1], _DINO_METHODS[2][1]),
+            effective_weights=effective_weights if weighted else None,
         )
-        filename = f"dinov2_cifar100_mammal_groups_class_whitened_checkpoint_distributions_p{runs[0]['p']:g}.pdf"
+        filename = f"{filename_prefix}_checkpoint_distributions_p{runs[0]['p']:g}.pdf"
         save_figure(fig, figures_dir / filename)
         plt.show()

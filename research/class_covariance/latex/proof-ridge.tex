@@ -1,0 +1,62 @@
+\section{Proof of the finite-confidence ridge transfer}\label{app:ridge}
+
+\begin{proof}[Proof of \Cref{prop:quant-ridge}]
+For a symmetric positive semidefinite matrix,
+\[
+ \|(\Sigma_c+\tau I)^{1/2}-\Sigma_c^{1/2}\|_{\rm op}
+ =\max_{\lambda\in{\rm spec}(\Sigma_c)}
+      (\sqrt{\lambda+\tau}-\sqrt\lambda)\le\sqrt\tau.
+\]
+Use the two Gaussian block operator norm bounds with individual
+failure $\beta_U/2$, and stack the blocks. The mean parts of the
+designs cancel in the difference. On this event, simultaneously
+for $0<\tau\le1$,
+\[
+ \|X\|_{\rm op}/\sqrt n\le K_0,\qquad
+ \|X^{(\tau)}\|_{\rm op}/\sqrt n\le K_\tau,\qquad
+ \|X^{(\tau)}-X\|_{\rm op}/\sqrt n\le K_U\sqrt\tau .
+\]
+The original parameters have size $|b^t|+\|w^t\|/\sqrt d\le A_t$
+by induction using the original update and
+$\|g^t\|/\sqrt n\le C_f\{1+(1+K_0)A_t\}$ whenever that size bound
+holds. The original scores bounded by $(1+K_0)A_t$ prove the
+residual bound by linear growth.
+
+On the intersection with the band event of \eqref{eq:original-band-quantile},
+use the original scores as the comparison point for the gate crossing
+argument of \Cref{lem:gate-event}. The original band counts use $M$,
+so this argument contributes $(M/n)b_t^{\rm orig}(\gamma_t)$.
+The union bound gives total band failure at most $\beta_{\rm band}$.
+If the combined parameter discrepancy from the original learner is at
+most $D_t^{(\tau)}$, expand
+\[
+ \sqrt d\,(r^{(\tau),t}-r^t-(b^{(\tau),t}-b^t)\1)
+ =X^{(\tau)}(w^{(\tau),t}-w^t)+(X^{(\tau)}-X)w^t.
+\]
+This gives $R_t^{(\tau)}$ as in \eqref{eq:ridge-radius}. In the weight
+gradient expand
+\[
+ (X^{(\tau)})^\top g^{(\tau),t}-X^\top g^t
+ =(X^{(\tau)})^\top(g^{(\tau),t}-g^t)
+    +(X^{(\tau)}-X)^\top g^t .
+\]
+The second term after normalization uses the original residual norm.
+The score-band estimate, this decomposition, and the intercept and
+penalty differences give the displayed $D_{t+1}^{(\tau)}$. This
+proves both budgets through the terminal score.
+
+Apply the chosen comparison to the ridge learner. Glue its coupling to
+the common-Gaussian design pair by disintegrating along the joint ridge
+weight and score trajectories, whose marginal law is the same in both
+couplings. This preserves the event probabilities. For \eqref{eq:ridge-main},
+intersect the events and match indices in both marked path spaces.
+Adding normalized errors at each time before summing squares proves
+the bound. For \eqref{eq:ridge-mixed}, match indices from the original
+learner to the ridge learner, then use the triangle inequality with the
+chosen comparison radii. This also permits rematching the ridge scores.
+The polynomial band condition, at the indicated bandwidth,
+bounds each gate by a constant times
+$R+(R)^{a/(a+2)}+\sqrt\xi$. Iterate starting with $D_0^{(\tau)}=0$
+and $R_0^{(\tau)}\le K_U\sqrt\tau A_0$ to obtain the stated
+original-to-perturbed bound.
+\end{proof}

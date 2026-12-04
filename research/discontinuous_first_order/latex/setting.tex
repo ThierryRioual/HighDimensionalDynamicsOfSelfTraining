@@ -1,0 +1,106 @@
+\section{Setting}\label{sec:setting}
+Fix a number \(K\) of blocks, a query width \(k\), and a horizon \(T\).
+The block sizes \(n_c>0\) satisfy \(n=\sum_{c=1}^K n_c\).
+Write \(\delta=n/d\) and \(m=\min(n,d)\).
+Row \(i\) has a deterministic mark and belongs to one block, denoted
+\(c(i)\). The notation \((x_c)_{i,:}\) for a row of a block matrix refers
+to the position of observation \(i\) within that block. Independently
+for each \(c\), draw \(U_c\in\R^{n_c\times d}\) with iid \(N(0,1)\)
+entries. The blocks are reused at every iteration. The feature and
+shared states start at deterministic \(w^0\in\R^{d\times k}\) and \(b^0\),
+respectively. Expectations and probabilities are conditional on the
+deterministic inputs and the marks.
+
+For matrices \(x,y\) with the same number of rows and a symmetric
+positive-semidefinite matrix \(\Sigma\) acting on those rows, write
+\begin{equation}\label{eq:inner}
+ \langle x,y\rangle_\Sigma=x^\top\Sigma y.
+\end{equation}
+For equal column widths this is a matrix-valued inner product after
+quotienting by the null space of \(\Sigma^{1/2}\). For different column
+widths it is a rectangular cross product. The two normalizations used
+in the Gaussian reveals are \(I_d/d\) on features and \(I_{n_c}/n\) on
+rows of block \(c\). In particular the denominator of row products is
+the total sample size \(n\).
+
+\subsection{Recursion}
+Let \(s^t\) collect a fixed finite list of normalized inner products of
+feature arrays available before reveal \(t\). These arrays may be
+deterministic inputs, stored feature arrays, or specified Lipschitz
+feature transforms of available arrays. Such transforms are treated
+as additional available feature arrays and are evaluated in their
+prescribed order. The number and widths of the arrays and the
+dimensions of the shared state, summaries, and feedback are fixed.
+The update order is
+\begin{align}
+ \omega_c^t
+ &=\phi_{c,t}(w^{0:t},p_{1:K}^{0:t-1},b^{0:t},s^t),
+ &q_c^t&=U_c\omega_c^t/\sqrt d,\notag\\
+ r_i^t
+ &=(q_{c(i)}^t)_{i,:}^{\top}+\theta_{t,i}(b^{0:t},s^t),
+ &g_i^t&=f_{t,i}(r_i^t),\notag\\
+ p_c^t&=U_c^\top g_c^t/\sqrt n,
+ &\gamma^t&=\frac1n\sum_{i=1}^n
+                  \psi_{t,i}(r_i^{0:t},g_i^{0:t}),\notag\\
+ b^{t+1}&=\chi_t(b^{0:t},s^{0:t},\gamma^{0:t}),\notag\\
+ w^{t+1}&=\phi_t(w^{0:t},p_{1:K}^{0:t},b^{0:t},s^{0:t},\gamma^{0:t}).
+ \label{eq:recursion}
+\end{align}
+Here \(\omega_c^t,p_c^t\) are \(d\times k\), \(q_c^t,g_c^t\) are
+\(n_c\times k\), and \(r_i^t,g_i^t\in\R^k\). The functions indexed by \(i\)
+are specified by the deterministic row inputs. The forward queries
+and score shifts are computed before the forward reveal. Both the
+reference and the learner stop after the scores at time \(T\).
+
+\begin{assumption}[Update bounds]\label{ass:maps}
+The aspect ratio and its reciprocal, \(\|w^0\|_F/\sqrt d\), the
+normalized sizes of the deterministic feature inputs, and \(\|b^0\|\)
+are bounded. The feature and shared-state updates, the score shifts,
+and the feature transforms in the summaries are uniformly Lipschitz
+and have bounded values at zero. These bounds use the sum norm on
+input lists, with \(\|\cdot\|_F/\sqrt d\) for feature arrays and Euclidean
+norms for fixed-dimensional inputs and outputs. The output of a
+feature map is also measured in \(\|\cdot\|_F/\sqrt d\).
+
+Each feedback map \(\psi_{t,i}\) has a common bound at zero and obeys
+\[
+ \|\psi_{t,i}(x)-\psi_{t,i}(y)\|
+ \le L_\psi(1+\|x\|+\|y\|)\|x-y\|.
+\]
+For each \(t<T\) and row \(i\), let \(\mathcal H_{t,i}\) be a finite
+family of affine hyperplanes in \(\R^k\). The residual maps are Borel
+measurable and satisfy
+\begin{align}
+ \|f_{t,i}(x)\|&\le C_f(1+\|x\|),\notag\\
+ \|f_{t,i}(x)-f_{t,i}(y)\|
+ &\le L_f\|x-y\|+\sum_{H\in\mathcal H_{t,i}}J_{t,i,H}
+              \1_{\{[x,y]\cap H\ne\varnothing\}}. \label{eq:jump}
+\end{align}
+The jump weights are nonnegative, and
+\(J_f=\sup_{t,i}\sum_{H\in\mathcal H_{t,i}}J_{t,i,H}\) is bounded.
+The segment is closed in \eqref{eq:jump}, so the bound applies to
+the assigned values at the interfaces. All input bounds and numbers
+of tests are independent of \(n,d\).
+\end{assumption}
+
+\subsection{Trajectory measures}
+Let the feature marks \(a_j\) and the row marks \(a_i'\) take values in
+fixed-dimensional Euclidean spaces. The path measures are
+\begin{equation}\label{eq:measures}
+ \widehat\nu_w=\frac1d\sum_{j=1}^d\delta_{(a_j,w_{j,:}^{0:T})},
+ \qquad
+ \widehat\nu_r=\frac1n\sum_{i=1}^n\delta_{(a_i',r_i^{0:T})}.
+\end{equation}
+The same marks with the reference paths define
+\(\widehat\nu_{w,\mathrm{ref}}\) and \(\widehat\nu_{r,\mathrm{ref}}\).
+Write \(\nu_{s,\mathrm{ref}}=\Ebb\widehat\nu_{s,\mathrm{ref}}\) for the
+deterministic mean measure at the current dimension. For laws on
+either marked path space, let
+\[
+ W_p(\mu,\nu)^p=\inf_{\pi\in\Pi(\mu,\nu)}
+                 \int\|u-v\|^p\,d\pi(u,v),\qquad 1\le p<\infty,
+\]
+with the Euclidean ground metric and \(\Pi(\mu,\nu)\) the set of
+couplings. Write \(q=k(T+1)\) for the continuous score path
+dimension, \(D=\dim(a_j)+k(T+1)\) for the marked weight path
+dimension, and \(N_{\rm type}\) for the number of distinct row marks.

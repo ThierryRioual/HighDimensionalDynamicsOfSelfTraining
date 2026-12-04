@@ -1,0 +1,542 @@
+\section{Proof of the reference sampling bounds}\label{app:sampling}
+
+\subsection{A transport plan through a finite grid}
+The following construction applies within a stratum of equal mass
+in the source and target, including a single stratum for the whole
+measure. For subprobabilities of equal mass we use the square root of
+the minimum quadratic cost with those marginals. It equals the usual
+$W_2$ after normalization times the square root of the mass.
+Clip paths coordinatewise to $[-R,R]^j$, partition each edge into
+$M$ intervals of length $\ell=2R/M$, and use a grid $\mathcal V$ of
+centers or vertices. For $v\in\mathcal V$ let $K(x,v)$ be the
+probability of sending the clipped path to $v$. This is a Markov kernel
+on the original path space, with $\sum_v K(x,v)=1$.
+
+For source and target $\widehat\nu,\nu$, put
+$a_v=\int K(x,v)\widehat\nu(dx)$ and $b_v=\int K(y,v)\nu(dy)$.
+When $\nu=\Ebb\widehat\nu$, $b_v=\Ebb a_v$. The three sampling
+distances satisfy
+\begin{equation}\label{eq:sampling-triangle}
+ W_2(\widehat\nu,\nu)\le
+ W_2(\widehat\nu,\widehat\nu K)+
+ W_2(\widehat\nu K,\nu K)+W_2(\nu K,\nu).
+\end{equation}
+The first and last legs have plans given by $K$ itself. For the
+middle leg use the grid coupling with diagonal mass $\min(a_v,b_v)$
+and additional mass
+\[
+ \frac{(a_v-b_v)_+(b_u-a_u)_+}{s}\quad\text{at }(v,u),
+ \qquad s=\tfrac12\sum_{v\in\mathcal V}|a_v-b_v|.
+\]
+Use only the diagonal when $s=0$. The excesses and deficits both sum
+to $s$, so the grid marginals are $(a_v)_v$ and $(b_v)_v$. Its squared
+transport cost is at most $\operatorname{diam}(\mathcal V)^2s$.
+For each used pair $(v,u)$, draw the source and target paths
+from $K(x,v)\widehat\nu(dx)/a_v$ and $K(y,u)\nu(dy)/b_u$.
+Integrating over the grid plan gives a plan with the path measures
+as marginals. Splitting the path from $x$ to $y$ into clipping,
+rounding, grid transport, inverse rounding and inverse clipping,
+its quadratic cost is at most five times the sum of the five
+quadratic costs by Cauchy--Schwarz. For a marked score path the
+strata are the four $(Y,\Delta)$-types. Each stratum has the same
+empirical and mean mass, so this plan keeps both marks fixed.
+
+\subsection{Score transport at multiple resolutions}
+\label{app:multiscale-score}
+The dyadic transport argument follows the construction in
+\citet[Lemma~5]{fournier2015rate}. We give the details for independent rows
+with fixed marks and prove the confidence estimate directly.
+
+\begin{proof}[Proof of the score bounds in \Cref{lem:ref-sampling}]
+Condition on the marks. For equal-mass source and target probability
+measures $\widehat\nu,\nu$ on the marked score path space, partition
+the path coordinates into shells $A_0=[-1,1]^q$ and
+$A_k=[-2^k,2^k]^q\setminus[-2^{k-1},2^{k-1}]^q$ for $k\ge1$.
+For each level $\ell\ge0$, partition $[-2^k,2^k]^q$ into
+$2^{q\ell}$ dyadic cubes of side $2^{k+1-\ell}$, using half-open
+intervals with the outside endpoints included. Intersect these cubes
+with $A_k$ and with each of the four types to form the partition
+$\mathcal P_{k,\ell}$ of the marked shell. Put
+\[
+ D_{k,\ell}=\sum_{C\in\mathcal P_{k,\ell}}|\widehat\nu(C)-\nu(C)|,
+ \qquad
+ F=\sum_{k,\ell\ge0}4^{k-\ell}D_{k,\ell}.
+\]
+
+At a finite depth $h$, couple the common mass within each level-$h$
+cell. This costs at most $4q4^{-h}\sum_k4^k(\widehat\nu(A_k)\wedge
+\nu(A_k))$, where a shell mass sums over its four types. At
+each level $\ell=h-1,\ldots,0$, couple the common remaining mass
+within each cell at that level. The total mass moved in shell $k$
+at this level is at most $D_{k,\ell+1}/2$, and the squared cell
+diameter is at most $4q4^{k-\ell}$. Finally match excesses and deficits
+across shells within each type. The total remaining excess equals
+the total remaining deficit for that type, so their product divided
+by that common mass is an admissible plan. A transfer between shells
+$k$ and $k'$ costs at most $2q(4^k+4^{k'})$ per unit mass. The
+cross-shell cost is therefore at most $2q\sum_k4^kD_{k,0}$.
+The depth-$h$ cost tends to zero as $h\to\infty$ under finite second
+moments, since $4^k\le 1+4\|x\|^2$ for $x\in A_k$. The other two
+costs give
+\begin{equation}\label{eq:multiscale-score-transport}
+ W_2^2(\widehat\nu,\nu)\le 8q F .
+\end{equation}
+
+Take $\widehat\nu$ to be the marked empirical measure of the independent
+score paths and $\nu=\Ebb\widehat\nu$. Write $p_k=\nu(A_k)$. Independence
+gives
+$\sum_{C\in\mathcal P_{k,\ell}}\Var(\widehat\nu(C))\le p_k/n$.
+There are at most $4\cdot 2^{q\ell}$ marked cells in that shell at
+that level. A variance bound and the bound by the two shell masses give
+\begin{align*}
+ \Ebb D_{k,\ell}
+ &\le \min\{2p_k,2\cdot 2^{q\ell/2}\sqrt{p_k/n}\}\\
+ &\le 2\sqrt{p_k}\min\{1,2^{q\ell/2}/\sqrt n\},
+ &\Ebb F&\le 2S_{q,n}\sum_{k\ge0}4^k\sqrt{p_k}.
+\end{align*}
+Scale the continuous coordinates by $B_{r,6}^{-1}$ for the moment
+bound. Markov's inequality gives $p_k\le 2^{-6(k-1)}$ for $k\ge1$
+and hence $\sum_{k\ge0}4^k\sqrt{p_k}\le9$. In conjunction with
+\eqref{eq:multiscale-score-transport}, this proves
+\eqref{eq:sampling-score-multiscale-mean} after restoring the scale.
+
+For the confidence bound, use the scale $J^{-1}$ and denote the scaled
+row paths by $X_i=x_i/J$. From \eqref{eq:score-unif-exp},
+$p_k\le 2e^{-4^{k-1}}$ for $k\ge1$, so $\Ebb F\le2C_{\rm shell}S_{q,n}$.
+If a single observation $x$ in shell $k$ is replaced by $y$ in
+shell $k'$, its mark is fixed, and changing empirical cell masses
+changes $F$ by at most
+\[
+ \frac{4}{3n}(4^k+4^{k'})
+ \le \frac{4}{3n}\bigl(2+4\|x\|^2+4\|y\|^2\bigr).
+\]
+Let $\mathcal F_i$ be the sigma field generated by the first $i$
+scaled row paths and let $D_i=\Ebb(F\mid\mathcal F_i)-
+\Ebb(F\mid\mathcal F_{i-1})$. In the second conditional expectation,
+integrate an independent copy of $X_i$. The replacement bound and
+$\Ebb\|X_i\|^2\le\log 2$ then give
+\[
+ n|D_i|\le\frac43\bigl(2+4\|X_i\|^2+4\log2\bigr),
+ \qquad
+ \Ebb\bigl[e^{n|D_i|/32}\mid\mathcal F_{i-1}\bigr]
+ \le e^{1/4}2^{1/6}\le2 .
+\]
+Thus $\Ebb(|D_i|^a\mid\mathcal F_{i-1})\le2a!(32/n)^a$ for all
+integers $a\ge2$. Using the conditional mean zero and summing the
+exponential series gives, for $0\le\lambda<n/32$,
+\[
+ \log\Ebb e^{\lambda(F-\Ebb F)}
+ \le\frac{2\cdot 32^2\lambda^2}{n(1-32\lambda/n)} .
+\]
+Indeed, iteration of the conditional exponential bound over $i$
+yields this inequality. Substituting
+$\lambda=(\sqrt{2vn}/64)/(1+\sqrt{2v/n}/2)$ in Chernoff's
+inequality gives
+\[
+ \Pbb\left\{F-\Ebb F>32\left(2\sqrt{2v/n}+v/n\right)\right\}
+ \le e^{-v}.
+\]
+Combining this with the mean bound and scaling the continuous costs
+by $J^2$ proves \eqref{eq:sampling-score-multiscale}. All the
+constructed plans preserve the marks, so the discrete cost is zero.
+\end{proof}
+
+\begin{proof}[Proof of \eqref{eq:sampling-score-initial}]
+At $T=0$, within type $(c,e)$ the data are independent normal scores
+with common deterministic mean $b^0+c\mu^\top w^0/d$ and variance
+$\sigma_c^2=(w^0)^\top\Sigma_c w^0/d$. If $N$ is the count of a
+nonempty type, \citet[Theorem~1]{berthet2020exact} gives the bound
+$C_0\log\log(e^eN)/N$ on the expected squared $W_2$ between the
+standard normal law and the empirical law of $N$ independent
+draws. This follows from their asymptotic equivalence and finiteness
+of the expectation at each fixed $N$. Translation and scaling give
+the same bound multiplied by $\sigma_c^2$ within that type, also
+when $\sigma_c=0$. Couple within each nonempty type and multiply
+its bound by $N/n$. There are at most four types, giving
+\[
+ \Ebb W_2^2(\widehat\nu_{r,\rm ref},\nu_{r,\rm ref})
+ \le 4C_0\,\sigma_{\max}^2\frac{\log\log(e^e n)}{n},
+ \qquad \sigma_{\max}=\max_c\sigma_c .
+\]
+Equal-index matching of the two empirical measures from different
+initial Gaussian draws gives a Lipschitz constant at most
+$\sigma_{\max}/\sqrt n$ for their distance to $\nu_{r,\rm ref}$,
+by the reverse triangle inequality. Gaussian concentration about its
+expectation proves \eqref{eq:sampling-score-initial}
+\citep[Proposition~5.34]{vershynin2012introduction}.
+\end{proof}
+
+\paragraph{Quantization lower bound.}
+Suppose the unmarked score reference law has density at least $b>0$
+on a cube of volume $V>0$. Write $v_q$ for the volume of the unit
+Euclidean ball in $\R^q$. Balls of radius $(V/(2nv_q))^{1/q}$ about
+the $n$ empirical points cover at most half the cube. Every transport
+plan moves the reference mass in the uncovered part at least that
+radius. Projection onto the unmarked scores is $1$-Lipschitz, so
+\begin{equation}\label{eq:sampling-score-quantization}
+ W_2^2(\widehat\nu_{r,\rm ref},\nu_{r,\rm ref})
+ \ge \frac{bV}{2}\left(\frac{V}{2nv_q}\right)^{2/q}.
+\end{equation}
+For example, fix $B>0$ and suppose all forward standard deviations
+lie in $[s_-,s_+]$ with $s_->0$, including the terminal score. If the
+absolute conditional means of $r^t$ given earlier row scores are
+bounded by $M_B$ when those scores lie in the cube, the reference
+density on $[-B,B]^q$ is at least
+\[
+ b=(2\pi)^{-q/2}s_+^{-q}
+       \exp\!\left(-\frac{q(B+M_B)^2}{2s_-^2}\right).
+\]
+This is the product of the lower bounds on the conditional normal
+densities in \eqref{eq:refq}, and the same lower bound applies to
+their mixture over types. With uniform $b,V$, the score sampling
+power $n^{-1/q}$ for $q>4$ is therefore sharp for a full-dimensional
+reference.
+
+\subsection{Weight transport with nested interpolation kernels}
+\label{app:multiscale-weight}
+\begin{proof}[Proof of \eqref{eq:sampling-weight-multiscale}]
+Scale all weight paths by $B_w^{-1}$ for the expectation bound. In this
+proof $F_k$ denotes the scaled path and $a_k=\Ebb F_k$. Then the stacked
+Gaussian map is $1$-Lipschitz, and $d^{-1}\sum_k\|a_k\|^2\le1$.
+Gaussian Lipschitz concentration and Poincar\'e give
+$\Ebb\|F_k-a_k\|^2\le p$ and $\Ebb\|F_k-a_k\|^4\le16p^2$.
+
+Consider a deterministic set of indices $I$ of mass $\rho=|I|/d>0$.
+Clip each path to $[-R,R]^p$ with radius $R>0$. The empirical and mean
+measures restricted to $I$ are subprobabilities of mass $\rho$. For
+$j\ge0$, let $\mathcal V_j$ be the vertices of the regular grid of width
+$h_j=2R2^{-j}$ on the box. On this box use the kernel
+\[
+ K_j(x,v)=\prod_{i=1}^p(1-|x_i-v_i|/h_j)_+,\qquad v\in\mathcal V_j.
+\]
+Its weights sum to one. For $v\in\mathcal V_j$, the function
+$K_j(\cdot,v)$ is multilinear on each grid cell at the next level. Thus
+\[
+ K_j(x,v)=\sum_{u\in\mathcal V_{j+1}}K_{j+1}(x,u)K_j(u,v).
+\]
+Let $D_j$ be the sum of the absolute differences of the two clipped
+grid masses at the vertices of level $j$.
+
+At depth $H$, put both measures on the grid by their kernels and
+match common mass at the same vertex. Move the remaining positive and
+negative masses to level $H-1$ using $K_{H-1}$ on the vertices.
+After moving and before matching at each level, the signed difference
+is exactly the signed difference of the grid masses at that level,
+by the kernel identity. Repeat at each level $j$ until reaching level
+zero, then match any remaining positives and negatives arbitrarily.
+The path of each endpoint first goes to a vertex at depth $H$ and
+then to vertices of coarser grids. The endpoint lies within distance
+$\sqrt p\sum_{j'=j}^H h_{j'}\le2\sqrt p h_j$ of its level-$j$ vertex.
+Consequently squared distance between two endpoints first matched
+at level $j<H$ is at most $16p h_j^2$, and their total mass is at most
+$D_{j+1}/2$. At depth $H$ the total mass is at most $\rho$, giving
+a cost that tends to zero as $H\to\infty$. The final arbitrary
+part costs at most $4pR^2D_0/2$ because both endpoints are in
+the box. Keeping the endpoints associated with their kernel paths
+makes this a coupling of the clipped measures. Combining its costs
+and sending $H$ to infinity gives
+\begin{equation}\label{eq:multiscale-weight-transport}
+ W_{2,\rho}^2\le 128pR^2\sum_{j\ge0}4^{-j}D_j ,
+\end{equation}
+where $W_{2,\rho}^2$ is the minimum quadratic cost between the clipped
+subprobabilities.
+
+For each $v\in\mathcal V_j$, the empirical grid mass as a function
+of the stacked Gaussian input is
+$S_v=d^{-1}\sum_{k\in I}K_j(\operatorname{clip}_R(F_k),v)$.
+Each summand is locally zero outside the closed support of
+$K_j(\cdot,v)$ and has a Lipschitz constant $\sqrt p/h_j$ in its
+path argument. By Cauchy--Schwarz on the active indices and the
+stacked $1$-Lipschitz bound, the squared gradient of $S_v$ is bounded
+almost everywhere by $p/(d^2 h_j^2)$ times the count of indices
+in that closed support. At most $3^p$ closed supports contain any
+one clipped path. Gaussian Poincar\'e gives
+$\sum_v\Var(S_v)\le p3^p\rho/(dh_j^2)$. There are at most
+$2^p2^{pj}$ vertices. Therefore
+\[
+ \Ebb D_j\le
+  2\rho\min\left\{1,\frac{\kappa_p2^{(p/2+1)j}}{\sqrt{d\rho R^2}}\right\}.
+\]
+For $a=p/2+1>2$ and $u>0$, splitting the geometric series at
+$\lfloor(\log_2(1/u))/a\rfloor$ when $u<1$ gives
+\[
+ \sum_{j\ge0}4^{-j}\min\{1,u2^{aj}\}
+ \le \left(\frac1{1-2^{2-a}}+\frac43\right)u^{2/a}.
+\]
+When $u\ge1$, the sum is $4/3$, which obeys the same bound.
+It follows from \eqref{eq:multiscale-weight-transport} that
+\begin{equation}\label{eq:multiscale-weight-band}
+ \Ebb W_{2,\rho}^2\le
+ 256p A_p\kappa_p^{4/(p+2)}
+     d^{-2/(p+2)}(\rho R^2)^{p/(p+2)} .
+\end{equation}
+
+Put $R_0=\sqrt{8\log(ed)}$ and $K=\lceil(\log_2 d)/(p+2)\rceil$.
+Group the indices by the deterministic means into $I_0=\{k:\|a_k\|\le R_0\}$
+and $I_\ell=\{k:2^{\ell-1}R_0<\|a_k\|\le 2^\ell R_0\}$ for
+$1\le\ell\le K$. An omitted index has $\|a_k\|>2^K R_0$.
+Match each omitted path to its own marginal law with mass $1/d$.
+The expected cost of this part is at most
+$2p(2^KR_0)^{-2}\le 2p\,d^{-2/(p+2)}$. In band $\ell$,
+write $\rho_\ell=|I_\ell|/d$ and clip to a box of radius
+$2^{\ell+1}R_0$. Clipping occurs only if
+$\|F_k-a_k\|_\infty>R_0$, and the displacement has norm at most
+$\|F_k-a_k\|$. The expected squared clipping cost of any path is
+at most $4p\sqrt{2p}\,e^{-R_0^2/4}$, by Cauchy--Schwarz using the
+fourth moment and the coordinate Gaussian tail. This applies to the
+empirical side and the mean side. In each band the squared cost of
+the clipping, clipped transport and inverse clipping is bounded by
+three times the sum of squared costs. Summing over bands, the clipping
+cost is thus at most $24p\sqrt{2p}(ed)^{-2}$ in expectation.
+
+Since $d^{-1}\sum_k\|a_k\|^2\le1$, we have
+$\sum_{\ell=1}^K\rho_\ell(2^{\ell+1}R_0)^2\le16$.
+Keep the central band separate. Its contribution to the sum of the
+rescaled bounds in \eqref{eq:multiscale-weight-band} is at most
+$(4R_0^2)^{p/(p+2)}$. H\"older's inequality bounds the corresponding
+sum over the other bands by $16^{p/(p+2)}K^{2/(p+2)}$.
+Use $4R_0^2=32\log(ed)$ and
+$K\le (1+[(p+2)\log 2]^{-1})\log(ed)$. Since $p\ge3$, both terms are
+bounded by a constant times $\log^{p/(p+2)}(ed)$. In scaled units this
+gives
+$\Ebb W_2^2\le\widetilde C_p^{\,2}d^{-2/(p+2)}\log^{p/(p+2)}(ed)$.
+In original units, the empirical distance to its
+deterministic mean law is $L/\sqrt d$-Lipschitz in the Gaussian
+inputs by equal-index matching. Gaussian concentration about its
+expectation proves \eqref{eq:sampling-weight-multiscale}.
+\end{proof}
+
+\subsection{Single-grid weight bound}
+With the inputs of \Cref{ass:sampling}, with probability at least
+$1-\beta_w$,
+\begin{align}
+ W_2(\widehat\nu_{w,\rm ref},\nu_{w,\rm ref})
+ &\le C_p B_w d^{-1/[2(p+5)]}+L\sqrt{2\log(1/\beta_w)/d},
+ \label{eq:sampling-weight}\\
+ C_p^2&=160p^2+12p+50p^{3/2}18^{p/2}.\notag
+\end{align}
+
+\subsection{Single-grid score bounds with numerical constants}
+\label{app:single-grid-score}
+With the inputs of \Cref{ass:sampling}, the following alternatives
+hold at confidence $1-\beta_r$.
+
+The fourth-moment bound
+\begin{align}
+ W_2(\widehat\nu_{r,\rm ref},\nu_{r,\rm ref})
+ &\le C'_q B_r\beta_r^{-1/2}n^{-1/[2(q+4)]},
+ \label{eq:sampling-score}\\
+ (C'_q)^2&=5(2+2q+4q3^{q/2})\notag
+\end{align}
+holds with probability at least $1-\beta_r$.
+
+Under \eqref{eq:score-path-exp}, with $R=\sqrt{\log(4n/\beta_r)}$ and
+$M=\lceil2n^{1/(q+4)}\rceil$,
+\begin{align}
+ &W_2^2(\widehat\nu_{r,\rm ref},\nu_{r,\rm ref}) \notag\\
+ &\quad\le 5J^2\left[
+ 4e^{-R^2/2}+\frac{8qR^2}{M^2}
+ +4qR^2\left(\frac{M^{q/2}}{\sqrt n}+
+                  \sqrt{\frac{\log(2/\beta_r)}{2n}}\right)\right].
+ \label{eq:sampling-score-log}
+\end{align}
+Each score radius is valid at probability at least $1-\beta_r$.
+Another single-grid bound under the exponential moment condition is given
+in \eqref{eq:sampling-score-exp}.
+
+
+\subsection{Alternative exponential-moment radius}
+With the inputs of \Cref{lem:ref-sampling} and under
+\eqref{eq:score-path-exp}, the following bound also holds with
+probability at least $1-\beta_r$:
+\begin{align}
+ W_2(\widehat\nu_{r,\rm ref},\nu_{r,\rm ref})
+ &\le \sqrt{5(8+8q+16q3^{q/2})}\,J
+    \sqrt{\log(en)/\beta_r}\,n^{-1/(q+4)}
+ \label{eq:sampling-score-exp}
+\end{align}
+
+\begin{proof}[Proof of the weight and single-grid bounds]
+\textit{Weight coordinates.}
+Scale all marked feature paths by \(B_w^{-1}\) for the expectation
+calculation, and write \(F_k\) for the scaled variables in this proof.
+The joint Gaussian map is now 1-Lipschitz and
+\(d^{-1}\sum_k\|a_k\|^2\le1\), where \(a_k=\Ebb F_k\). Each
+centered scalar entry has variance at most one by Gaussian Poincaré. The
+ordinary two-sided Gaussian Lipschitz tail gives fourth moment at most
+\(16\), by integration. In particular, \[
+\Ebb\|F_k-a_k\|^2\le p,\qquad
+\Ebb\|F_k-a_k\|^4\le16p^2 .
+\] The Gaussian tail used here and for the last concentration step
+applies to real-valued Lipschitz functions of a vector of independent
+standard normals, with no input dimension factor.
+\citep[Proposition 5.34]{vershynin2012introduction}.
+
+
+\noindent 
+\textbf{Split off large means.} Write \(R=d^{1/[2(p+5)]}\) and retain
+  \(I=\{k:\|a_k\|\le R\}\). The excluded fraction is at most \(R^{-2}\).
+  For each excluded \(k\), match the observed \(F_k\) to its marginal
+  law at the same index, with mass \(1/d\). The expectation of this
+  plan's cost is
+  \(2d^{-1}\sum_{k\notin I}\Ebb\|F_k-a_k\|^2\le 2p/R^2\). This
+  prices centered fluctuations even when an excluded mean carries
+  macroscopic energy. The two retained submeasures have the same mass
+  \(|I|/d\). In what follows each retained index also has mass \(1/d\).
+  The square root of optimal quadratic transport cost on equal-mass
+  submeasures obeys the triangle inequality by scaling to a probability
+  measure. A zero-mass part contributes zero.
+
+\noindent 
+\textbf{Clip and round retained paths.} Clip coordinatewise to
+  \(C=[-2R,2R]^p\). On \(I\), clipping can only occur when
+  \(\|F_k-a_k\|>R\), and the displacement is at most \(\|F_k-a_k\|\).
+  Thus the expected total squared clipping cost on each side is at most
+  \(16p^2/R^2\). Divide each edge into \(M=\lceil4R^2\rceil\) intervals
+  of length \(\ell=4R/M\), so \(4/(5R)\le\ell\le1/R\).
+  The grid consists of the vertices $v=(-2R+j_a\ell)_{a=1}^p$,
+  $j_a\in\{0,\ldots,M\}$. Use the kernel
+  \[
+   K(x,v)=\prod_{a=1}^p
+     \left(1-\frac{|\operatorname{clip}_{2R}(x)_a-v_a|}{\ell}\right)_+ .
+  \]
+  The one-dimensional weights sum to one, so their tensor product
+  sums to one. Each used vertex is within distance $\sqrt p\,\ell$
+  of the clipped path, giving a rounding cost at most $p\ell^2$
+  on each side. The expected grid masses are obtained by applying
+  this kernel to the mean measure.
+
+\noindent 
+\textbf{Concentrate the masses for dependent coordinates.} For a grid
+  vertex \(v\), write
+  \(S_v=d^{-1}\sum_{k\in I}b_v(\operatorname{clip}(F_k))\) for its mass.
+  Each interpolation weight \(b_v\) is Lipschitz with constant
+  \(\sqrt p/\ell\) and support in \(\{x:\|x-v\|_\infty\le\ell\}\). At
+  every point of differentiability in the Gaussian inputs, \[
+  \|\nabla S_v\|^2\le \frac{p}{d^2\ell^2}
+  \#\{k\in I:\|\operatorname{clip}(F_k)-v\|_\infty\le\ell\}.
+  \] Indeed, for sufficiently small displacements all indices outside
+  the closed support stay outside. Apply the scalar Lipschitz bound
+  inside that support, then Cauchy--Schwarz on those indices and the
+  1-Lipschitz property of the whole path map. This also bounds the local
+  slope where clipping or interpolation has a corner. At most \(3^p\)
+  closed supports contain any given clipped point. Gaussian Poincaré
+  therefore gives \(\sum_v\Var(S_v)\le p3^p/(d\ell^2)\). A
+  short proof of the inequality used here takes \(Z,Z'\) independent
+  standard normal vectors, differentiates
+  \(\Ebb f(Z)f(tZ+\sqrt{1-t^2}Z')\) on \(0<t<1\), and uses Gaussian
+  integration by parts. The derivative is
+  \(\Ebb\langle\nabla f(Z),\nabla f(tZ+\sqrt{1-t^2}Z')\rangle\).
+  Integration from zero to one and Cauchy--Schwarz give
+  \(\Var f\le\Ebb\|\nabla f\|^2\), first for smooth
+  functions, then by mollification and truncation for locally Lipschitz
+  functions with square-integrable values and gradients.
+
+\noindent 
+\textbf{Transport on the grid.} Couple common mass at each vertex and
+  move the excess at a squared cost bounded by the squared diameter
+  \(16pR^2\) times \(\tfrac12\sum_v|S_v-\Ebb S_v|\). There are at
+  most \((6R^2)^p\) vertices. Cauchy--Schwarz and the variance bound give the
+  expected grid cost bound \[
+  8pR^2(6R^2)^{p/2}\frac{\sqrt{p3^p}}{\sqrt d\,\ell}
+  \le 10p^{3/2}18^{p/2}\frac{R^{p+3}}{\sqrt d}
+  =10p^{3/2}18^{p/2}R^{-2}.
+  \] The retained transport has five legs (clipping, rounding, grid
+  transport, inverse rounding, inverse clipping). Its squared cost is at
+  most five times the sum of the five squared costs. Adding the
+  excluded-coordinate plan proves \(\Ebb W_2^2\le C_p^2 R^{-2}\) for
+  the scaled paths.
+
+\noindent 
+\textbf{Pass from mean to probability.} In the original units the
+  expectation of the distance is at most \(C_p B_w/R\). As a function of
+  the feature Gaussian vector the distance to the deterministic target
+  is \(L/\sqrt d\)-Lipschitz, by the triangle inequality and equal-index
+  matching of two sets of feature outputs. The one-sided Gaussian tail
+  about the mean proves \eqref{eq:sampling-weight}. For \(L=0\), all
+  paths are deterministic and the true distance is zero.
+
+
+\medskip
+\noindent\textit{Score rows.}
+Divide score vectors by \(B_r\). Keep the discrete marks fixed
+throughout, and transport within each type. The path fourth moment
+averaged over rows is now at most one. Put \(R=n^{1/[2(q+4)]}\) and clip
+to \([-R,R]^q\). The expected squared clipping cost for each measure is
+at most \(1/R^2\) by the fourth moment bound, since
+\(\|x-\operatorname{clip}_R(x)\|^2\le \|x\|^4/R^2\). Let
+$M=\lceil2n^{1/(q+4)}\rceil$ and $\ell=2R/M$. The cell intervals
+are $[-R+j\ell,-R+(j+1)\ell)$ for $0\le j<M$, with the last
+interval closed on the right. For the cell with multi-index
+$(j_a)_{a=1}^q$, the grid point is $v=(-R+(j_a+\tfrac12)\ell)_{a=1}^q$.
+The kernel $K(x,v)$ indicates that $\operatorname{clip}_R(x)$ lies
+in this cell. Thus the squared rounding cost is at most $q\ell^2$,
+which is at most $q/R^2$ for this choice of $R,M$.
+
+Let \(S_v\) denote the empirical mass of a marked cell including both
+marks. The number of cells across the four strata is at most \(4M^q\).
+The independent summands give \(\sum_v\Var(S_v)\le1/n\)
+because the cell indicators for a given row sum to one. The empirical
+and expected masses within each stratum are identical in aggregate, so
+unmatched cell masses can be coupled within stratum at squared movement
+cost at most \(4qR^2\) per unit mass. Their expected total unmatched
+mass is at most \((4M^q/n)^{1/2}/2\). The expected grid cost is
+therefore at most \(4q3^{q/2}/R^2\). The same five-leg inequality as
+above gives \(\Ebb W_2^2\le(C_q')^2B_r^2/R^2\) after restoring
+units. This upper bound uses a plan with exactly matched marks, so
+rescaling scores restores its cost by the factor \(B_r^2\) for any
+choice of fixed Euclidean scaling of the marks. Markov's inequality
+proves \eqref{eq:sampling-score}.
+
+\textbf{Exponential-moment bound.} If
+\(n^{-1}\sum_i\Ebb\exp(\|x_i\|^2/J^2)\le2\), one may use the score
+scale \(J\), \(R=2\sqrt{\log(en)}\), and the same number \(M\) of bins
+per edge. The two expected clipping costs in scaled units are each
+bounded by \(4e^{-R^2/2}\), using
+\(u\,\mathbf1_{\{u>R^2\}}\le2e^{u-R^2/2}\) for \(u=\|x_i/J\|^2\). The
+rounding and grid estimates are at most \(qR^2 n^{-2/(q+4)}\) per
+rounding and \(4q3^{q/2}R^2 n^{-2/(q+4)}\) for the grid. Apply
+the five-leg inequality and Markov's inequality to obtain
+\eqref{eq:sampling-score-exp}.
+
+\textbf{Logarithmic confidence dependence.}
+Use the score scale $J$, $R=\sqrt{\log(4n/\beta_r)}$ and the same
+$M$. By \eqref{eq:score-path-exp} and a union bound, the probability of
+any empirical clipping is at most
+\[
+ \sum_i\Pbb(\|x_i/J\|>R)\le 2n e^{-R^2}=\beta_r/2 .
+\]
+The squared clipping cost for the deterministic target is bounded by
+$4e^{-R^2/2}$ as above. Write $s=\frac12\sum_v|S_v-\Ebb S_v|$ with
+the sum over all marked cells. Replacing a single row moves at most
+$1/n$ mass between two cells and changes $s$ by at most $1/n$.
+The independent-row bounded differences estimate therefore gives
+\[
+ \Pbb(s>\Ebb s+u)\le \exp(-2nu^2),\qquad u>0.
+\]
+Indeed, the conditional expectations of $s$ as rows are revealed
+form a martingale. Each increment has conditional range of length
+at most $1/n$, by averaging over the unrevealed independent rows.
+The centered logarithmic moment generating function of such an
+increment is bounded by $\lambda^2/(8n^2)$: its second derivative
+is the variance under exponential tilt, at most $1/(4n^2)$ for a
+variable in this range. Iterating the moment bound and optimizing
+exponential Markov gives the displayed inequality. Since
+$\Ebb s\le M^{q/2}/\sqrt n$, use
+$u=\sqrt{\log(2/\beta_r)/(2n)}$ and intersect with the no-clipping
+event. The two rounding legs each cost at most $4qR^2/M^2$ and the
+grid leg costs at most $4qR^2s$. The five-leg estimate and restoration
+of the scale $J$ give \eqref{eq:sampling-score-log}.
+
+At fixed \(T\) and fixed finite reference coefficients every row
+path obeys \(\|x_i\|\le D(1+\sum_{t=0}^T|Z_i^t|)\) for a deterministic
+\(D\) uniform over the four types. This follows directly from the
+reference's scalar linear recurrence and uniform linear growth of the
+residual even at its jumps. A sufficiently large \(J\) depending only on
+\(D,T\) exists by the Gaussian square moment generating function. For
+deteriorating geometry the bound uses the actual \(D\) or \(J\). To
+compute one admissible \(J\), Cauchy--Schwarz gives
+\((1+\sum_t|Z_i^t|)^2\le(q+1)(1+\sum_t|Z_i^t|^2)\); choose \(J\) so
+\(a=D^2(q+1)/J^2<1/2\) and \(e^a(1-2a)^{-q/2}\le2\).
+
+\end{proof}

@@ -1,0 +1,51 @@
+\section{Exact Gaussian conditioning}\label{app:conditioning}
+
+\begin{lemma}[Conditional transcript]\label{lem:transcript}
+The construction \eqref{eq:forward}--\eqref{eq:backward} has the same
+joint trajectory law as \eqref{eq:recursion}, including the revealed
+products. The conditional kernels are valid at arbitrary exact
+history rank.
+\end{lemma}
+
+\begin{proof}
+For one block, the past products reveal
+\(U_c\Omega=\sqrt d\,Q\) and \(U_c^\top G=\sqrt n\,P\).
+The space of unrevealed directions in the Frobenius space of
+\(n_c\times d\) matrices is
+\[
+ \{D:D\Omega=0,\ D^\top G=0\}
+ =\{(I-\Pi_G)D(I-\Pi_\Omega):D\in\R^{n_c\times d}\}.
+\]
+The map on the right is the Frobenius orthogonal projection onto
+this space. The matrix
+\(U_c\Pi_\Omega+\Pi_GU_c(I-\Pi_\Omega)\) matches both revealed products,
+is orthogonal to the unrevealed directions, and is determined by
+the transcript. It is the conditional mean. The centered conditional
+matrix has the distribution of
+\((I-\Pi_G)\widetilde U_c(I-\Pi_\Omega)\) for an independent standard
+Gaussian matrix \(\widetilde U_c\).
+
+This Gaussian calculation applies successively. The initial law is a
+product over the blocks. At each reveal the query is fixed conditional
+on the preceding transcript and each block supplies linear products
+of its own matrix. Conditioning preserves the product form over the
+unrevealed parts of the blocks. The next deterministic update is a
+function of the revealed quantities. Induction therefore gives the
+stated conditional law at each stage of the adaptive recursion.
+
+For the forward product, regress \(\omega^t\) on \(\Omega\) and denote
+its orthogonal residual by \(u^t\). Multiplying the known conditional
+mean by \(\omega^t/\sqrt d\) gives \(Q\alpha^t\) and
+\(\delta^{-1/2}G\langle G,G\rangle_{I_{n_c}/n}^{\dagger}
+\langle P,u^t\rangle_{I_d/d}\).
+The independent rows of \(\widetilde U_cu^t/\sqrt d\) have channel
+covariance \(\langle u^t,u^t\rangle_{I_d/d}\). Multiplying on the
+left by \(I-\Pi_G\) gives the final term in \eqref{eq:forward}.
+After this reveal, replace \(\Omega,Q\) by \(\Omega_+,Q_+\), transpose
+the conditional matrix, and apply it to \(g^t/\sqrt n\). This gives
+\eqref{eq:backward}, with channel covariance
+\(\langle v^t,v^t\rangle_{I_{n_c}/n}\) and left projection
+\(I-\Pi_{\Omega_+}\). A fresh Gaussian matrix can realize each
+conditional kernel. Sequential sampling with these kernels gives the
+same joint law as the original transcript, proving the lemma.
+\end{proof}

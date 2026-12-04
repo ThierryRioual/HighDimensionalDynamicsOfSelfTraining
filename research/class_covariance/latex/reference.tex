@@ -1,0 +1,110 @@
+\subsection{Exact copy and Gaussian-driven reference}\label{sec:ref}
+In the original model the same $U_c$ appears at every time in
+\eqref{eq:queries}. We construct two trajectories on a common probability
+space with independent $h_c^t\sim N(0,I_{n_c})$ and
+$k_c^t\sim N(0,I_d)$ across classes, times, and sides, where
+$n_c=\#\{i:Y_i=c\}$. Each trajectory starts at the deterministic $b^0,w^0$.
+Use hats locally for the exact copy of the learner and suppress the
+reference subscript on the other trajectory. In each block, $\Omega,G,Q,P$
+stack the columns $\omega_c^s,g_c^s,q_c^s,p_c^s$ for $s<t$.
+The dimensions of $\Omega,P$ are $d\times t$ and those of $G,Q$ are
+$n_c\times t$. A subscript $+$ appends the current column, and $\Pi_H$
+is the orthogonal projector onto the column space of $H$.
+For the two trajectories use the respective brackets
+\begin{equation}\label{eq:bracket-conventions}
+ \langle F,H\rangle_w=\frac{F^\top H}{d},\quad
+ \langle F,H\rangle_c=\frac{F^\top H}{n},\quad
+ [F,H]_w=\frac{\Ebb F^\top H}{d},\quad
+ [F,H]_c=\frac{\Ebb F^\top H}{n}.
+\end{equation}
+The subscript $c$ restricts both columns to the row block, with
+denominator $n$ in every block. Empty histories contribute zero.
+
+\paragraph{Exact trajectory on the coupling space.}
+Suppress $c$ in the history notation. Given the transcript before the
+forward reveal, set $\widehat\omega_c^t=\Sigma_c^{1/2}\widehat w^t$ and use
+\begin{align}
+ \widehat\alpha
+ &=\langle\widehat\Omega,\widehat\Omega\rangle_w^\dagger
+       \langle\widehat\Omega,\widehat\omega^t\rangle_w,
+ & \widehat u&=\widehat\omega^t-\widehat\Omega\widehat\alpha,\notag\\
+ \widehat q^t
+ &=\widehat Q\widehat\alpha
+  +\delta^{-1/2}\widehat G\langle\widehat G,\widehat G\rangle_c^\dagger
+       \langle\widehat P,\widehat u\rangle_w
+  +\frac{\|\widehat u\|}{\sqrt d}(I-\Pi_{\widehat G})h_c^t .
+ \label{eq:forward}
+\end{align}
+The superscript $\dagger$ denotes the Moore--Penrose inverse. Use
+$\widehat r_i^t=\widehat b^t+Y_i\mu^\top\widehat w^t/d+\widehat q_i^t$
+and $\widehat g_i^t=f_{Y_i,\Delta_i}(\widehat r_i^t)$. After all forward
+products have been revealed, use
+\begin{align}
+ \widehat\beta
+ &=\langle\widehat G,\widehat G\rangle_c^\dagger
+      \langle\widehat G,\widehat g^t\rangle_c,
+ & \widehat v&=\widehat g^t-\widehat G\widehat\beta,\notag\\
+ \widehat p^t
+ &=\widehat P\widehat\beta
+   +\sqrt\delta\,\widehat\Omega_+
+       \langle\widehat\Omega_+,\widehat\Omega_+\rangle_w^\dagger
+       \langle\widehat Q_+,\widehat v\rangle_c
+   +\frac{\|\widehat v\|}{\sqrt n}(I-\Pi_{\widehat\Omega_+})k_c^t .
+ \label{eq:backward}
+\end{align}
+The parameter updates are \eqref{eq:sample}--\eqref{eq:weight} with all
+trajectory quantities hatted. In particular they use the realized signed
+and unsigned feedbacks $Y^\top\widehat g^t/n$ and $\1^\top\widehat g^t/n$.
+Lemma~\ref{lem:exact} proves that these kernels give the original joint
+trajectory law, including the revealed products. The fresh Gaussian
+vectors in this representation sample the unrevealed part of the
+original design conditional on the transcript.
+
+\paragraph{Reference trajectory on the same space.}
+Set $\omega_c^t=\Sigma_c^{1/2}w^t$ and $m^t=[\mu,w^t]_w$.
+The reference forward equations use
+\begin{align}
+ \alpha&=[\Omega,\Omega]_w^{-1}[\Omega,\omega^t]_w,
+ & u&=\omega^t-\Omega\alpha, \nonumber\\
+ q^t&=Q\alpha+
+ \delta^{-1/2}G[G,G]_c^{-1}[P,u]_w+
+ \sqrt{[u,u]_w}\,h_c^t. \label{eq:refq}
+\end{align}
+Set $r_i^t=b^t+Y_i m^t+q_i^t$ and apply \eqref{eq:residual} to obtain
+$g^t$. In each class set
+\begin{align}
+ \beta&=[G,G]_c^{-1}[G,g^t]_c,
+ & v&=g^t-G\beta,\nonumber\\
+ p^t&=P\beta+
+ \sqrt\delta\,\Omega_+[\Omega_+,\Omega_+]_w^{-1}[Q_+,v]_c+
+ \sqrt{[v,v]_c}\, k_c^t .\label{eq:refp}
+\end{align}
+Use ordinary inverses on the nonempty positive definite Grams. At $t=0$
+the forward equation is defined also for $\omega_c^0=0$. Both processes
+use the same residual map and denominators $n,N,M$. The reference
+parameter updates are
+\begin{align}
+ b^{t+1}&=b^t-\eta\,\Ebb(\1^\top g^t)/n,\notag\\
+ w^{t+1}&=w^t-\eta\left(
+ \lambda j'(w^t)+\mu\,\Ebb(Y^\top g^t)/n
+  +\delta^{-1/2}\sum_c\Sigma_c^{1/2}p_c^t\right).
+ \label{eq:ref-update}
+\end{align}
+All new coefficients use objects already defined in the current or an
+earlier half-step. In particular the $Q_+$ in \eqref{eq:refp} includes
+the current forward field. Both trajectories stop after the time-$T$
+forward reveal. Their initial scores agree on the shared Gaussian draws.
+
+These equations specify the entire joint law over time. The reference
+scales and memory coefficients are deterministic, and its Gaussian
+innovations are independent across half-steps. Nonlinear updates can give
+non-Gaussian trajectory laws. For example, the
+fresh part of the weight step has conditional covariance
+$\eta^2\delta^{-1}\sum_c[v_c,v_c]_c\Sigma_c$ given the feature past,
+where $v_c$ is the class residual regression error. Unconditional
+cross-time moments follow by applying the brackets to the recursions.
+The row recursion acts on each row's own normals, so row paths are
+independent with a common law within each type. The feature recursion can
+couple coordinates through both covariance operators. Evaluating its
+deterministic brackets can require Gaussian integration and operator
+applications in dimension $d$.

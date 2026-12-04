@@ -1,0 +1,85 @@
+\subsection{Quantitative comparison through covariance regularization}
+
+Write $X^{(\tau)}$ for the design with each $\Sigma_c$ replaced by
+$\Sigma_c+\tau I_d$ and with the same Gaussian rows in the design.
+Let $\widehat\nu_{w,\rm ref}^{(\tau)},\widehat\nu_{r,\rm ref}^{(\tau)}$
+be its empirical reference measures. Fix a deterministic $0<\tau\le1$.
+
+\begin{proposition}[Finite-confidence ridge transfer]\label{prop:quant-ridge}
+Let $\beta_U+\beta_{\rm band}+\beta_{\rm coup}\le\beta$ with positive
+budgets. For deterministic bandwidths $\gamma_t>0$
+at $t<T$, let $b_t^{\rm orig}(\gamma_t)$ satisfy
+\begin{equation}\label{eq:original-band-quantile}
+ \Pbb\left(
+ \frac1M\sum_{\Delta_i=0}
+ \1_{\{\min_{\kappa\in\{\kappa_-,\kappa_+\}}|r_i^t-\kappa|\le\gamma_t\}}
+ > b_t^{\rm orig}(\gamma_t)\right)\le \beta_{\rm band}/T.
+\end{equation}
+There are no band conditions at $T=0$. Let $D_t^{(\tau)},R_t^{(\tau)}$
+be the perturbation budgets \eqref{eq:ridge-radius} below. If
+\Cref{thm:quant} applies to the ridge design at confidence
+$1-\beta_{\rm coup}$ with tracking budgets $E_t(\tau),R_t(\tau)$,
+then on a coupling, with probability at least $1-\beta$,
+\begin{equation}\label{eq:ridge-main}
+\begin{aligned}
+ W_2(\widehat\nu_w,\widehat\nu_{w,\rm ref}^{(\tau)})
+ &\le \left\{\sum_{t=0}^T(D_t^{(\tau)}+E_t(\tau))^2\right\}^{1/2},\\
+ W_2(\widehat\nu_r,\widehat\nu_{r,\rm ref}^{(\tau)})
+ &\le \left\{\sum_{t=0}^T(R_t^{(\tau)}+R_t(\tau))^2\right\}^{1/2}.
+\end{aligned}
+\end{equation}
+Alternatively let $B_{w,1}^{(\tau)},B_{r,1}^{(\tau)}$ be the
+applicable radii of \Cref{thm:weighted} or \Cref{lem:score-rematch-finite}
+for the ridge design at confidence $1-\beta_{\rm coup}$. Then on
+a coupling at confidence $1-\beta$,
+\begin{align}
+ W_2(\widehat\nu_w,\widehat\nu_{w,\rm ref}^{(\tau)})
+ &\le \left\{\sum_{t=0}^T(D_t^{(\tau)})^2\right\}^{1/2}
+       +B_{w,1}^{(\tau)},\notag\\
+ W_2(\widehat\nu_r,\widehat\nu_{r,\rm ref}^{(\tau)})
+ &\le \left\{\sum_{t=0}^T(R_t^{(\tau)})^2\right\}^{1/2}
+       +B_{r,1}^{(\tau)}.
+ \label{eq:ridge-mixed}
+\end{align}
+The original covariance pair is allowed to be any bounded positive
+semidefinite pair. The cutoff-band input is for the original learner.
+With additional sampling budgets, the same statement gives comparison
+to the deterministic moving ridge references.
+\end{proposition}
+
+For \Cref{prop:quant-ridge} define the design bounds
+\begin{gather*}
+ K_U=\left\{\sum_c
+  (\sqrt{n_c/n}+\sqrt{d/n}+\sqrt{2\log(2/\beta_U)/n})^2\right\}^{1/2},\\
+ K_0=\|\mu\|/\sqrt d+\sqrt A K_U,\qquad
+ K_\tau=\|\mu\|/\sqrt d+\sqrt{A+\tau}K_U .
+\end{gather*}
+Let $A_0=|b^0|+\|w^0\|/\sqrt d$ and
+\[
+ A_{t+1}=A_t+\eta\lambda(|j'(0)|+L_j A_t)
+          +\eta(1+K_0)C_f\{1+(1+K_0)A_t\}.
+\]
+Start at $D_0^{(\tau)}=0$. For $t<T$ calculate the weight perturbation
+after the score perturbation. The terminal score uses the first line
+at $t=T$.
+\begin{align}
+ R_t^{(\tau)}&=(1+K_\tau)D_t^{(\tau)}+K_U\sqrt\tau\,A_t,\notag\\
+ D_{t+1}^{(\tau)}
+ &= (1+\eta\lambda L_j)D_t^{(\tau)}
+  +\eta K_U\sqrt\tau\,C_f\{1+(1+K_0)A_t\}\notag\\
+ &\quad+\eta(1+K_\tau)\left\{L_f R_t^{(\tau)}+
+ J_f\sqrt{(M/n)b_t^{\rm orig}(\gamma_t)+(R_t^{(\tau)}/\gamma_t)^2}\right\}.
+ \label{eq:ridge-radius}
+\end{align}
+Set the contribution in braces on the last line to zero at $R_t^{(\tau)}=0$.
+
+If the original band quantiles are bounded by $C\gamma^a+\xi$ for $a>0$
+at small bandwidths, choose $\gamma_t=(R_t^{(\tau)})^{2/(a+2)}$ when the
+radius is positive. For bounded design and growth envelopes the
+original-to-perturbed part alone is then of order at most
+$(\sqrt\tau+\sqrt\xi)^{(a/(a+2))^T}$ at the allocated confidence, whenever
+the radii and bandwidths are in this small-error range. A numerical
+rate to the ridge reference uses the chosen comparison theorem at
+the same $\tau$, including its geometry-dependent constants.
+Any ridge schedule in this
+bound can be selected using deterministic inputs before sampling.

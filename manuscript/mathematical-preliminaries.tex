@@ -6,7 +6,10 @@
 
 Let $r\ge1$ be an integer, let $\mathscr P(\mathbb R^r)$ denote the Borel
 probability measures on $\mathbb R^r$, and write $\nu_n\Rightarrow\nu$
-for weak convergence (convergence against bounded continuous functions).
+for weak convergence (convergence against bounded continuous functions). For a measurable map $T:E\to F$ and a probability measure
+$\mu$ on $E$, we denote by $T_\#\mu$ the pushforward measure,
+defined by $T_\#\mu(B):=\mu(T^{-1}(B))$ for every Borel set
+$B\subseteq F$.
 
 \begin{definition}[Wasserstein distance]
 \label{definition:wasserstein-distance}
@@ -107,7 +110,7 @@ $(T,T)_\#\gamma$ couples $T_\#\mu,T_\#\nu$, and
 Taking infima proves the assertion.
 \end{proof}
 
-\subsection{Empirical measures and modes of convergence}
+\subsection{Empirical measures}
 \label{subsec:empirical-measures}
 
 \begin{definition}[Empirical measures]

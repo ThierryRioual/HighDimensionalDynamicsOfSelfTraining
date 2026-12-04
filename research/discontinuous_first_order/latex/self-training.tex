@@ -1,0 +1,304 @@
+\section{Multiclass self-training with class-specific covariances}
+\label{sec:self-training}
+
+\begin{corollary}[Trajectory bounds for multiclass self-training]\label{cor:multiclass}
+Consider the gradient recursion \eqref{eq:multiclass-model}--%
+\eqref{eq:multiclass-update} below with fixed \(K,T\). Under
+\Cref{ass:maps} and the reference history gaps \eqref{eq:history-gaps},
+\Cref{thm:transport-order} applies for every fixed finite \(p\) with
+\(k=K-1\). The score marks are \((Y_i,\Delta_i)\), and the feature
+marks are \((\mu_{1j},\ldots,\mu_{Kj})\). The sampling dimensions and
+type count are
+\begin{equation}\label{eq:self-training-dimensions}
+ D=K+(K-1)(T+1),\qquad q=(K-1)(T+1),\qquad N_{\rm type}\le2K .
+\end{equation}
+For a compatible fixed law, use the input defect
+\eqref{eq:self-training-defect} in the deterministic radii.
+The higher-moment hypothesis for a fixed weight law above order
+two can be supplied directly or by the block specialization below.
+\end{corollary}
+
+Condition on the true labels \(Y_i\in\{1,\ldots,K\}\) and
+the supervision indicators \(\Delta_i\in\{0,1\}\).
+Let \(U_i\) be independent standard Gaussian column vectors in
+\(\R^d\), so \(U_c\) stacks their transposes for \(Y_i=c\).
+The data and the forward queries are
+\begin{equation}\label{eq:multiclass-model}
+ X_i=\frac{\mu_{Y_i}}{\sqrt d}+\Sigma_{Y_i}^{1/2}U_i,\qquad
+ 0\preceq\Sigma_c\preceq AI_d,\qquad
+ \omega_c^t=\Sigma_c^{1/2}w^t .
+\end{equation}
+Take an isometry \(\iota:\R^{K-1}\to\1_K^\perp\subset\R^K\).
+The score in contrast coordinates is
+\[
+ r_i^t=b^t+\frac{(w^t)^\top X_i}{\sqrt d}
+      =b^t+\langle w^t,\mu_{Y_i}\rangle_{I_d/d}
+            +(q_{Y_i}^t)_{i,:}^{\top},
+\]
+and the centered logits are \(\iota(r_i^t)\).
+For example, with a hard logit-gap gate, \(C(r)=a\) when
+\(\iota(r)_a-\iota(r)_b\ge\kappa_a>0\) for all \(b\ne a\),
+and \(C(r)=0\) on rejection. The interfaces are contained in a finite
+set of affine hyperplanes in the contrast coordinates. Other row
+rules satisfying \eqref{eq:jump} are allowed.
+
+Let \(\rho=n^{-1}\sum_i\Delta_i\in(0,1)\), let \(\ell\) denote a
+loss in contrast coordinates in the displays below, and interpret
+\(\nabla_r\ell(0,r)=0\). Write \(J(w)=\sum_j j(w_{j,:}^{\top})\).
+For example, the cross-entropy loss and its contrast gradient are
+\[
+ \ell(y,r)=\log\!\left(\sum_{a=1}^K e^{\iota(r)_a}\right)-\iota(r)_y,
+ \qquad
+ \nabla_r\ell(y,r)=\iota^\top\bigl(\operatorname{softmax}(\iota(r))-e_y\bigr),
+\]
+where \(e_y\) is the \(y\)-th standard basis vector and \(\iota^\top\)
+is the adjoint of the contrast isometry.
+The residual and selection rate are
+\[
+ \begin{aligned}
+ g_i^t&=\frac{\Delta_i}{\rho}\nabla_r\ell(Y_i,r_i^t)
+    +\frac{\pi(1-\Delta_i)}{1-\rho}\nabla_r\ell(C(r_i^t),r_i^t),\\
+ \varepsilon^t&=
+    \frac{\sum_i(1-\Delta_i)\1_{\{C(r_i^t)\ne0\}}}{\sum_i(1-\Delta_i)} .
+ \end{aligned}
+\]
+With the teacher held fixed when computing the step, the gradient
+update in the manuscript's units is
+\begin{equation}\label{eq:multiclass-update}
+ \begin{aligned}
+ b^{t+1}&=b^t-\eta_t\frac1n\sum_i g_i^t,\\
+ w^{t+1}
+ &=w^t-\eta_t\left[
+    \lambda\nabla J(w^t)
+   +\frac1n\sum_i\mu_{Y_i}(g_i^t)^\top
+   +\delta^{-1/2}\sum_{c=1}^K\Sigma_c^{1/2}p_c^t\right].
+ \end{aligned}
+\end{equation}
+Indeed the last two terms in brackets equal
+\(\sqrt d\,X^\top g^t/n\), with \(X\) and \(g^t\) having sample rows.
+The learner computes the observable gradient from the scores and
+observed labels. The split by the true labels in
+\eqref{eq:multiclass-update} is an identity for analysis. The same
+observations are used after every teacher refresh.
+
+\begin{proof}[Proof of \Cref{cor:multiclass}]
+Use the feature summary list containing all
+\(\langle w^t,\mu_c\rangle_{I_d/d}\). The row feedback needed for
+\eqref{eq:multiclass-update} is \(n^{-1}\sum_i g_i^t\) together with
+\(n^{-1}\sum_{i:Y_i=c}g_i^t\) for each class. These are linear row
+tests, and the true-class marks in the feedback are used for its
+analytic decomposition. The feature transformations
+\(\Sigma_c^{1/2}\) have operator norm bounded by \(\sqrt A\) and the
+penalty gradient is Lipschitz under the prescribed assumptions.
+This gives \eqref{eq:recursion} with the hypotheses of
+\Cref{thm:transport-order}. For instance, the softmax loss in contrasts has
+a bounded Lipschitz gradient. A fixed logit-gap gate makes the
+row map piecewise Lipschitz with bounded jumps because each choice
+of branch has a uniformly bounded gradient and the decision
+regions are cut out by finitely many affine hyperplanes.
+The reference retains the separate class feature products
+\[
+ \Ebb\langle\omega_c^s,\omega_c^t\rangle_{I_d/d}
+   =\Ebb\langle w^s,w^t\rangle_{\Sigma_c/d}.
+\]
+The reference envelopes in \Cref{app:comparison} give the sampling
+inputs when the normalized means are bounded. The results follow
+from \Cref{thm:transport-order} with the specialization
+of \(D_{\rm in}\) given below.
+\end{proof}
+
+\begin{proposition}[An initialization and covariance certificate]
+\label{prop:certificate}
+Retain the hypotheses of \Cref{cor:multiclass} other than
+\eqref{eq:history-gaps}. Suppose each supervised loss is convex and
+\(C^2\) and its Hessian is strictly positive definite on the
+contrast space at every score. Suppose that each class has positive
+supervised mass, each step \(\eta_t\) is positive, and
+\begin{equation}\label{eq:certificate-input}
+ \nu_0=\min_c\lambda_{\min}\!\left(
+             \langle w^0,w^0\rangle_{\Sigma_c/d}\right)>0,
+ \qquad
+ \min_c\sum_{b=1}^K \tr(\Sigma_c\Sigma_b)/d>0.
+\end{equation}
+Then \eqref{eq:history-gaps} holds with a positive bound at each
+dimension and fixed horizon. For a dimension-uniform bound at fixed
+\(T\), assume that the input bounds are uniform and that the supervised
+class proportions, the step sizes, and both quantities in
+\eqref{eq:certificate-input} are uniformly bounded below. Also assume
+that the supervised losses \(\ell_d\) satisfy, for every finite \(R>0\),
+\begin{equation}\label{eq:uniform-contrast-curvature}
+ \inf_d\min_c\inf_{\|r\|\le R}
+ \lambda_{\min}\bigl(\nabla_r^2\ell_d(c,r)\bigr)>0.
+\end{equation}
+Then the history gap can be chosen independently of \(d\). Fixed
+supervised losses with the stated pointwise curvature satisfy
+\eqref{eq:uniform-contrast-curvature} by compactness.
+\end{proposition}
+
+\subsection{The reference and the three specialized radii}
+Write \(p_{c,e}=n^{-1}\#\{i:(Y_i,\Delta_i)=(c,e)\}\) and
+\(\rho=\sum_c p_{c,1}\). For the reference, the score shift in
+class \(c\) at time \(t\) is
+\[
+ b_{\mathrm{ref}}^t+
+       \Ebb\langle w_{\mathrm{ref}}^t,\mu_c\rangle_{I_d/d}.
+\]
+Use \eqref{eq:forward-ref} to generate the row prototype paths
+for types \((c,e)\), applying the same residual map as in the
+learner at the reference scores.
+Define the deterministic class feedback
+\(\gamma_{c,\mathrm{ref}}^t
+   =\sum_{e=0}^1p_{c,e}\Ebb g_{c,e,\mathrm{ref}}^t\).
+Then the state update is
+\begin{align}
+ b_{\mathrm{ref}}^{t+1}
+ &=b_{\mathrm{ref}}^t-\eta_t\sum_c\gamma_{c,\mathrm{ref}}^t,\notag\\
+ w_{\mathrm{ref}}^{t+1}
+ &=w_{\mathrm{ref}}^t-\eta_t\left[
+     \lambda\nabla J(w_{\mathrm{ref}}^t)
+    +\sum_c\mu_c(\gamma_{c,\mathrm{ref}}^t)^\top
+    +\delta^{-1/2}\sum_c\Sigma_c^{1/2}p_{c,\mathrm{ref}}^t\right].
+ \label{eq:self-training-reference}
+\end{align}
+The deterministic moving score law is the mixture of marked
+prototype path laws with weights \(p_{c,e}\). The moving weight
+law averages the marked reference coordinate laws in the original
+penalty coordinates.
+
+For the sampling radii, let \(L(w_{\mathrm{ref}}^t)\) bound
+the Euclidean Lipschitz constant of \(w_{\mathrm{ref}}^t\) as a
+function of all feature drives. One may take
+\[
+ L_w=\left(\sum_{t=0}^TL(w_{\mathrm{ref}}^t)^2\right)^{1/2},
+ \qquad B_w\le\max\left\{1,L_w,
+ \left(\sum_c\frac{\|\mu_c\|^2}d+
+       \sum_{t=0}^T\frac{\Ebb\|w_{\mathrm{ref}}^t\|_F^2}{d}\right)^{1/2}
+ \right\}.
+\]
+If the reference score envelope at every time is
+\(\|r_{i,\mathrm{ref}}^t\|\le H_r(1+\sum_{s\le t}\|(\xi_{c(i)}^s)_{i,:}\|)\),
+an admissible exponential-moment radius is
+\[
+ J_r=4H_r\sqrt{(T+1)(T+2)(1+k(T+1))}.
+\]
+Indeed the squared path norm is at most
+\(H_r^2(T+1)(T+2)(1+\sum_{s=0}^T\|(\xi_{c(i)}^s)_{i,:}\|^2)\).
+The chi-square moment formula gives the condition in
+\Cref{ass:sampling} at the stated \(J_r\).
+
+For fixed laws, assume \(\delta\to\bar\delta\in(0,\infty)\),
+\(b^0\to\bar b^0\), and \(p_{c,e}\to\bar p_{c,e}\), with
+\(\bar\rho=\sum_c\bar p_{c,1}\in(0,1)\).
+Take the loss, gate, steps, and penalty fixed in this comparison.
+For the feature tests in \Cref{ass:limiting-inputs}, start with
+the columns of all means and of \(w^0\), and with the feature
+Gaussian drives. The feature program uses right matrix linear
+combinations, the operators \(\Sigma_c^{1/2}\), and the rowwise
+penalty gradient. Test the expected products of the feature
+expressions used by that program. In particular, suppressing the
+class index within each reveal, the raw bracket list contains
+\[
+ \begin{gathered}
+ (\Omega,\Omega),\quad(\Omega,\omega^t),\quad(P,\omega^t),\quad
+ (P,\Omega),\quad(\omega^t,\omega^t),\quad(w^t,\mu_c)
+       \qquad(0\le t\le T),\\
+ (\Omega_+,\Omega_+)\qquad(0\le t<T).
+ \end{gathered}
+\]
+Include pairs such as \((w^s,w^t)\) and \((\omega_c^s,\omega_c^t)\)
+to track the corresponding ordinary and class-weighted overlaps.
+Ordered products of the covariance square roots retain the
+relative geometry of the different classes.
+
+For fixed maps the normalization is the varying input in the
+residual map. Its change from \(\rho\) to \(\bar\rho\) is bounded
+by the gradient growth envelope times
+\[
+ e\frac{d_{\rm type}}{\rho\bar\rho}
+ +\pi(1-e)\frac{d_{\rm type}}{(1-\rho)(1-\bar\rho)}.
+\]
+Here \(|\rho-\bar\rho|\le d_{\rm type}\).
+Consequently \(D_{\rm maps}\lesssim d_{\rm type}\) under bounded
+reciprocals of the labeled and unlabeled fractions. In this
+application one can use the input defect
+\begin{equation}\label{eq:self-training-defect}
+ D_{\rm ST}=|\delta-\bar\delta|+\|b^0-\bar b^0\|
+ +\tfrac12\sum_{c,e}|p_{c,e}-\bar p_{c,e}|
+ +\max_{F,H}\Delta(F,H).
+\end{equation}
+Thus \(D_{\rm in}\lesssim D_{\rm ST}\) under the stated
+normalization bounds. Use the weight coordinate defect
+\eqref{eq:coordinate-defect} with \(a_j=(\mu_{1j},\ldots,\mu_{Kj})\).
+The score marks have diameter at most \(\sqrt{(K-1)^2+1}\),
+which is included in the constant for \(B_{r,3}\).
+
+\subsection{Concrete geometry conditions}
+\begin{corollary}[Dense ridge and common covariance blocks]
+\label{cor:self-training-geometry}
+Under the scalar, type, and uniform gap hypotheses above,
+the following conditions supply the feature-geometry inputs.
+\begin{enumerate}[label=(\roman*)]
+\item For ridge, it suffices that the normalized traces and anchored
+bilinear products
+\[
+ d^{-1}\tr(V),\qquad d^{-1}u^\top Vv
+\]
+converge for each ordered word \(V\) in
+\(\Sigma_1^{1/2},\ldots,\Sigma_K^{1/2}\), including the identity,
+and for \(u,v\) drawn from the mean vectors and the columns of
+\(w^0\). This yields the fixed score law and the limiting feature
+overlaps. A fixed weight-coordinate law follows under the
+coordinate and moment conditions in \Cref{thm:closure-limit}.
+
+\item Suppose all \(\Sigma_c\) are block diagonal for the same
+partition in the penalty coordinates with fixed block size \(h\).
+Suppose the empirical distribution of the block tuples
+\[
+ (\Sigma_{1,B},\ldots,\Sigma_{K,B},\mu_{1,B},\ldots,\mu_{K,B},w^0_B)
+\]
+converges jointly in \(W_{p_+}\), where \(p_+=\max\{p,2\}\), with
+Frobenius matrix and Euclidean vector costs. The limiting feature expressions evaluate the
+reference on a random target block, using independent block
+Gaussian drives and the limiting deterministic coefficients.
+Drawing a uniform coordinate inside that block gives the
+limiting marked weight path in \(W_p\). A coupled block input
+modulus is given in \Cref{app:self-training-geometry}. The case \(h=1\) is
+the diagonal model in the penalty basis.
+\end{enumerate}
+\end{corollary}
+
+\paragraph{Binary specialization.}
+Take \(K=2\), one scalar score coordinate in the original
+parameterization, \(\mu_c=c\mu\) for \(c=\pm1\), and the original
+scalar loss, penalty, and two cutoffs. In the unit contrast coordinate
+\(\iota(s)=(s,-s)/\sqrt2\), the positive-class logit minus the
+negative-class logit is \(\sqrt2 s\), so the original scalar-score
+cutoffs \(\kappa_\pm\) correspond to \(\kappa_\pm/\sqrt2\) in \(s\).
+The original scalar parameterization gives the binary class-covariance
+formulas, with \(w^t\) a vector, \(\xi_c^t,z_c^t\) Gaussian vectors,
+and scalar innovation variances.
+Retaining only the scalar signal mark \(\mu_j\) gives \(D=T+2\),
+\(q=T+1\), and \(N_{\rm type}\le4\) in \Cref{thm:transport-order}.
+The deterministic comparison uses the original signal overlap and
+the frozen bracket list with scalar coefficients.
+
+\begin{corollary}[Pooled spherical specialization]\label{cor:pooled}
+For the binary model with common fixed covariance \(\sigma^2 I_d\),
+\(\sigma>0\), one can pool the Gaussian rows in a single block while
+keeping all row types. Use the original scalar parameterization with
+the loss, penalty, cutoffs, \(\lambda,\pi\), and positive step sizes fixed
+across dimensions.
+Suppose the loss derivatives are Lipschitz and nonconstant for both
+labels, the penalty derivative is Lipschitz, \(\bar\rho\in(0,1)\), and
+\[
+ W_{p_+}\left(d^{-1}\sum_j\delta_{(\mu_j,w_j^0)},
+                            \mathcal L(\bar\mu,\bar w^0)\right)\to0,
+ \qquad \Ebb|\bar w^0|^2>0.
+\]
+Here \(p_+=\max\{p,2\}\). If \(b^0,\delta,p_{c,e}\) converge, with
+\(0<\bar\delta<\infty\), the three \(W_p\) comparison errors tend to zero
+in probability and \(\max_{0\le t\le T}|b^t-\bar b^t|\to0\) in
+probability, where \(\bar b^t\) is the intercept of the limiting pooled
+recursion. For a constant step size, the fixed laws and the intercept
+limit are those of the original scalar effective processes.
+\end{corollary}

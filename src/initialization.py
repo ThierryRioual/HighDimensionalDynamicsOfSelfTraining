@@ -15,16 +15,27 @@ class SelfTrainingInitialization:
     w_init: torch.Tensor
     Y_init: torch.Tensor | None = None
 
-    def for_data(self, X: torch.Tensor, y_observed: torch.Tensor) -> "SelfTrainingInitialization":
+    def for_data(
+        self, X: torch.Tensor, y_observed: torch.Tensor, *, channels: int | None = None,
+    ) -> "SelfTrainingInitialization":
         """Validate initial conditions against the design and observed labels."""
         w = torch.as_tensor(self.w_init, dtype=torch.float64, device=X.device).detach().clone()
         b = torch.as_tensor(self.b_init, dtype=torch.float64, device=X.device).detach().clone()
-        if w.shape != (X.shape[1],):
-            raise ValueError(f"w_init must have shape ({X.shape[1]},)")
-        if b.numel() != 1 or not torch.isfinite(b).all() or not torch.isfinite(w).all():
+        weight_shape = (X.shape[1],) if channels is None else (X.shape[1], channels)
+        if w.shape != weight_shape:
+            raise ValueError(f"w_init must have shape {weight_shape}")
+        if not torch.isfinite(b).all() or not torch.isfinite(w).all():
             raise ValueError("b_init and w_init must be finite")
         if y_observed.shape != (X.shape[0],):
             raise ValueError("y_observed must have shape (n,)")
+        if channels is not None:
+            if b.shape != (channels,):
+                raise ValueError(f"b_init must have shape ({channels},)")
+            if self.Y_init is not None:
+                raise ValueError("multiclass pseudo-labels are recomputed from the current scores at every step")
+            return SelfTrainingInitialization(b, w)
+        if b.numel() != 1:
+            raise ValueError("b_init must contain one scalar value for binary margins")
         y_init = None
         if self.Y_init is not None:
             y_init = torch.as_tensor(self.Y_init, dtype=torch.float64, device=X.device).detach().clone()

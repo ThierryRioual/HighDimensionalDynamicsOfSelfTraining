@@ -1,0 +1,58 @@
+\section{Proof of the transport lower bounds}
+
+\begin{proof}[Proof of \Cref{thm:transport-lower-bounds}]
+For (i), choose one block and \(n=d\). For any fixed \(k,T\)
+and \(d\ge k(T+1)\), take deterministic queries with mutually
+orthogonal columns of norm \(\sqrt d\) across all times.
+Set the score shifts to zero and use \(g^t=r^t\). In the reference
+there is no forward memory from previous queries. To see this,
+the deterministic queries are orthogonal to their predecessors
+and every expected backward product is in the span of queries
+revealed through that backward step, by \eqref{eq:backward-ref}.
+Thus the reference score paths are standard normal in \(\R^q\),
+with both history Grams equal to the identity. The original
+score paths have the same law by orthogonality of the queries.
+
+Initialize \(w^0=0\) and use constant weight marks. Let
+\(\gamma=n^{-1}\sum_i r_{i,1}^0\), the average first channel at
+the initial score reveal. At the first update put \(\gamma\) in
+the first channel of every weight row if \(p\le2\). If \(p>2\),
+put \(\sqrt d\,\gamma\) in the first channel of the first row and
+zero elsewhere. Set all later weights to zero. Both updates have
+normalized Lipschitz constant one in \(\gamma\) and the queries
+remain deterministic. The reference replaces \(\gamma\) by its
+mean zero, so its weight path law is a point mass. Since
+\(\sqrt d\,\gamma\sim N(0,1)\), transport to that point mass has
+the exact law stated in (i).
+
+For (ii), project away the marks, which is \(1\)-Lipschitz.
+The \(n\) balls of radius \(r=(V/(2nv_q))^{1/q}\) about the
+projected support cover at most half the set of volume \(V\).
+At least \(cV/2\) of the reference mass must therefore travel a
+distance at least \(r\), costing at least \((cV/2)r^p\).
+The orthogonal-query example gives a full-dimensional Gaussian
+reference. Comparing the lower bound with the sampling and
+coupling estimates gives the asserted sharpness regimes.
+
+For (iii), the excess mass at one mark must be sent to the other
+mark at cost at least \(a^p\) per unit mass. Give the two types the
+same score-path law and use the same reference inputs except for
+their proportions. The types can share one block and identical
+maps, so the reference coefficients are unchanged, all other
+input defects vanish, and \(D_{\rm in}=d_{\rm type}\). Coupling
+identical score paths attains this lower bound.
+
+For (iv), retain the orthogonal queries with \(T=k=1\) and take
+the deterministic first update \(w^1=d^{1/p}e_1\) instead, with
+\(w^0=0\) and constant marks. Its normalized Frobenius norm is
+\(d^{1/p-1/2}\), which tends to zero. The uniform history gaps
+are unchanged. For fixed slots the feature arrays are bounded
+linear combinations of deterministic orthogonal queries, feature
+Gaussian drives, and the deterministic spike. The first two
+families have convergent expected normalized brackets and the
+spike contributes vanishing brackets by Cauchy--Schwarz. The
+frozen and current weight-coordinate laws coincide because the
+weight update is constant. The distance to the zero weight
+path law in any order \(a\ge1\) is \(d^{1/p-1/a}\), giving
+convergence for \(a=2\) and distance exactly one for \(a=p\).
+\end{proof}

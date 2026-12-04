@@ -1,0 +1,92 @@
+\documentclass{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amsthm,amssymb,mathtools,enumitem}
+\usepackage[numbers]{natbib}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\hypersetup{colorlinks=true,citecolor=blue,linkcolor=blue,urlcolor=blue}
+\setlength{\emergencystretch}{3em}
+\allowdisplaybreaks[2]
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}[section]
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb R}
+\newcommand{\Pbb}{\mathbb P}
+\newcommand{\Ebb}{\mathbb E}
+\newcommand{\1}{\mathbf 1}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+
+\title{Finite-Sample Gaussian Coupling for Discontinuous First-Order Methods\\[4pt]
+\large An Application to Self-Training}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+We study fixed-width first-order methods that repeatedly use the same
+Gaussian matrix blocks and allow row updates with jumps across affine
+hyperplanes. For every fixed \(p\ge1\), we bound the \(W_p\) distances
+between the learner trajectories and a Gaussian-driven reference at
+the current dimensions. A conditional weighted crossing estimate
+controls the effect of the discontinuities under data reuse. At
+fixed confidence, comparable sample and feature sizes, and with
+\(p_+=\max\{p,2\}\), the coupling rates are \(d^{-1/p_+}\) for weights
+and \(n^{-1/(2p_+)}\), up to a logarithmic factor, for scores.
+Separate bounds control reference sampling and convergence to fixed
+laws under joint-geometry limits. Matching lower bounds give the
+sharp weight coupling exponent and the score sampling exponent
+when the score path dimension exceeds \(2p\). We apply the theorem
+to multiclass self-training with class-specific covariances and
+give sufficient conditions for the reference history gaps.
+\end{abstract}
+
+\tableofcontents
+
+\input{setting}
+\input{combined}
+\input{reference}
+\input{comparison}
+\input{sampling}
+\input{closure}
+\input{self-training}
+
+\section{Relation to previous results}
+The conditioning argument uses linear Gaussian observations as in
+\citet[Appendix A]{gerbelot2024rigorous}. Matrix-valued messages and
+Gaussian blocks occur in graph-based AMP
+\citep[Theorem 1 and Section 3.3]{gerbelot2023graph}. The finite-sample
+coupling of \citet[Theorems 1 and 5]{reeves2025coupling} concerns
+Lipschitz first-order methods. Here the row maps have jumps, and the
+weighted crossing estimate is used directly on the shared innovations.
+The discontinuous AMP result of \citet[Theorem 1]{ranasinghe2026discontinuous}
+uses a corrected Onsager coefficient and establishes fixed-horizon state
+evolution. Our estimates concern the actual sequence of first-order
+updates on one realization of the Gaussian blocks. The class-specific
+mixture model also appears in the supervised convex ERM analysis of
+\citet[Theorem 1]{loureiro2021}.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\input{proof-conditioning}
+\input{proof-crossings}
+\input{proof-comparison}
+\input{proof-sampling}
+\input{proof-closure}
+\input{proof-sharpness}
+\input{proof-self-training}
+\end{document}

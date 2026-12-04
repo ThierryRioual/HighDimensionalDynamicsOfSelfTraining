@@ -1,147 +1,229 @@
 \section{Introduction}
 \label{sec:introduction}
 
-Unlabeled data are often abundant, whereas obtaining labels may
-require costly manual annotation. Self-training addresses this issue
-by using a model's predictions as pseudo-labels for unlabeled
-observations, which then contribute to subsequent training
-\cite{lee2013pseudolabel}.
+In many classification problems, obtaining labeled observations is expensive, while unlabeled data are comparatively abundant. Semi-supervised learning seeks to exploit these additional observations to improve classification performance. One widely used approach is self-training, in which a classifier initially trained on labeled data assigns pseudo-labels to unlabeled observations using its own predictions. These pseudo-labeled observations are then incorporated into subsequent training, and the procedure is repeated as the classifier evolves \cite{lee2013pseudolabel,vanengelen2020survey,amini2025survey}.
+Such procedures have been widely adopted in deep learning, particularly for neural-network classification in computer vision, where large collections of unlabeled images are readily available \cite{xie2020noisystudent,sohn2020fixmatch,wei2021crest}.
 
-We write $\mathbb N=\{0,1,2,\ldots\}$,
-$[\![a,b]\!]=\{a,a+1,\ldots,b\}$ for integers $a\leq b$,
-and $\mathscr L(X)$ for the law of a random element $X$.
+A typical self-training procedure can be formalized as follows.
+Let
+$\mathcal D:=\{(X_i,\Delta_iY_i):1\le i\le n\}$
+be a partially labeled dataset, where $X_i\in\mathbb R^d$
+denotes an input observation (such as a vectorized image), $Y_i\in\{1,\ldots,K\}$ is its
+class label, and $\Delta_i\in\{0,1\}$ indicates whether the
+label is observed.
+Let $I_{\mathcal L}:=\{i:\Delta_i=1\}$ and
+$I_{\mathcal U}:=\{i:\Delta_i=0\}$ denote the index sets of
+the labeled and unlabeled observations, with cardinalities
+$N\ge 1$ and $M\ge 1$, respectively. Write
+$\mathcal D_{\mathcal L}:=\{(X_i,Y_i):i\in I_{\mathcal L}\}$
+for the labeled subset.
 
-Given partially labeled observations
-$\mathcal D:=\{(X_i,\Delta_iY_i):i\in[\![1,n]\!]\}$, where
-$X_i\in\mathbb R^d$, $Y_i\in\{-1,+1\}$, and
-$\Delta_i\in\{0,1\}$ indicates whether the label is observed,
-we study a self-training algorithm that produces affine classifiers
-of the form
-\begin{equation}
+We seek to construct a classifier
+$f_\theta:\mathbb R^d\to\{1,\ldots,K\}$,
+often parameterized by a neural network with parameters
+$\theta\in\Theta$, that achieves a low classification
+error on independent test observations.
+Many classification methods define the predicted class through
+a vector of prediction scores (or logits)
+\[
+    r_\theta:\mathbb R^d\to\mathbb R^K,
+    \qquad
+    r_\theta(x)
+    :=
+    \bigl(r_{\theta,1}(x),\ldots,r_{\theta,K}(x)\bigr),
+\]
+with the classifier given by
+\[
     f_\theta(x)
     :=
-    \operatorname{sign}\left(
-        b+\frac{x^\top w}{\sqrt d}
-    \right),
-    \qquad
-    \theta=(b,w)\in\mathbb R\times\mathbb R^d,
-    \label{eq:def-classifier}
-\end{equation}
-with $\operatorname{sign}(0)=+1$.
-Let
-$I_{\mathcal U}:=\{i\in[\![1,n]\!]:\Delta_i=0\}$
-denote the indices of the unlabeled observations.
-At each iteration $t$, the current classifier assigns to each
-$j\in I_{\mathcal U}$ a training score and a pseudo-label
+    \operatorname*{argmax}_{1\le k\le K}r_{\theta,k}(x),
+\]
+using a fixed rule to break ties.
+Neural networks are typically trained by minimizing an empirical
+loss, such as cross-entropy, using stochastic gradient methods.
+
+Starting from an initial parameter $\theta^0$, typically
+trained on the labeled observations, self-training proceeds
+by alternating pseudo-label generation and further training
+\cite{lee2013pseudolabel,xie2020noisystudent}.
+At iteration $t$, we use the current parameter $\theta^t$
+to assign pseudo-labels to the unlabeled observations,
 \[
-    r_j^t
-    :=
-    b^t+\frac{X_j^\top w^t}{\sqrt d},
-    \qquad
     \widehat Y_j^t
     :=
-    \operatorname{sign}(r_j^t).
+    f_{\theta^t}(X_j),
+    \qquad j\in I_{\mathcal U}.
 \]
-Given confidence thresholds $\kappa_-<0<\kappa_+$,
-only observations with sufficiently confident scores are retained,
-forming the pseudo-labeled dataset
-\begin{align}
-    \mathcal P_t
+To measure confidence, we convert the prediction scores
+into predicted class probabilities using the softmax function
+\[
+    \operatorname{softmax}(r)_k
     :=
-    \bigl\{(X_j,\widehat Y_j^t):j\in I_t\bigr\},
+    \frac{e^{r_k}}{\sum_{\ell=1}^K e^{r_\ell}},
     \qquad
+    r\in\mathbb R^K,\quad k=1,\ldots,K.
+\]
+Since pseudo-labels can be unreliable, a common approach
+is to retain only sufficiently confident predictions
+\cite{sohn2020fixmatch,rizve2021ups}.
+Given fixed class-specific thresholds
+$\tau_1,\ldots,\tau_K\in(1/K,1)$,
+we retain each pseudo-label whose predicted probability
+meets its threshold. The selected indices and
+pseudo-labeled dataset are
+\begin{align}
     I_t
-    :=
+    &:=
     \left\{
         j\in I_{\mathcal U}:
-        r_j^t\le\kappa_-
-        \ \text{or}\
-        r_j^t\ge\kappa_+
-    \right\}.
+        \operatorname{softmax}(r_{\theta^t}(X_j))_{\widehat Y_j^t}
+        \ge \tau_{\widehat Y_j^t}
+    \right\},
+    \qquad
+    \mathcal P_t
+    :=
+    \{(X_j,\widehat Y_j^t):j\in I_t\}.
     \label{eq:pl-dataset}
 \end{align}
-The model is then updated by taking one gradient step,
-\begin{align}
-    \theta^{t+1}
+The thresholds may also be chosen adaptively, as in more
+recent self-training methods
+\cite{zhang2021flexmatch,wang2023freematch,chen2023softmatch}.
+We incorporate these observations into training through
+the augmented objective
+\[
+    L_{\mathrm{ST}}
+    (\theta;\mathcal D_{\mathcal L},\mathcal P_t)
     :=
-    \theta^t
-    -
-    \eta P_d
-    \nabla_\theta L(\theta^t;\mathcal D_L,\mathcal P_t), 
-    \label{eq:pl-gd-step}
-\end{align}
-where
-$\mathcal D_L:=\{(X_i,Y_i):\Delta_i=1\}$
-is the labeled dataset, $L$ is the surrogate objective
-specified in \eqref{eq:ST-objective}, and $P_d$ is a
-preconditioning matrix. Its pseudo-labeled contribution is
-weighted by $\pi$ and normalized by the full unlabeled count $M$.
-This procedure is repeated, with the same labeled and unlabeled
-observations reused throughout training.
+    L_{\mathcal L}(\theta;\mathcal D_{\mathcal L})
+    +\pi L_{\mathcal U}(\theta;\mathcal P_t)
+    +\lambda J(\theta),
+\]
+where the labeled and unlabeled losses are
+\begin{align*}
+    L_{\mathcal L}(\theta;\mathcal D_{\mathcal L})
+    :=
+    \frac{1}{N}
+    \sum_{i\in I_{\mathcal L}}
+    \ell(Y_i,r_\theta(X_i)),
+    \qquad
+    L_{\mathcal U}(\theta;\mathcal P_t)
+    :=
+    \frac{1}{M}
+    \sum_{j\in I_t}
+    \ell(\widehat Y_j^t,r_\theta(X_j)).
+\end{align*}
+Here, $\ell:\{1,\ldots,K\}\times\mathbb R^K\to\mathbb R$
+is a classification loss;
+$\pi\ge 0$ controls the weight of the unlabeled loss;
+and $J:\Theta\to\mathbb R$ is a regularization penalty
+with coefficient $\lambda\ge 0$.
 
-Unlike ordinary empirical risk minimization, the training objective
-changes at each iteration, as the pseudo-labels and selected
-observations depend on the current classifier. These adaptive
-changes introduce discontinuities into the update rule and
-nonconvexity into the underlying optimization problem.
-The statistical analysis presents additional difficulties.
-Because the same random observations are reused throughout
-training, successive parameter updates are coupled through
-their dependence on the data and previous iterates.
-Furthermore, we are interested in understanding these dynamics
-in the high-dimensional regime, where many tools from classical
-asymptotic statistics are no longer applicable.
+In practice, the augmented objective is typically optimized
+using minibatch stochastic gradient methods, with pseudo-labels
+refreshed periodically during training or generated directly
+on successive unlabeled minibatches
+\cite{xie2020noisystudent,sohn2020fixmatch,zhang2021flexmatch}.
+Modern implementations, particularly in computer vision,
+often incorporate data augmentation and consistency
+regularization, encouraging the classifier to maintain
+consistent predictions across different transformations
+of the same input
+\cite{berthelot2020remixmatch,sohn2020fixmatch,xie2020noisystudent}.
 
-These considerations raise two natural questions:
-\begin{itemize}
-    \item Does the self-training algorithm converge, and what
-    can be said about its limiting point?
-    \item Can the dynamics of the parameter iterates and their
-    statistical performance be characterized precisely in
-    high dimensions?
-\end{itemize}
+As the preceding formulation illustrates, repeated
+pseudo-labeling introduces a feedback mechanism:
+the classifier determines which observations are selected
+and how they are labeled, while subsequent parameter
+updates change these same decisions.
+Unlike conventional supervised learning, where training
+labels remain fixed, self-training continually modifies
+its own training targets based on its current predictions.
+Since pseudo-labels may be incorrect, this feedback can
+reinforce prediction errors, a phenomenon commonly associated
+with confirmation bias in self-training
+\cite{arazo2020confirmationbias,rizve2021ups}.
+The resulting interplay between evolving predictions,
+selection decisions, and parameter updates makes it
+difficult to determine whether successive iterations
+will improve classification performance or amplify
+existing errors.
+
+In recent years, self-training has attracted increasing
+theoretical attention. Existing analyses often rely on
+assumptions that facilitate the mathematical treatment
+but restrict the mechanisms of self-training that can
+be captured. We review these theoretical developments
+and their limitations in
+Section~\ref{sec:related-work}.
+In this paper, we study a mathematical model of the
+self-training procedure described above that retains its
+characteristic features while permitting an asymptotically
+exact characterization of its high-dimensional dynamics.
+Specifically, we consider binary classification
+with an affine classifier acting on fixed feature
+representations, modeling the training of the final
+classification head of a neural network on previously
+learned representations.
+For the high-dimensional analysis, we model these
+features using a two-component isotropic Gaussian mixture.
+We employ full-batch gradient descent, with pseudo-labels
+and selection indicators refreshed after every parameter
+update, reusing the same labeled and unlabeled observations
+throughout training.
+The precise model and algorithm, together with a discussion
+of the modeling choices, are presented in
+Section~\ref{sec:setting}.
+Numerical experiments on class-specifically whitened
+representations extracted from real images using a pretrained
+vision model further demonstrate that our theoretical
+predictions can accurately describe self-training dynamics
+beyond the Gaussian-mixture setting.
 
 \subsection{Contributions}
 
-We address these questions by establishing convergence of the
-self-training algorithm and deriving an asymptotically exact
-characterization of its finite-time dynamics under a Gaussian-mixture
-model in the high-dimensional regime.
-The precise setting and assumptions are presented in
-Section~\ref{sec:setting}. Our main contributions are threefold:
+Our contributions are summarized as follows.
 
 \begin{enumerate}
+    \item \emph{Exact high-dimensional dynamics.}
+    We derive an asymptotically exact characterization
+    of the evolution of self-training in the proportional
+    high-dimensional regime.
+    The dynamics are described by coupled effective
+    stochastic processes that capture the temporal
+    dependencies induced by repeated data reuse.
+    This characterization provides a mathematical
+    framework for studying the evolution of the
+    classifier and its predictions throughout training,
+    over any fixed number of iterations.
+
     \item \emph{Finite-dimensional convergence.}
-    Under suitable assumptions, we prove that the self-training
-    parameters converge for a fixed dataset, with an eventual
-    geometric rate of convergence. We further characterize the
-    limiting point in terms of the final pseudo-labeling and
-    selection configuration.
+    We establish convergence of the self-training
+    algorithm for arbitrary fixed feature vectors,
+    under suitable conditions.
+    In particular, we show that pseudo-labels and
+    selection decisions eventually stabilize, after
+    which the parameter iterates converge geometrically
+    to a uniquely determined limit.
 
-    \item \emph{Asymptotically exact dynamics.}
-    In the proportional asymptotic regime, we
-    characterize the limiting empirical laws of
-    parameter-coordinate trajectories and sample-score
-    trajectories over every fixed time horizon through
-    two effective stochastic processes.
+    \item \emph{Long-time behavior.}
+    We investigate the long-time behavior of the
+    high-dimensional effective dynamics.
+    Under additional conditions, we establish
+    convergence of the effective parameters and
+    training scores, together with eventual
+    stabilization of pseudo-labeling and selection
+    decisions for a representative unlabeled observation.
 
-    \item \emph{Long-time convergence.}
-    Under additional assumptions, we establish convergence of
-    the effective parameter and score processes as the number
-    of iterations tends to infinity, with the high-dimensional
-    limit taken first. For a representative unlabeled observation,
-    the selection state and the assigned label when selected
-    eventually stabilize almost surely.
+    \item \emph{Numerical validation and statistical interpretation.}
+    We assess the accuracy of the high-dimensional
+    characterization through numerical experiments on
+    Gaussian mixtures and learned feature representations
+    of real images.
+    We further investigate the effects of class imbalance
+    on self-training dynamics, including the contributions
+    of intercept drift and signal alignment to
+    classification performance.
 \end{enumerate}
-
-Our results provide foundations for further analysis of
-self-training algorithms.
-Section~\ref{sec:numerical} takes initial steps toward
-understanding improvements in generalization and the effects
-of class imbalance.
-A comprehensive quantitative analysis of these mechanisms,
-and of the trade-off between pseudo-label reliability and
-the fraction of selected observations, remains open.
 
 Section~\ref{sec:related-work} reviews self-training,
 self-distillation, adaptive training procedures, and
@@ -154,5 +236,4 @@ Appendices~\ref{sec:proof-finite-dim},
 Section~\ref{sec:numerical} presents numerical validation and
 statistical interpretation, with proofs in
 Appendix~\ref{sec:proof-numerical}.
-Appendix~\ref{sec:math-prelim} collects mathematical preliminaries 
-that might be useful to the reader.
+Appendix~\ref{sec:math-prelim} collects mathematical preliminaries.

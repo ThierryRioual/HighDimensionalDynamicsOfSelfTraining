@@ -1,0 +1,122 @@
+\section{Fixed-law inputs and construction}\label{sec:closure}
+
+\begin{theorem}[Existence of a fixed-horizon reference]\label{thm:closure-limit}
+Assume \Cref{ass:limiting-inputs} and, for \(T\ge1\), uniform history
+gaps \eqref{eq:history-gaps} along the current reference sequence.
+There is a unique limiting coefficient system in reveal order.
+The normalized expected feature brackets and shared-state
+inputs converge to those of this system. Its typewise score paths
+give a fixed marked law \(\nu_r\) with
+\(W_p(\nu_{r,\mathrm{ref}},\nu_r)\to0\) for every fixed finite \(p\).
+
+For a fixed weight order \(p\), suppose that the frozen coordinate
+laws at the limiting coefficients converge to a law \(\nu_w\) in
+order \(p_-=\min\{p,2\}\). If \(p>2\), also suppose that the current
+mean weight laws have uniformly bounded \(s\)-th moments for some
+\(s>p\). Then \(W_p(\nu_{w,\mathrm{ref}},\nu_w)\to0\).
+The deterministic radii in \eqref{eq:closure-bounds} quantify
+these conclusions when the input moduli are supplied.
+\end{theorem}
+
+\subsection{Current, frozen, and target inputs}
+Let \(\mathcal T\) be a fixed finite type set including the block
+index and the deterministic data indexing the score shifts, row
+updates, and feedback maps. A type has a fixed observed mark in
+\(\mathcal M_r\). Write \(p_\tau\) for its current fraction and
+\(\bar p_\tau\) for its target fraction, and let
+\[
+ d_{\rm type}=\tfrac12\sum_{\tau\in\mathcal T}|p_\tau-\bar p_\tau|.
+\]
+For every type one can define a prototype reference row using the
+appropriate class coefficients and that type's maps. A type with
+zero mass makes no contribution to expected brackets or feedback.
+The target score law \(\nu_r\) mixes the marked target prototype
+paths with probabilities \(\bar p_\tau\).
+
+The feature recursion is a finite program with deterministic
+coefficient slots. These include the finite-dimensional inputs
+to its feature maps, the feature-product memory coefficients,
+and the feature innovation factors. A frozen feature array \(F^\circ\)
+is obtained by evaluating that program with the target values
+in those slots, using the current feature maps, current deterministic
+feature inputs, and current independent standard Gaussian feature
+drives. For a prescribed set of target coefficients the frozen
+arrays therefore live in the same space as the current arrays.
+One may leave the dimension-dependent feature operators inside
+this program. Their asymptotic behavior is specified by the
+normalized feature tests below.
+
+A compatible target reference uses the same sequence of reveal
+operations, with target scalar inputs \(\bar\delta,\bar b^0\),
+type probabilities \(\bar p_\tau\), and target row and shared-state
+maps. Its feature brackets are specified on the fixed test list
+of the frozen program. Its coefficients, shifts and feedback
+are calculated from those brackets and the target typewise row
+expectations by \eqref{eq:ref-coefficients}--\eqref{eq:backward-ref}
+and \eqref{eq:recursion}. It has positive-semidefinite innovation
+covariances and satisfies the history-gap bounds \eqref{eq:history-gaps}.
+For every feature bracket on the test list let
+\[
+ \Delta(F,H)=
+ \left\|\Ebb\langle F^\circ,H^\circ\rangle_{I_d/d}
+                      -\overline{\langle F,H\rangle}\right\|_F.
+\]
+The list contains the raw feature products used in both reveals
+and their innovation covariances, every feature summary, and any
+additional feature products to be tracked. In particular, include
+the terminal forward query's self-product.
+
+Let \(D_{\rm maps}\) be the maximum of discrepancies of the
+non-feature maps when evaluated at target inputs. For the shifts
+and shared-state update use Euclidean discrepancies at the
+deterministic target state, summaries, and feedback. For each row
+type and preterminal \(t\) include
+\begin{align*}
+ &\Ebb\!\left[a\,\|f_{t,\tau}(\bar r_\tau^t)
+                      -\bar f_{t,\tau}(\bar r_\tau^t)\|\right],
+ \qquad a=1+\sum_{s=0}^T\|\xi^s\|,\\
+ &\Ebb\!\left[\|\psi_{t,\tau}(\bar r_\tau^{0:t},\bar g_\tau^{0:t})
+                   -\bar\psi_{t,\tau}(\bar r_\tau^{0:t},\bar g_\tau^{0:t})\|\right].
+\end{align*}
+Here the expectations use the target typewise Gaussian drives.
+Set
+\begin{align}
+ D_{\rm in}&=|\delta-\bar\delta|+\|b^0-\bar b^0\|
+               +d_{\rm type}+\max_{F,H}\Delta(F,H)+D_{\rm maps},
+ \label{eq:input-defect}\\
+ d_{{\rm coord},p_-}
+ &=W_{p_-}\left(\frac1d\sum_{j=1}^d
+        \mathcal L(a_j,(w_{j,:}^{0:T})^\circ),\,\nu_w\right).
+ \label{eq:coordinate-defect}
+\end{align}
+The feature mark in the frozen law is the current mark \(a_j\).
+The target \(\nu_w\) is a law on marked coordinate paths, when such
+a target is specified.
+
+\begin{assumption}[Limiting inputs]\label{ass:limiting-inputs}
+Assume the uniform update bounds of \Cref{ass:maps}.
+The type proportions, \(\delta\), and \(b^0\) converge, with
+\(0<\bar\delta<\infty\). For every fixed rational choice of the
+coefficient slots of the feature program, every normalized expected
+bracket on the test list has a limit. The non-feature maps converge
+to the target maps.
+For the deterministic state and shift maps, and for the row
+feedback maps, convergence is uniform on compact sets. For the
+residual maps it is pointwise away from a finite union of affine
+hyperplanes for each type and time. The limiting residual maps are
+Borel and satisfy the same growth and interface bounds. The map
+convergence conditions can be replaced by vanishing map defects along
+the successively constructed target inputs.
+\end{assumption}
+
+For fixed coefficients the feature test convergence in
+\Cref{ass:limiting-inputs} specifies the joint geometry. By
+uniform normalized mean-square Lipschitz bounds on bounded sets
+of coefficients, rational coefficients suffice. A sufficient
+condition for the frozen coordinate laws is \(W_{p_-}\) convergence
+of the mean coordinate law of the feature marks and each fixed
+tuple of frozen feature expressions with rational coefficients.
+The same Lipschitz bounds extend this to the needed real
+coefficients. The masses and bracket defects in
+\eqref{eq:input-defect} are deterministic. So is the additional
+coordinate defect in \eqref{eq:coordinate-defect}.
