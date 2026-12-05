@@ -1,0 +1,65 @@
+\subsection{Multiclass extension with class-specific covariances}
+\label{sec:multiclass-setting}
+
+For the extension, fix a class count \(K\ge 2\) and condition on the
+true labels \(Y_i\in\{1,\ldots,K\}\) and supervision indicators \(\Delta_i\).
+Let \(U_i\) be independent standard Gaussian vectors in \(\mathbb R^d\).
+For class means \(\mu_c\in\mathbb R^d\) and covariances
+\(0\preceq\Sigma_c\preceq A I_d\), the observations are
+\[
+ X_i=\frac{\mu_{Y_i}}{\sqrt d}+\Sigma_{Y_i}^{1/2}U_i.
+\]
+The learner sees \(X_i\) for every row and \(Y_i\) on supervised rows.
+Take an isometry \(H\colon\mathbb R^{K-1}\to\mathbf{1}_K^\perp\), such as
+a Helmert contrast matrix. For \(w^t\in\mathbb R^{d\times(K-1)}\) and
+\(b^t\in\mathbb R^{K-1}\), set
+\[
+ r_i^t=b^t+(w^t)^\top X_i/\sqrt d,
+ \qquad
+ P_a(r)=\frac{\exp((Hr)_a)}{\sum_{c=1}^K\exp((Hr)_c)}.
+\]
+With \(a_*(r)=\min\operatorname*{arg\,max}_a (Hr)_a\), the teacher
+returns \(C_\tau(r)=a_*(r)\) if
+\(P_{a_*(r)}(r)\ge\tau_{a_*(r)}\), and returns zero otherwise.
+Here each \(\tau_a\in(1/2,1)\). Equality at the threshold is accepted.
+Tied winners all have probability at most \(1/2\) and are rejected.
+
+Write \(\rho=n^{-1}\sum_i\Delta_i\in(0,1)\),
+\(\ell(a,r)=-\log P_a(r)\) for \(a\ge1\), and
+\(\nabla_r\ell(0,r)=0\). Freeze the teacher at the current iterate and
+form the residual
+\[
+ g_i^t=\frac{\Delta_i}{\rho}\nabla_r\ell(Y_i,r_i^t)
+   +\frac{\pi(1-\Delta_i)}{1-\rho}
+       \nabla_r\ell(C_\tau(r_i^t),r_i^t).
+\]
+Thus the unlabeled loss is normalized by the entire unlabeled pool.
+Writing \(X\) and \(g^t\) with sample rows and
+\(J(w)=\tfrac12\lVert w\rVert_F^2\), the updates are
+\[
+ b^{t+1}=b^t-\frac{\eta_t}{n}\sum_i g_i^t,
+ \qquad
+ w^{t+1}=w^t-\eta_t\left(\frac{\sqrt d}{n}X^\top g^t+
+                                      \lambda\nabla J(w^t)\right).
+\]
+The same observations are reused at every step.
+
+\paragraph{Binary spherical specialization.}
+For \(K=2\), order the logits by labels \(+1,-1\) and choose
+\(Hs=(s,-s)^\top/\sqrt2\). The scalar logit difference is then
+\(m=\sqrt2 s\). With \(\Sigma_+=\Sigma_-=\sigma^2I_d\) and
+\(\mu_\pm=\pm\mu\), the data model is the spherical binary model above.
+The two probability gates become the inclusive scalar cutoffs
+\[
+ \kappa_+=\log\frac{\tau_+}{1-\tau_+},\qquad
+ \kappa_-=-\log\frac{\tau_-}{1-\tau_-}.
+\]
+For scalar logistic loss with ridge coefficient \(\lambda_{\rm bin}\),
+initialize the contrast head at the scalar head divided by \(\sqrt2\),
+use contrast step size \(\eta_{t,{\rm bin}}/2\), and use contrast ridge
+coefficient \(2\lambda_{\rm bin}\). Indeed the contrast gradient
+equals \(\sqrt2\) times the scalar score gradient, and the teacher
+returns the same branch at the corresponding scores. Multiplying the
+contrast update by \(\sqrt2\) therefore recovers the scalar logistic
+and ridge updates at each step. The binary results stated below retain
+their original scalar loss and penalty hypotheses.
