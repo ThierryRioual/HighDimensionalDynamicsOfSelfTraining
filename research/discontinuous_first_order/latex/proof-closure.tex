@@ -76,19 +76,23 @@ At a preterminal reveal, write the two scores of a type as
 standard Gaussian vector. Condition on the two row histories
 through \(t-1\). The contribution to the conditional mean of the
 weight \(a\) from times greater than \(t\) is deterministic, so
-the weight in \Cref{lem:one-crossing} can be taken as
+the past-measurable weight in \Cref{lem:graph-crossing} can be taken as
 \(1+\sum_{s<t}\|\xi^s\|+\sum_{s>t}\Ebb\|\xi^s\|\).
-For a unit interface normal the signed coefficients differ by
-at most \(\|S-\bar S\|_F\) and have reference scale at least
-\(\sqrt\ell\). Summing \eqref{eq:one-crossing} with the jump weights
-and averaging yields
+For any current test \(F\), the event \(F(r)F(\bar r)\le0\) implies
 \[
- \Ebb\!\left[a\sum_{H\in\mathcal H_{t,\tau}}J_{t,\tau,H}
-                   \1_{\{[r,\bar r]\cap H\ne\varnothing\}}\right]
+ |F(\bar r)|\le L_F\|r-\bar r\|
+ \le L_F\bigl(\|M-\bar M\|+\|S-\bar S\|_F\,\|\xi^t\|\bigr).
+\]
+Apply \eqref{eq:graph-crossing} to the target score with
+\(s_*=\sqrt\ell\), add over the current jump weights, and then
+average over the histories to get
+\[
+ \Ebb\!\left[a\sum_{F\in\mathcal F_{t,\tau}}J_{t,\tau,F}
+                   \1_{\{F(r)F(\bar r)\le0\}}\right]
  \le C\left(\Ebb[a\|M-\bar M\|]+\|S-\bar S\|_F\right).
 \]
-There is no projected innovation in this comparison. Add the
-within-interval term and the map difference at \(\bar r\) to bound
+Add the Lipschitz term in \eqref{eq:jump} and the map difference at
+\(\bar r\) to bound
 \(\Ebb[a\|g_\tau^t-\bar g_\tau^t\|]\). The same row envelope bounds
 the conditional means because their histories are contained in
 the past.
@@ -187,8 +191,9 @@ history Gram. Matrix inversion and the PSD square root therefore
 define the next limiting coefficients. Before a gate, the
 limiting augmented forward Gram has gap at least \(\ell\) and so
 does its innovation covariance, by the Schur complement.
-Consequently the limiting score assigns zero mass to the
-exceptional hyperplanes in \Cref{ass:limiting-inputs}.
+Consequently the limiting score has a conditional density and
+assigns zero mass to the exceptional sets in
+\Cref{ass:limiting-inputs}.
 Uniform growth bounds and dominated convergence then give
 vanishing map defects at these scores and their feedback paths.
 The conditional crossing estimate gives vanishing weighted

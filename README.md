@@ -2,18 +2,22 @@
 
 ## Overview
 
-Research code for confidence-based self-training in a binary Gaussian mixture
-and Monte Carlo simulation of its high-dimensional effective process. The
-experiments compare finite-dimensional gradient descent with effective-process
-predictions and study the population classification error and its decomposition.
+Research code for confidence-based self-training with class-specific Gaussian
+covariances. The experiments compare finite gradient descent with a
+Monte Carlo Gaussian reference on synthetic data and real embeddings.
 
-The model uses $X_i=Y_i\mu/\sqrt d+\sigma U_i$ and scores
-$r_i^t=b^t+X_i^\top w^t/\sqrt d$. The training pool is reused at every iteration.
-Pseudo-labels default to score signs from iteration zero, with $\mathrm{sign}(0)=+1$.
-Selection includes both boundaries: $r_i^t\geq\kappa_+$ or $r_i^t\leq\kappa_-$.
-The unlabeled loss is averaged over the **entire unlabeled pool**, without
-rescaling by the selected fraction. Effective-process predictions are estimated
-using finite Monte Carlo particle populations.
+For $K$ classes the learner uses $K-1$ Helmert contrasts, cross-entropy, and
+one softmax probability threshold $\tau_a\in(1/2,1)$ per predicted class.
+Prediction chooses the lowest-index winning class. The teacher accepts a
+prediction when its probability is at least that class's threshold and
+rejects tied winners. Each update freezes the teacher and divides the
+unlabeled loss by the **entire unlabeled pool**. The same observations
+are reused at every iteration.
+
+The spherical binary model uses $X_i=Y_i\mu/\sqrt d+\sigma U_i$ and the
+scalar score $r_i^t=b^t+X_i^\top w^t/\sqrt d$. Its equivalent inclusive
+score cutoffs are $\kappa_+=\log(\tau_+/(1-\tau_+))$ and
+$\kappa_-=-\log(\tau_-/(1-\tau_-))$. Prediction at score zero chooses $+1$.
 
 ## Installation
 
@@ -54,7 +58,8 @@ notebook execution. HTTPS-dependent Jupyter features were not validated.
 | [experiments/](experiments/) | Importable experiment modules, including the dataset loaders and DINOv2 embedding pipeline. |
 | [tests/](tests/) | Numerical identities, independent coordinate references, CGS2 checks, RNG checks, callback/initialization tests, and reduced experiment tests. |
 | [docs/](docs/) | Implementation architecture, effective-process mathematics, and repository organization. |
-| [manuscript/](manuscript/) | LaTeX sources, bibliography, and versioned figure PDFs. |
+| [manuscript/](manuscript/) | Binary paper, bibliography, and versioned figure PDFs. |
+| [research/discontinuous_first_order/latex/](research/discontinuous_first_order/latex/) | Transport theorem and multiclass self-training manuscript. |
 | `outputs/` | Generated plots, simulation records, and diagnostics; excluded from Git. |
 
 Folder roles and naming conventions are
@@ -63,13 +68,16 @@ documented in [repository organization](docs/repository_organization.md).
 ## Reproducing the figures
 
 Open the notebooks below, select the project kernel, and run their cells in order.
-Parameters are defined in their configuration cells; both import reusable code
-from `experiments/experiments.py` and `experiments/plotting.py`.
+Parameters are defined in the configuration cells. The binary paper notebooks
+import the runners in `experiments/experiments.py`.
 
 | Notebook | Experiment and output | Current full configuration |
 | --- | --- | --- |
 | [statistical_behavior.ipynb](experiments/notebooks/statistical_behavior.ipynb) | Finite Gaussian trajectories and population-error decomposition, followed by the corresponding effective-process comparisons. | `d=2000`, `n=16000`, `n_iterations=400`; 20 matched Gaussian seeds for each prior in `(0.1, 0.2, 0.3, 0.4, 0.5)` and one effective trajectory per prior with `particle_count=20_000`. |
 | [approximation_accuracy.ipynb](experiments/notebooks/approximation_accuracy.ipynb) | One six-panel finite-GD/effective-process comparison: population error, selected fraction, selected-error fraction, bias, alignment, and weight norm. | `d=2000`, `n=16000`, `n_iterations=300`, `k=10000`, `runs=20`, `seed=42`. Edit `config`. |
+| [multiclass_self_training_demo.ipynb](experiments/notebooks/multiclass_self_training_demo.ipynb) | Three-class Gaussian comparison with unequal covariances, confusion matrices, and checkpoint confidence distributions. | One seed, three class-specific thresholds. |
+| [DINOv2_CIFAR100_multiclass.ipynb](experiments/notebooks/DINOv2_CIFAR100_multiclass.ipynb) | Five-class real, fitted Gaussian, and reference comparison with raw and oracle-whitened embeddings. | Ten paired seeds with threshold $0.8$ for each class. |
+| [DINOv2_CIFAR100_multiclass_fine_components.ipynb](experiments/notebooks/DINOv2_CIFAR100_multiclass_fine_components.ipynb) | The same prediction task with fine-class Gaussian components. | Ten paired seeds with threshold $0.8$ for each coarse prediction class. |
 
 The approximation and effective-process comparison figures are saved as vector
 PDFs in `manuscript/figures/`. The finite-only sweep and dataset notebooks save
@@ -82,7 +90,20 @@ loading, fitting, and plotting code is in `experiments/mnist.py`,
 `experiments/cifar_dinov2.py`. The MNIST loader also requires scikit-learn
 (tested with version 1.6.1).
 
-Build the paper from the repository root with:
+The two five-class notebooks reuse the embedding cache. Probability-gate
+results are written to `outputs/dinov2_cifar100_multiclass_probability/`
+and `outputs/dinov2_cifar100_multiclass_fine_components_probability/`.
+The cutoff plots use the winning class's probability minus its threshold,
+with zero included in the accepted region.
+
+Build the multiclass manuscript from the repository root with:
+
+```sh
+cd research/discontinuous_first_order/latex
+latexmk -pdf -outdir=build -interaction=nonstopmode -halt-on-error main.tex
+```
+
+Build the binary paper from the repository root with:
 
 ```sh
 cd manuscript
@@ -114,7 +135,9 @@ labeled and unlabeled counts are recorded by the sampled environment.
 | `d`; `data_to_dimension_ratio` | Feature dimension; aspect ratio $\delta=n/d$. |
 | `scale`; `label_prior`; `supervision_ratio` | Gaussian noise scale $\sigma$; probability $P(Y=+1)$; labeling probability $\rho$. |
 | `signal_law` | Callable generating the signal-vector coordinates; notebook defaults are standard Gaussian. |
-| `positive_margin`; `negative_margin` | Independent raw-score confidence margins, with $\kappa_-<0<\kappa_+$. `margin_threshold` is a symmetric-margin shortcut. |
+| `positive_threshold`; `negative_threshold` | Binary confidence probabilities accepted by `AlgorithmConfig.from_probability_thresholds`. The constructor converts them once to signed score cutoffs. |
+| `positive_margin`; `negative_margin` | Exact signed score cutoffs for existing binary configurations. `margin_threshold` is a symmetric shortcut. |
+| `probability_thresholds` | Keyword-only argument to `MulticlassAlgorithmConfig`, ordered by one-based prediction class. |
 | `pseudo_label_param`; `penalty_param` | Fixed unlabeled-loss coefficient $\pi$ and regularization coefficient $\lambda$. |
 | `step_size`; `bias_step_size` | Weight and bias learning rates. `bias_step_size=None` follows `step_size`. |
 | `train_bias`; `initial_bias` | Train or freeze the intercept; prescribed initial value. A fixed nonzero bias still enters every score and selection decision. |
@@ -235,7 +258,9 @@ from experiments.experiments import (
 from experiments.plotting import plot_statistical_behavior, plot_monte_carlo_experiment
 
 data = DataConfig(1.0, 0.2, 0.4, 3.0, lambda: 1.0)
-algorithm = AlgorithmConfig(3, 0.1, 0.1, 0.4, positive_margin=0.5, negative_margin=-0.5)
+algorithm = AlgorithmConfig.from_probability_thresholds(
+    3, 0.1, 0.1, 0.4, positive_threshold=0.8, negative_threshold=0.8,
+)
 stat = run_statistical_experiment(ExperimentConfig(data, algorithm, d=24, seed=49))
 comparison = run_monte_carlo_experiment(
     MonteCarloConfig(data, algorithm, d=24, seed=42, k=64, runs=2)

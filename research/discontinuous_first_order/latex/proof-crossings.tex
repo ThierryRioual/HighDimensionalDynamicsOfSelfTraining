@@ -41,6 +41,53 @@ Average over \(\xi_\perp\) using
 The resulting coefficients are at most \(8(1+\sqrt k+k)a\).
 \end{proof}
 
+\begin{lemma}[A weighted bound near a graph interface]\label{lem:graph-crossing}
+Let \(F\) satisfy the Lipschitz and directional bounds of
+\Cref{ass:maps}. Let \(\xi\sim N(0,I_k)\), \(a\ge1\), \(M\in\R^k\),
+and \(S\in\R^{k\times k}\) obey \(SS^\top\succeq s_*^2 I_k\) for
+\(s_*>0\). For every \(A,B\ge0\),
+\begin{equation}\label{eq:graph-crossing}
+ \Ebb\!\left[(a+\|\xi\|)
+ \1_{\{|F(M+S\xi)|\le L_F(A+B\|\xi\|)\}}\right]
+ \le C_{\rm g}\frac{L_F}{c_Fs_*}a(A+B),
+ \qquad C_{\rm g}=96(1+2\sqrt k+k).
+\end{equation}
+In particular, \(F(M+S\xi)\) has no atom at zero.
+\end{lemma}
+
+\begin{proof}
+Set \(q=S^{-1}u_F/\|S^{-1}u_F\|\) and write
+\(\xi=v+zq\). Then \(z\sim N(0,1)\) is independent of \(v\).
+For each \(v\), \(z\mapsto F(M+S(v+zq))\) increases at rate at least
+\(c_F/\|S^{-1}u_F\|\ge c_Fs_*\) in the sense of
+\eqref{eq:interface-direction}. It is continuous and tends to
+\(\pm\infty\) as \(z\to\pm\infty\). Its unique zero \(z_0(v)\) is a
+Lipschitz function of \(v\), by applying the same argument as for
+the graph after \Cref{ass:maps} with the Lipschitz bound
+\(L_F\|S\|_{\rm op}\) in the \(v\) variable. Thus
+\[
+ |F(M+S(v+zq))|\ge c_Fs_* |z-z_0(v)|.
+\]
+Writing \(\alpha=L_F/(c_Fs_*)\), the event in
+\eqref{eq:graph-crossing} implies
+\[
+ |z-z_0(v)|\le A_v+B_*|z|,
+ \qquad A_v=\alpha(A+B\|v\|),\quad B_*=\alpha B.
+\]
+This is contained in the union, over \(\epsilon,\epsilon'\in\{-1,1\}\),
+of crossings between \(z-z_0(v)\) and
+\((1+\epsilon B_*)z-z_0(v)+\epsilon'A_v\). For \(z-z_0(v)\ge0\),
+subtract \(A_v+B_*|z|\) to obtain a nonpositive value. For
+\(z-z_0(v)\le0\), add it to obtain a nonnegative value. The sign of
+\(z\) determines which slope applies. Conditional on \(v\), apply
+\Cref{lem:one-crossing} with \(k=1\), weight \(a+\|v\|\), and reference
+slope \(1\). The conditional expectation is at most
+\(96(a+\|v\|)(A_v+B_*)\). Now
+\(\Ebb\|v\|\le\sqrt k\), \(\Ebb\|v\|^2\le k\), and \(a\ge1\),
+which give \eqref{eq:graph-crossing}. Taking \(A=B=0\) gives the
+last claim.
+\end{proof}
+
 \begin{lemma}[Weighted crossing count]\label{lem:weighted-crossings}
 Condition on the joint past at a forward reveal. For row \(i\) in
 block \(c\), write the two scores as
@@ -51,62 +98,58 @@ block \(c\), write the two scores as
  \qquad \xi_i=(\xi_c)_{i,:}^{\top}.
 \end{equation}
 Here the means, matrix factors, and orthogonal projections \(\Pi_c\)
-are fixed conditional on the past. Suppose
-\(\|S_c u\|\ge s_*>0\) for every used unit interface normal \(u\) in
-block \(c\). Fix past-measurable weights \(a_i\ge1\) and a
+are fixed conditional on the past. Suppose \(S_cS_c^\top\succeq
+s_*^2 I_k\) for every block with a test, where \(s_*>0\).
+Fix past-measurable weights \(a_i\ge1\) and a
 deterministic \(p_*\ge0\). Write \(a=(a_i)_{i=1}^n\) and
-\(R=\sum_c\rank(\Pi_c)\).
+\(R=\sum_c\rank(\Pi_c)\), and let \(B_*=\max_c\|\widehat S_c\|_{\rm op}\).
 On an event of conditional failure probability at most \(e^{-v}\),
 provided \(\|\Pi_c\xi_c\|_F/\sqrt n\le p_*\) for each block,
 \begin{align}
  &\frac1n\sum_i(a_i+\|\xi_i\|)
-      \sum_{H\in\mathcal H_{t,i}}J_{t,i,H}\,
-                  \1_{\{[\widehat r_i,r_i]\cap H\ne\varnothing\}}
+      \sum_{F\in\mathcal F_{t,i}}J_{t,i,F}\,
+                  \1_{\{F(r_i)F(\widehat r_i)\le0\}}
  \notag\\
  &\quad\le
- \frac{8(1+\sqrt k+k)J_f}{n s_*}
+ \frac{C_{\rm g}L_F J_f}{c_Fs_*n}
        \sum_i a_i
         \bigl(\|\widehat M_i-M_i\|+\|\widehat S_{c(i)}-S_{c(i)}\|_F\bigr)
  \notag\\
  &\qquad
  +J_f\frac{\|a\|}{\sqrt n}
- \left(4(1+\sqrt k)\sqrt R\,p_*
+ \left(\frac{C_{\rm g}L_F}{c_Fs_*}B_*\sqrt R\,p_*
        +4\sqrt{k+1}\sqrt{32v/n}\right).
  \label{eq:weighted-crossing}
 \end{align}
 \end{lemma}
 
 \begin{proof}
-Fix a hyperplane \(H=\{r:u^\top r=\kappa\}\) with \(\|u\|=1\).
-The reference score and the unprojected exact score have signed
-distances of the form in \Cref{lem:one-crossing}, with
+On the projection event,
 \[
- b=u^\top M_i-\kappa,\quad \widehat b=u^\top\widehat M_i-\kappa,\qquad
- \gamma=S_c^\top u,\quad \widehat\gamma=\widehat S_c^\top u .
+ \|(\Pi_c\xi_c)_{i,:}\|
+ \le\sqrt{(\Pi_c)_{ii}}\,\|\Pi_c\xi_c\|_F
+ \le p_*\sqrt{n(\Pi_c)_{ii}},
 \]
-The factors in the coupling are symmetric, so
-\(\|\gamma\|=\|S_cu\|\). A crossing of the full pair implies either a
-crossing of this unprojected pair or a crossing between the
-unprojected and projected exact scores. For the latter, the change
-in signed distance is at most
+where the first step uses
+\(\|(\Pi_c)_{i,:}\|^2=(\Pi_c)_{ii}\) and \(\Pi_c^2=\Pi_c\).
+If \(F(r_i)F(\widehat r_i)\le0\), then
+\(|F(r_i)|\le L_F\|\widehat r_i-r_i\|\). By
+\eqref{eq:conditional-scores}, the crossing indicator is bounded
+on the projection event by the indicator in \eqref{eq:graph-crossing}
+with
 \[
- \|\widehat\gamma\|\,\sqrt{(\Pi_c)_{ii}}\|\Pi_c\xi_c\|_F.
+ A_i=\|\widehat M_i-M_i\|+B_*p_*\sqrt{n(\Pi_c)_{ii}},
+ \qquad B_c=\|\widehat S_c-S_c\|_F .
 \]
-When \(\widehat\gamma=0\), this second event can be omitted since the
-two exact scores have identical signed distances. Otherwise a
-necessary condition is a band of standardized half-width
-\(p_*\sqrt n\,\sqrt{(\Pi_c)_{ii}}\) about the zero of the unprojected
-signed distance. Conditioning on the Gaussian coordinates
-orthogonal to \(\widehat\gamma\), the weighted mean of this band
-indicator is at most \(4(1+\sqrt k)a_i\) times the half-width.
-This uses \(\sup_z(1+|z|)\varphi(z)\le2\) and
-\(\Ebb\|\xi_\perp\|\le\sqrt k\). Cauchy--Schwarz gives
-\(\sum_i a_i\sqrt{(\Pi_{c(i)})_{ii}}\le\|a\|\sqrt R\).
+The bound for the conditional means of the weighted proxies follows
+from \eqref{eq:graph-crossing} and
+\(\sum_i a_i\sqrt{(\Pi_{c(i)})_{ii}}\le\|a\|\sqrt R\), by
+Cauchy--Schwarz and the identity between trace and rank of an
+orthogonal projection.
 
-For concentration, use the union of the unprojected crossing and the
-deterministic-width band as the proxy for each interface on the
-projection event. Conditional on the past, weighted proxy sums
-\(X_i\) for distinct rows are independent. They obey
+Each proxy for row \(i\) depends only on \(\xi_i\) given the past.
+The weighted proxy sums \(X_i\) are therefore conditionally
+independent, and they obey
 \(0\le X_i\le J_f a_i(1+\|\xi_i\|)\).
 If \(J_f>0\), set \(b_i=4\sqrt{k+1}J_f a_i\). The Gaussian
 chi-square moment formula and \((1+\|\xi_i\|)^2\le2(1+\|\xi_i\|^2)\)
@@ -125,6 +168,5 @@ The same calculation holds conditionally. Exponential Markov
 therefore bounds the excess of the averaged proxy sum over its mean
 by \(\sqrt{32v\sum_i b_i^2}/n\) at conditional failure probability
 \(e^{-v}\). For \(J_f=0\) the sum is zero. Combining the proxy means
-from \eqref{eq:one-crossing} and the bands proves
-\eqref{eq:weighted-crossing}.
+and the excess bound proves \eqref{eq:weighted-crossing}.
 \end{proof}

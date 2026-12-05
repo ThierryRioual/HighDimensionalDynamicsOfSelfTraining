@@ -68,7 +68,7 @@ def test_two_class_contrasts_recover_the_original_binary_trajectory():
     # For K=2 the raw margin is sqrt(2) times the contrast score. Halve the
     # step size and double the ridge coefficient to preserve the raw update.
     contrasts = SelfTrainedGradientDescent(MulticlassAlgorithmConfig(
-        4, eta / 2., 2. * ridge, pseudo_weight, (upper, -lower),
+        4, eta / 2., 2. * ridge, pseudo_weight, probability_thresholds=(1 / (1 + math.exp(-upper)), 1 / (1 + math.exp(lower))),
     ), callback=evaluate_contrasts).fit(X, env.observed_labels, SelfTrainingInitialization(
         torch.tensor([b0 / scale]), w0[:, None] / scale,
     ))
@@ -120,7 +120,7 @@ def test_unequal_class_covariances_through_finite_training_and_reference():
         type_probabilities=torch.tensor([[.24, .07], [.16, .09], [.31, .13]]),
     )
     env, X, X_test, _ = dgp.sample()
-    cfg = MulticlassAlgorithmConfig(T, (.26, .15), .14, .65, (.17, .23, .31))
+    cfg = MulticlassAlgorithmConfig(T, (.26, .15), .14, .65, probability_thresholds=(.54, .56, .58))
     W0 = torch.randn(d, K - 1, generator=rng)
     b0 = torch.tensor([.12, -.23])
     learner = SelfTrainedGradientDescent(cfg).fit(X, env.observed_labels,

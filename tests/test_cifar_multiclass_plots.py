@@ -2,6 +2,7 @@
 
 from matplotlib import pyplot as plt
 import numpy as np
+import pytest
 
 from experiments import _multiclass_dinov2_plots as plots
 
@@ -51,7 +52,12 @@ def test_multiclass_figures_use_paired_differences_and_weighted_class_distributi
                     for t in (0, 1)
                 },
             }
-        runs.append({"arms": arms, "checkpoints": (0, 1)})
+        runs.append({"arms": arms, "checkpoints": (0, 1), "schema_version": 2,
+                     "gate": "softmax_probability", "boundary_units": "probability"})
+
+    legacy = {key: runs[1][key] for key in ("arms", "checkpoints")}
+    with pytest.raises(ValueError, match="one selection protocol"):
+        plots.plot_selection_boundaries([runs[0], legacy], names)
 
     figures = []
     try:
@@ -69,6 +75,7 @@ def test_multiclass_figures_use_paired_differences_and_weighted_class_distributi
             np.testing.assert_allclose(paired.lines[2 * method].get_ydata(), expected)
         boundary = figures[4].axes[0]
         np.testing.assert_array_equal(boundary.lines[0].get_xdata(), [0, 0])
+        assert figures[4].axes[-1].get_xlabel() == "Winning softmax probability minus threshold"
         weights = [1 / 3, 2 / 3]
         for patch, expected in zip(boundary.patches, weights):
             data = patch.get_data()

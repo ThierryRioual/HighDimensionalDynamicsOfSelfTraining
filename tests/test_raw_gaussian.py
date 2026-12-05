@@ -5,9 +5,27 @@ import pytest
 import torch
 from scipy.special import ndtr
 
-from experiments._raw_gaussian import compare_raw_binary_gaussian
+from experiments._raw_gaussian import _contrast_config, compare_raw_binary_gaussian
 from src.config import AlgorithmConfig
 from src.initialization import SelfTrainingInitialization
+from src.primitives import helmert_contrasts
+
+
+def test_binary_reference_adapter_preserves_exact_signed_cutoffs():
+    scores = torch.tensor([[-25.], [-1.], [0.], [1.], [40.]])
+    logits = scores @ helmert_contrasts(2, dtype=scores.dtype).T
+    margins = logits[:, 0] - logits[:, 1]
+    # The upper threshold's probability rounds to one in float64.
+    binary = AlgorithmConfig(1, .1, .1, 1., negative_margin=margins[0].item(),
+                             positive_margin=margins[-1].item())
+    cfg = _contrast_config(binary)
+    labels, mask = cfg.teacher(scores)
+    decision = cfg.teacher_decision(scores)
+    assert torch.equal(mask, binary.selection_mask(margins))
+    assert labels.tolist() == [2, 0, 0, 0, 1]
+    assert torch.equal(decision.labels, labels)
+    assert torch.equal(decision.boundary >= 0, mask.bool())
+    assert decision.boundary[[0, 4]].tolist() == [0., 0.]
 
 
 def test_raw_gaussian_fits_separate_covariances_and_preserves_checkpoint_units():

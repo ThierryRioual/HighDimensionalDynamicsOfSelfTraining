@@ -67,7 +67,7 @@ def test_component_design_preserves_coarse_labels_and_sampling(environment):
 
 def test_component_reference_uses_coarse_residuals_and_total_sample_mass(environment):
     env = environment
-    cfg = MulticlassAlgorithmConfig(1, .3, 0., .75, (.1, .18))
+    cfg = MulticlassAlgorithmConfig(1, .3, 0., .75, probability_thresholds=(.525, .545))
     replicas, particles, seed = 2, 31, 82
     initial = env.means.new_tensor([[1.], [.2], [-.4]])
     bias = env.means.new_tensor([-.1])

@@ -42,7 +42,7 @@ def test_zero_updates_reveal_scores_without_committing_a_history():
     # Initial queries have one zero column, so their history Gram is singular.
     initial = torch.tensor([[1., 0.], [-.2, 0.]])
     bias = torch.tensor([.1, -.2])
-    cfg = MulticlassAlgorithmConfig(0, .2, .1, .7, (.4, .2, .3))
+    cfg = MulticlassAlgorithmConfig(0, .2, .1, .7, probability_thresholds=(.59, .55, .57))
     ref = ClassGaussianReference(env, cfg, initial, bias, replicas, particles, seed).compute_trajectory()
 
     assert len(ref.weight) == len(ref.bias) == len(ref.scores) == len(ref.forward_noise) == 1
@@ -93,7 +93,7 @@ def test_first_update_decomposes_into_class_weighted_memory_and_innovation():
     initial = torch.tensor([[.7, -.4], [.5, .8], [-.4, .2], [.2, -.5]])
     bias = torch.tensor([.2, -.1])
     eta = .31
-    cfg = MulticlassAlgorithmConfig(1, eta, 0., 0., (.2, .4, .6))
+    cfg = MulticlassAlgorithmConfig(1, eta, 0., 0., probability_thresholds=(.55, .59, .64))
     ref = ClassGaussianReference(env, cfg, initial, bias, replicas, particles, seed).compute_trajectory()
 
     generator = torch.Generator().manual_seed(seed)
@@ -154,7 +154,7 @@ def test_reference_matches_class_block_gram_solves_and_state_update():
     labels = torch.repeat_interleave(torch.arange(1, 4), torch.tensor([4, 9, 8]))
     supervised = torch.tensor([1, 0, 1, 0] + [0] * 5 + [1] * 4 + [0] * 2 + [1] * 6)
     env = ClassGaussianEnvironment(means, roots, labels, supervised)
-    cfg = MulticlassAlgorithmConfig(2, (.27, .19), .31, .53, (.4, .3, .5), penalty_function=_RowPenalty())
+    cfg = MulticlassAlgorithmConfig(2, (.27, .19), .31, .53, probability_thresholds=(.60, .57, .62), penalty_function=_RowPenalty())
     seed = 761
     bias = torch.tensor([.31, -.22])
     ref = ClassGaussianReference(env, cfg, initial, bias, replicas, particles, seed).compute_trajectory()
@@ -238,7 +238,7 @@ def test_singular_terminal_covariance_is_allowed_without_inverting_its_history()
     roots = torch.diag(torch.tensor([1., .7, 0., 0.])).expand(3, d, d)
     env = ClassGaussianEnvironment(torch.ones((3, d)), roots, torch.tensor([1, 1, 2, 2, 3, 3]),
                                    torch.tensor([1, 0, 1, 0, 1, 0]))
-    cfg = MulticlassAlgorithmConfig(1, .1, 0., .5, (.2, .4, .6))
+    cfg = MulticlassAlgorithmConfig(1, .1, 0., .5, probability_thresholds=(.55, .59, .64))
     simulation = ClassGaussianReference(env, cfg, torch.eye(d)[:, :2], feature_replicas=1, row_particles_per_type=31)
     ref = simulation.compute_trajectory()
     for c, root in enumerate(env.covariance_roots):

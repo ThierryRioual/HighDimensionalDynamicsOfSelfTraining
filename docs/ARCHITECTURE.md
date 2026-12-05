@@ -14,13 +14,34 @@ runs the finite updates using `X` and `y_observed`, where `0` marks unlabeled
 observations. `callbacks` receives evaluation inputs separately and records
 the resulting diagnostics.
 
-Both finite GD and `asymptotics` use `primitives` for scores, sign conventions,
-selection weights, and pseudo-residuals, and `performance` for population risks.
-The effective-process recursion delegates its numerical factorizations to
-`orthogonal`. Pure primitives do not depend on initialization or finite-data
-containers.
+Finite GD and the reference processes use `primitives` for score and
+teacher operations and use `evaluation` for shared metrics.
+`gaussian_reference` uses class-specific forward and backward histories.
+The pooled binary reference retains its scalar rank policy through
+`asymptotics` and `orthogonal`.
 
-## Quenched finite model
+## Multiclass self-training
+
+`ClassGaussianMixture` generates rows with per-class means and PSD
+covariances. `SelfTrainedGradientDescent` receives the design and observed
+labels. Its matrix-valued head has $K-1$ coordinates, and
+`ContrastCrossEntropy` maps scores to centered logits using Helmert
+contrasts. The same fit loop handles binary and multiclass updates.
+
+`MulticlassAlgorithmConfig` takes keyword-only `probability_thresholds`,
+one per prediction class in $(1/2,1)$. Its teacher operation supplies the
+lowest-index winner, winning softmax probability, signed probability offset,
+selection mask, and pseudo-label. The learner freezes this decision before
+differentiating cross-entropy. The full unlabeled count normalizes the
+unlabeled loss at each update.
+
+`ClassGaussianReference` uses the same configured teacher, with component
+and supervision weights in the row averages. Its residuals are in gradient
+units, and the update multiplies by the negative step size.
+The five-class runners also obtain the checkpoint confidence offsets from
+the teacher and record their units in the run archives.
+
+## Quenched binary model
 
 `QuenchedEnvironment(mu, Y, Delta)` in `src/environment.py` is the canonical
 finite object.  It clones and validates the realised vectors and derives
@@ -37,7 +58,7 @@ $$
 
 so `Delta` controls observation, not feature generation.
 
-## Finite self-training
+## Finite binary self-training
 
 `SelfTrainingInitialization(b_init,w_init,Y_init=None)` uses the initial score
 signs by default. An optional full-index `Y_init` overrides only the first step
@@ -186,15 +207,13 @@ by the numerical tests. The approximation
 runner validates its supported comparison metrics before simulation, while
 the finite callback retains its broader existing metric interface.
 
-Pseudo-label weights are fixed scalars. Confidence selection uses only the
-inclusive hard rule on raw scores with independently configurable margins.
-There are no schedule, selector-strategy, threshold-normalization or
-selected-fraction loss-normalization options. Custom loss functions and
-penalties, explicit initial conditions, and independent weight/bias learning
-rates remain supported.
+The binary configuration accepts two confidence probabilities through
+`AlgorithmConfig.from_probability_thresholds`. It converts them once
+to inclusive signed score cutoffs. Providing signed cutoffs directly
+retains their exact boundary values. Binary pseudo-label weights are fixed
+scalars, and the loss and penalty can be supplied explicitly.
 
-The manuscript uses the total unlabeled-pool denominator and score-sign
-pseudo-labels at iteration zero. These are the defaults of the finite
-algorithm, effective process, and both notebooks. Separate intercept learning
-rates and pseudo-label coefficients are supported extensions; their defaults
-match the shared rate and coefficient used in the manuscript.
+The binary manuscript uses the total unlabeled-pool denominator and
+score-sign pseudo-labels from iteration zero. Separate intercept learning
+rates and pseudo-label coefficients default to the shared rate and
+coefficient used in that manuscript.

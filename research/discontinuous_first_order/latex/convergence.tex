@@ -1,0 +1,93 @@
+\section{Convergence of self-training}\label{sec:self-training-convergence}
+
+Use cross-entropy, the probability gate \eqref{eq:probability-gate}, and
+the ridge penalty \(J(w)=\|w\|_F^2/2\). Let \(\mathcal L,\mathcal U\) be
+the labeled and unlabeled index sets, of sizes \(N,M>0\). Write
+\(x=\begin{pmatrix}b^\top\\ w/\sqrt d\end{pmatrix}\) and
+\(Z=[\mathbf 1_n\ \ X]\). The \(i\)-th row of \(Zx\) is \(r_i(x)^\top\).
+With a common step for the bias and weights,
+\eqref{eq:multiclass-update} is Euclidean gradient descent in \(x\)
+with a frozen teacher.
+
+Define the continuous potential
+\begin{align}
+ \Psi_\tau(r)&=\min\{0,\min_{1\le a\le K}
+                              [\ell(a,r)+\log\tau_a]\},\notag\\
+ V(x)&=\frac1N\sum_{i\in\mathcal L}\ell(Y_i,r_i(x))
+       +\frac{\lambda}{2d}\|w\|_F^2
+       +\frac{\pi}{M}\sum_{i\in\mathcal U}\Psi_\tau(r_i(x)).
+ \label{eq:probability-potential}
+\end{align}
+For a configuration \(\mathfrak c\in\{0,\ldots,K\}^{\mathcal U}\),
+write \(V_{\mathfrak c}\) for the smooth objective obtained by fixing
+each unlabeled term at \(0\) if \(\mathfrak c_i=0\) and at
+\(\ell(\mathfrak c_i,r_i(x))+\log\tau_{\mathfrak c_i}\) otherwise.
+Then \(V=\min_{\mathfrak c}V_{\mathfrak c}\). For the configuration
+\(\mathfrak c^t=(C_\tau(r_i(x^t)))_{i\in\mathcal U}\),
+\(V(x^t)=V_{\mathfrak c^t}(x^t)\), including at cutoff equality.
+In fact, \(\ell(a,r)+\log\tau_a\le0\) exactly when its softmax
+probability is at least \(\tau_a\). At most one class can meet this
+condition since every \(\tau_a>1/2\).
+
+\begin{proposition}[Finite-dimensional convergence and identification]
+\label{prop:probability-finite}
+Suppose every class is represented among the labeled observations
+and \(\lambda,\pi>0\). Define
+\[
+ \Lambda(X)=\lambda+\tfrac12\left(
+                 \frac{\|Z_{\mathcal L}\|_{\rm op}^2}{N}
+          +\pi\frac{\|Z_{\mathcal U}\|_{\rm op}^2}{M}\right).
+\]
+If \(0<\eta_{\min}\le\eta_t\le\eta_{\max}<2/\Lambda(X)\),
+then \(x^t\) converges to the minimizer of a frozen branch.
+When the branch minimizers are pairwise distinct, the teacher
+configuration is eventually constant and the iterates then converge
+geometrically to the identified branch minimizer. Pairwise
+distinctness holds almost surely under \eqref{eq:multiclass-model}
+conditional on the marks if each class covariance is positive
+definite.
+\end{proposition}
+
+\begin{theorem}[Long-time convergence after the dimension limit]
+\label{thm:probability-long-time}
+Suppose the fixed-law hypotheses of \Cref{cor:multiclass} hold at
+order two on every finite horizon along the same dimension sequence.
+Include the normalized weight products
+\(d^{-1}\tr((w^s)^\top w^t)\) among the tracked brackets.
+Assume the initial norm \(\|w^0\|_F/\sqrt d+\|b^0\|\) and
+\(\max_c\|\mu_c\|/\sqrt d\) are uniformly bounded.
+Let \(n/d\) be bounded above and away from zero, let both \(N/n,M/n\)
+and each \(n^{-1}\#\{i\in\mathcal L:Y_i=c\}\) be bounded away from zero,
+and assume that for fixed \(a,A,\epsilon>0\),
+\[
+ a I_d\preceq \Sigma_c\preceq A I_d,
+ \qquad M/d\le1-\epsilon .
+\]
+Take fixed thresholds \(\tau_a\in(1/2,1)\) and fixed \(\lambda,\pi>0\).
+Choose deterministic bounds
+\(B_{\mathcal L},B_{\mathcal U}\) for
+\(\|Z_{\mathcal L}\|_{\rm op}/\sqrt N,\|Z_{\mathcal U}\|_{\rm op}/\sqrt M\)
+that hold jointly with probability tending to one. Such bounds
+exist under these hypotheses. Use a fixed step
+\[
+ 0<\eta<\frac{2}{\lambda+(B_{\mathcal L}^2+\pi B_{\mathcal U}^2)/2}.
+\]
+The limiting intercept converges, and the limiting weight
+trajectory converges in the Hilbert space of its limiting Gram
+kernel. The limiting score process converges in \(L^2\).
+Conditional on being unlabeled, the limiting teacher state is
+eventually constant almost surely. The limiting selection rate
+and the fraction of unlabeled rows that are wrong and selected
+converge with finite total variation. If the limiting score
+assigns zero unlabeled mass to the cutoff boundaries, its teacher
+state equals the stabilized state almost surely.
+\end{theorem}
+
+The restriction on \(M/d\) supplies a lower singular-value bound
+that applies to all matrices of changes in the unlabeled gradients.
+In the binary model, a finite set of scalar cutoff gradients can
+instead be used to control switching at a broader range of aspect
+ratios. Along a multiclass confidence boundary the rival class
+probabilities, and hence the cross-entropy gradient, can vary.
+The proof below uses the lower singular-value bound to handle this
+variation.

@@ -290,9 +290,9 @@ class FashionMNISTExperiment:
         }
 
     def _head_config(self, steps, pseudo_weight):
-        return AlgorithmConfig(
+        return AlgorithmConfig.from_probability_thresholds(
             n_iterations=steps, step_size=self.eta, penalty_param=self.reg_lambda,
-            pseudo_label_param=pseudo_weight, margin_threshold=float(np.log(self.tau / (1 - self.tau))),
+            pseudo_label_param=pseudo_weight, positive_threshold=self.tau, negative_threshold=self.tau,
         )
 
     def fit_fashion_mnist(self, design, observed, initialization, steps, pseudo_weight):

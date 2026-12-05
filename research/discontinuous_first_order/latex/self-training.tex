@@ -28,28 +28,40 @@ The data and the forward queries are
  0\preceq\Sigma_c\preceq AI_d,\qquad
  \omega_c^t=\Sigma_c^{1/2}w^t .
 \end{equation}
-Take an isometry \(\iota:\R^{K-1}\to\1_K^\perp\subset\R^K\).
+Take an isometry \(\iota:\R^{K-1}\to\1_K^\perp\subset\R^K\),
+for example the Helmert contrast matrix.
 The score in contrast coordinates is
 \[
  r_i^t=b^t+\frac{(w^t)^\top X_i}{\sqrt d}
       =b^t+\langle w^t,\mu_{Y_i}\rangle_{I_d/d}
-            +(q_{Y_i}^t)_{i,:}^{\top},
+            +(q_{Y_i}^t)_{i,:}^{\top}.
 \]
-and the centered logits are \(\iota(r_i^t)\).
-For example, with a hard logit-gap gate, \(C(r)=a\) when
-\(\iota(r)_a-\iota(r)_b\ge\kappa_a>0\) for all \(b\ne a\),
-and \(C(r)=0\) on rejection. The interfaces are contained in a finite
-set of affine hyperplanes in the contrast coordinates. Other row
-rules satisfying \eqref{eq:jump} are allowed.
+The corresponding centered logits are \(L(r)=\iota(r)\). Let
+\(P_a(r)=e^{L_a(r)}/\sum_{j=1}^K e^{L_j(r)}\) be the softmax
+probability of class \(a\), and let
+\(a_*(r)=\min\operatorname*{arg\,max}_a L_a(r)\).
+Given class-specific confidence thresholds \(\tau_a\in(1/2,1)\),
+the teacher selects the winning label if its probability reaches
+the threshold for that label.
+\begin{equation}\label{eq:probability-gate}
+ C_\tau(r)=
+ \begin{cases}
+  a_*(r), & P_{a_*(r)}(r)\ge \tau_{a_*(r)},\\
+  0, & \text{otherwise}.
+ \end{cases}
+\end{equation}
+Threshold equality is accepted. If several classes tie for the highest
+logit, each has probability at most \(1/2\) and the teacher rejects.
+Other row rules satisfying \eqref{eq:jump} are allowed.
 
 Let \(\rho=n^{-1}\sum_i\Delta_i\in(0,1)\), let \(\ell\) denote a
 loss in contrast coordinates in the displays below, and interpret
 \(\nabla_r\ell(0,r)=0\). Write \(J(w)=\sum_j j(w_{j,:}^{\top})\).
 For example, the cross-entropy loss and its contrast gradient are
 \[
- \ell(y,r)=\log\!\left(\sum_{a=1}^K e^{\iota(r)_a}\right)-\iota(r)_y,
+ \ell(y,r)=-\log P_y(r),
  \qquad
- \nabla_r\ell(y,r)=\iota^\top\bigl(\operatorname{softmax}(\iota(r))-e_y\bigr),
+ \nabla_r\ell(y,r)=\iota^\top\bigl(P(r)-e_y\bigr),
 \]
 where \(e_y\) is the \(y\)-th standard basis vector and \(\iota^\top\)
 is the adjoint of the contrast isometry.
@@ -57,9 +69,9 @@ The residual and selection rate are
 \[
  \begin{aligned}
  g_i^t&=\frac{\Delta_i}{\rho}\nabla_r\ell(Y_i,r_i^t)
-    +\frac{\pi(1-\Delta_i)}{1-\rho}\nabla_r\ell(C(r_i^t),r_i^t),\\
+    +\frac{\pi(1-\Delta_i)}{1-\rho}\nabla_r\ell(C_\tau(r_i^t),r_i^t),\\
  \varepsilon^t&=
-    \frac{\sum_i(1-\Delta_i)\1_{\{C(r_i^t)\ne0\}}}{\sum_i(1-\Delta_i)} .
+    \frac{\sum_i(1-\Delta_i)\1_{\{C_\tau(r_i^t)\ne0\}}}{\sum_i(1-\Delta_i)} .
  \end{aligned}
 \]
 With the teacher held fixed when computing the step, the gradient
@@ -90,12 +102,35 @@ tests, and the true-class marks in the feedback are used for its
 analytic decomposition. The feature transformations
 \(\Sigma_c^{1/2}\) have operator norm bounded by \(\sqrt A\) and the
 penalty gradient is Lipschitz under the prescribed assumptions.
-This gives \eqref{eq:recursion} with the hypotheses of
-\Cref{thm:transport-order}. For instance, the softmax loss in contrasts has
-a bounded Lipschitz gradient. A fixed logit-gap gate makes the
-row map piecewise Lipschitz with bounded jumps because each choice
-of branch has a uniformly bounded gradient and the decision
-regions are cut out by finitely many affine hyperplanes.
+For the probability gate, use the class tests
+\begin{equation}\label{eq:softmax-test}
+ F_a(r)= L_a(r)-\log\!\left(\sum_{j\ne a}e^{L_j(r)}\right)
+               -\log\frac{\tau_a}{1-\tau_a} .
+\end{equation}
+The condition \(F_a(r)\ge0\) is equivalent to \(P_a(r)\ge\tau_a\).
+Since \(\tau_a>1/2\), such a class is unique and is the logit winner.
+The logit gradient of \(F_a\) is \(e_a\) minus a probability vector
+supported on the other classes. The contrast gradient thus has norm
+at most \(\sqrt 2\). Along \(h_a=\iota^\top e_a\), the identity
+\(\iota h_a=e_a-\1_K/K\) gives
+\(F_a(r+s h_a)=F_a(r)+s\). Hence the unit direction
+\(h_a/\|h_a\|\) satisfies \eqref{eq:interface-direction}, with rate
+\(1/\|h_a\|\). If the teacher labels at two scores differ, at least
+one of the tests has opposite signs at the two endpoints or equals
+zero at one of them.
+
+For cross-entropy the contrast gradient has norm at most \(\sqrt 2\)
+and Lipschitz constant at most one. Its Hessian is the compression of
+\(\operatorname{diag}(P)-PP^\top\) to the contrast space, and this
+matrix lies between \(0\) and \(I_K\). The supervised row map
+therefore satisfies \eqref{eq:jump} with only the Lipschitz term.
+On an unlabeled row, compare gradients first within one branch and
+then across branches at the same score. The first term is Lipschitz
+and the second is at most \(2\sqrt2\,\pi/(1-\rho)\) times the sum of
+the sign change indicators. This verifies \Cref{ass:maps} for the
+row updates under uniform bounds on \(\rho^{-1},(1-\rho)^{-1}\)
+and \(\pi\). The updates give \eqref{eq:recursion}, so
+\Cref{thm:transport-order} applies under the stated history gaps.
 The reference retains the separate class feature products
 \[
  \Ebb\langle\omega_c^s,\omega_c^t\rangle_{I_d/d}
@@ -106,6 +141,18 @@ inputs when the normalized means are bounded. The results follow
 from \Cref{thm:transport-order} with the specialization
 of \(D_{\rm in}\) given below.
 \end{proof}
+
+\paragraph{Terminal selection.}
+The score transport theorem can have a singular terminal innovation.
+For convergence of the terminal selection rate to the corresponding
+fixed-law rate, assume that the limiting unlabeled score at time \(T\)
+gives zero mass to \(\bigcup_a\{F_a=0\}\). The probability of accepting
+and the probability of selecting a wrong class are then continuous
+under the marked score-law convergence, since their indicator
+discontinuities lie on these interfaces. Dividing by the unlabeled
+mass gives the two corresponding fractions among unlabeled rows.
+The boundary condition holds if time \(T\) is preterminal in a
+reference to which \eqref{eq:history-gaps} applies.
 
 \begin{proposition}[An initialization and covariance certificate]
 \label{prop:certificate}
@@ -189,7 +236,8 @@ The chi-square moment formula gives the condition in
 For fixed laws, assume \(\delta\to\bar\delta\in(0,\infty)\),
 \(b^0\to\bar b^0\), and \(p_{c,e}\to\bar p_{c,e}\), with
 \(\bar\rho=\sum_c\bar p_{c,1}\in(0,1)\).
-Take the loss, gate, steps, and penalty fixed in this comparison.
+Take the loss, probability thresholds, steps, and penalty fixed in
+this comparison.
 For the feature tests in \Cref{ass:limiting-inputs}, start with
 the columns of all means and of \(w^0\), and with the feature
 Gaussian drives. The feature program uses right matrix linear
@@ -268,12 +316,21 @@ the diagonal model in the penalty basis.
 \end{corollary}
 
 \paragraph{Binary specialization.}
-Take \(K=2\), one scalar score coordinate in the original
-parameterization, \(\mu_c=c\mu\) for \(c=\pm1\), and the original
-scalar loss, penalty, and two cutoffs. In the unit contrast coordinate
-\(\iota(s)=(s,-s)/\sqrt2\), the positive-class logit minus the
-negative-class logit is \(\sqrt2 s\), so the original scalar-score
-cutoffs \(\kappa_\pm\) correspond to \(\kappa_\pm/\sqrt2\) in \(s\).
+Take \(K=2\), and let \(m=L_+-L_-\) denote the original scalar
+score. Then \(P_+=(1+e^{-m})^{-1}\) and \(P_-=(1+e^m)^{-1}\).
+The probability gate accepts the positive label for
+\(m\ge\kappa_+=\log(\tau_+/(1-\tau_+))\) and the negative label
+for \(m\le\kappa_-=-\log(\tau_-/(1-\tau_-))\).
+In the unit contrast coordinate \(\iota(s)=(s,-s)/\sqrt2\),
+\(m=\sqrt2 s\), so the cutoffs in \(s\) are \(\kappa_\pm/\sqrt2\).
+For logistic loss and ridge, the contrast head that represents an
+original scalar head \((b,w)\) is \((b,w)/\sqrt2\).
+Using step size \(\eta_t/2\) and ridge coefficient \(2\lambda\)
+in those coordinates gives the original scalar iterates after
+multiplication by \(\sqrt2\).
+For recovery of the original binary result, keep
+\(\mu_c=c\mu\) for \(c=\pm1\) and use the original scalar
+parameterization, loss, and penalty.
 The original scalar parameterization gives the binary class-covariance
 formulas, with \(w^t\) a vector, \(\xi_c^t,z_c^t\) Gaussian vectors,
 and scalar innovation variances.
@@ -286,7 +343,7 @@ the frozen bracket list with scalar coefficients.
 For the binary model with common fixed covariance \(\sigma^2 I_d\),
 \(\sigma>0\), one can pool the Gaussian rows in a single block while
 keeping all row types. Use the original scalar parameterization with
-the loss, penalty, cutoffs, \(\lambda,\pi\), and positive step sizes fixed
+the loss, penalty, confidence thresholds, \(\lambda,\pi\), and positive step sizes fixed
 across dimensions.
 Suppose the loss derivatives are Lipschitz and nonconstant for both
 labels, the penalty derivative is Lipschitz, \(\bar\rho\in(0,1)\), and

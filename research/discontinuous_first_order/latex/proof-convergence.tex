@@ -1,0 +1,226 @@
+\section{Proofs of self-training convergence}\label{app:self-training-convergence}
+
+\begin{proof}[Proof of \Cref{prop:probability-finite}]
+For any score, the cross-entropy Hessian is
+\(H^\top(\operatorname{diag}(p)-pp^\top)H\), where \(H\) is the matrix
+of the contrast isometry. It is positive definite in the contrast
+space since the categorical variance vanishes only for constant
+vectors. Its operator norm is at most \(1/2\): the absolute row sums
+of \(\operatorname{diag}(p)-pp^\top\) are \(2p_a(1-p_a)\le1/2\).
+Consequently \(0\prec\nabla^2V_{\mathfrak c}\preceq\Lambda(X)I\).
+For strict positivity, the ridge controls weight perturbations and
+the labeled loss controls a nonzero pure bias perturbation.
+
+Since \(\min_a\log\tau_a\le\Psi_\tau\le0\), the sublevel sets
+of \(V\) have bounded \(w/\sqrt d\) and bounded mean labeled
+loss. With \(w/\sqrt d\) bounded, the class attaining the
+smallest bias logit has a labeled observation, whose loss
+grows at least as the range of the bias logits minus a bounded
+feature contribution. This follows from
+\begin{equation}\label{eq:bias-score-lower}
+ \ell(a,b+h)
+ \ge\max_j(Hb)_j-(Hb)_a-\sqrt2\,\|h\|.
+\end{equation}
+The centered logit vector \(Hb\) has norm \(\|b\|\), so its
+range is at least \(\|b\|/\sqrt K\). Thus \(V\) is coercive,
+as is every \(V_{\mathfrak c}\ge V\). Every branch has a
+unique minimizer.
+
+The update is \(x^{t+1}=x^t-\eta_t\nabla V_{\mathfrak c^t}(x^t)\).
+By smoothness, \(V\le V_{\mathfrak c^t}\), and equality at \(x^t\),
+\begin{equation}\label{eq:probability-descent}
+ V(x^{t+1})\le V(x^t)-
+       (\eta_t^{-1}-\Lambda(X)/2)\|x^{t+1}-x^t\|_F^2 .
+\end{equation}
+The iterates are bounded and the increments tend to zero. At each
+cluster point, pass along a subsequence with one fixed configuration.
+Since \(\eta_t\ge\eta_{\min}\), continuity implies that the cluster
+point minimizes that branch. The cluster set is finite, so it consists
+of one point: if it contained two different points, eventually the
+iterates would lie inside disjoint neighborhoods of the finitely many
+points and could no longer move between the neighborhoods as the
+increments tend to zero. If all branch minimizers are distinct,
+every branch visited infinitely often must be the same branch.
+On a compact convex set containing the iterates and the limit, the
+identified branch has Hessian bounded below by some \(m_*>0\).
+The mean Hessian between an iterate and the branch minimizer then
+has spectrum in \([m_*,\Lambda(X)]\), giving contraction with factor
+at most \(\max_{\eta\in[\eta_{\min},\eta_{\max}],\
+u\in[m_*,\Lambda(X)]}|1-\eta u|<1\).
+
+For distinctness, condition on the marks and regard the branch
+minimizers as functions on \(\R^{n\times d}\). These functions
+are real analytic by the analytic implicit function theorem
+applied to their gradient equations, using the invertible Hessian
+and uniqueness at every design. Fix two distinct branch configurations
+and choose a design with a single nonzero feature row at an
+unlabeled index where they differ. If their minimizers agreed,
+the common parameter would have a nonzero difference of weight
+gradients. Indeed that row gives the outer product of its
+nonzero feature and a nonzero contrast gradient difference.
+The latter is, up to sign, \(H^\top(p-e_a)\) for a switch between
+acceptance and rejection or \(H^\top(e_a-e_b)\) for distinct
+classes. Each vector inside \(H^\top\) is nonzero and centered.
+At least one coordinate of the two minimizers' difference is
+therefore a nontrivial analytic function. Its zero set is Lebesgue
+null. To see this, at each zero some derivative has a first
+nonzero order by analyticity and connectedness. The zero then
+lies on the regular zero set of a derivative of one lower
+order. These sets form a countable union of null sets.
+Full conditional design density and a union over the finitely
+many branch pairs prove the claim.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{thm:probability-long-time}]
+We first establish estimates for the finite learner on a single
+design event, with constants independent of time and dimension.
+
+\paragraph{Design bounds.}
+Let \(\mathcal A=\mathcal L\) or \(\mathcal U\) and \(m_{\mathcal A}\)
+its size. For the centered subdesign \(D_{\mathcal A}\) and fixed
+unit vectors \(u,v\), the random variable \(u^\top D_{\mathcal A}v\)
+is Gaussian with variance at most \(A\). Apply the Gaussian tail
+bound to \(1/4\)-nets of the unit spheres of sizes at most
+\(9^{m_{\mathcal A}}\) and \(9^d\), then approximate both vectors
+to bound the operator norm by twice its net maximum. For instance
+\(\|D_{\mathcal A}\|_{\rm op}\le 2\sqrt{2A[(m_{\mathcal A}+d)\log9+d]}\)
+except on an event of probability at most \(2e^{-d}\).
+The deterministic means have design norm at most
+\(\sqrt{m_{\mathcal A}}\max_c\|\mu_c\|/\sqrt d\).
+Adding the intercept column gives the claimed existence of
+\(B_{\mathcal A}\).
+
+Let \(P\) be the orthogonal projection onto the complement of the
+span of the means, of dimension \(r\ge d-K\). For a fixed unit
+\(u\in\R^M\), the coordinates of \(PX_{\mathcal U}^\top u\)
+on that subspace are centered Gaussian with covariance
+bounded below by \(aI_r\). For \(s>0\) and all large \(d\),
+\[
+ \Pbb\{\|PX_{\mathcal U}^\top u\|\le 2s\sqrt d\}
+ \le (C_a s)^r .
+\]
+Indeed, comparison of covariance eigenvalues reduces this to
+\(\Pbb\{\|N(0,I_r)\|\le t\sqrt r\}\le(\sqrt e\,t)^r\),
+which follows by exponential Markov applied to the negative
+squared norm. On the design norm event,
+\(\|PX_{\mathcal U}^\top\|_{\rm op}\le B_{\mathcal U}\sqrt d\).
+Use a net of mesh \(s/B_{\mathcal U}\) on the unit sphere in
+\(\R^M\). The probability that any net vector violates the lower
+bound \(2s\sqrt d\) is at most
+\((1+2B_{\mathcal U}/s)^M(C_a s)^r\), which tends to zero for some
+fixed sufficiently small \(s>0\) since \(r-M\ge\epsilon d-K\).
+Approximating arbitrary vectors on this event gives
+\begin{equation}\label{eq:unlabeled-design-lower}
+ \|Z_{\mathcal U}^\top E\|_F\ge s\sqrt d\,\|E\|_F
+             \ge s\sqrt M\,\|E\|_F
+ \qquad (E\in\R^{M\times(K-1)}).
+\end{equation}
+The first bound uses the projected feature coordinates of each
+column of \(Z_{\mathcal U}^\top E\).
+
+\paragraph{Uniform sublevel and curvature.}
+On this event, the strict step-size condition gives a uniform
+descent coefficient in \eqref{eq:probability-descent}. Write
+\(D^t=\|x^{t+1}-x^t\|_F^2\). Bounded initial energy, bounded
+initial mean squared labeled scores, and \(\Psi_\tau\ge
+\min_a\log\tau_a\) yield \(\sum_t D^t\le C\).
+Here the initial mean labeled loss is bounded by the initial
+score norm since cross-entropy has bounded gradient. All
+iterates belong to a common convex sublevel set of the
+supervised objective plus ridge. On this set, the ridge
+bounds \(\|w\|_F/\sqrt d\). Averaging
+\eqref{eq:bias-score-lower} over the labeled rows with
+class equal to the least bias logit and discarding the remaining
+nonnegative losses gives
+\[
+ \frac1N\sum_{i\in\mathcal L}\ell(Y_i,r_i(x))
+ \ge c\,\|b\|/\sqrt K
+    -\sqrt2\,\frac{\|X_{\mathcal L}\|_{\rm op}}{\sqrt N}
+                   \frac{\|w\|_F}{\sqrt d}
+\]
+for a uniform lower bound \(c>0\) on the class proportions
+among the labeled rows. Thus \(b\) is bounded throughout this
+convex sublevel set.
+
+The mean squared labeled score is uniformly bounded there,
+so at least half of the labeled scores lie in a fixed ball
+on which every cross-entropy Hessian is bounded below by \(hI\)
+for some \(h>0\). For a direction \((s_0,U)\) in scaled
+parameters, average
+\(\|s_0\|^2\le 2\|s_0+U^\top X_i\|^2+2\|U^\top X_i\|^2\)
+over these rows, with denominator \(N\). The first term is
+bounded by a fixed multiple of the labeled Hessian quadratic
+form and the second by \(2B_{\mathcal L}^2\|U\|_F^2\).
+The ridge supplies \(\lambda\|U\|_F^2\), so every branch has
+uniform Hessian lower bound \(c_*I\) on the convex set.
+
+\paragraph{Switching and two-time stability.}
+Write \(h(s,t)=M^{-1}\#\{i:\mathfrak c_i^s\ne\mathfrak c_i^t\}\),
+where the count is over \(\mathcal U\). At time \(t+1\), evaluate
+the difference of the two frozen unlabeled score gradients at the
+common score \(r_i(x^{t+1})\), and stack the differences as \(E\).
+For a switch between acceptance of class \(a\) and rejection,
+evaluate that difference at the rejected endpoint to form a row
+of \(E_0\). At that endpoint \(p_a\le\tau_a\), and the gradient has
+norm \(\|H^\top(p-e_a)\|=\|p-e_a\|\ge1-\tau_a\).
+For switches between two accepted classes, the gradient difference
+is constant of norm \(\sqrt2\). Unchanged states give zero.
+By the Lipschitz gradient bound and the design bound,
+\[
+ \frac{\|E\|_F}{\sqrt M}
+ \ge \frac{\|E_0\|_F}{\sqrt M}- C\sqrt{D^t}
+ \ge \min_a(1-\tau_a)\sqrt{h(t,t+1)}-C\sqrt{D^t}.
+\]
+The difference between the branch gradients at \(x^{t+1}\)
+is \((\pi/M)Z_{\mathcal U}^\top E\). Its norm is bounded above
+by \(\eta^{-1}(\sqrt{D^t}+\sqrt{D^{t+1}})+\Lambda(X)\sqrt{D^t}\)
+by the update identity and smoothness. Using
+\eqref{eq:unlabeled-design-lower} yields
+\begin{equation}\label{eq:multiclass-switch}
+ h(t,t+1)\le C(D^t+D^{t+1}).
+\end{equation}
+At any common head, the gradient difference of two branches
+has norm at most \(C\sqrt{h(s,t)}\) because the score gradients are
+bounded and only the switched rows contribute. Strong monotonicity
+on the segment from \(x^s\) to \(x^t\) and the update identities give
+\begin{equation}\label{eq:multiclass-two-time}
+ c_*\|x^s-x^t\|_F
+ \le \eta^{-1}(\sqrt{D^s}+\sqrt{D^t})+C\sqrt{h(s,t)} .
+\end{equation}
+The normalized score distance is at most \(C\|x^s-x^t\|_F\).
+
+\paragraph{Passage at fixed indices.}
+The proof of the fixed-horizon comparison propagates error
+in the normalized feature Frobenius norm and in the shared state.
+Thus at fixed indices the tracked empirical brackets and
+intercepts converge in probability to their limiting values, using
+the bracket and shared-state estimates and deterministic closure.
+The weight products give a positive semidefinite Gram kernel.
+Quotient the formal span of the times by its zero-norm subspace
+and complete, then adjoin the limiting bias space. The limits
+of the finite parameter distances are precisely the distances in
+this Hilbert space. By construction in reveal order, the consistent
+marked score laws define a process on the countable time set.
+At each fixed time, use a horizon strictly beyond that time so the
+preterminal innovation is nonsingular. The boundary estimates give
+zero cutoff mass. Consequently marked score convergence gives
+convergence of \(h(s,t)\) to the conditional switching probability,
+and order-two convergence gives convergence of the normalized
+squared score distances to the corresponding expectations.
+
+Pass the preceding inequalities on each finite set of indices.
+Uniformly bounded partial sums of the limiting \(D^t\) imply
+summability. By \eqref{eq:multiclass-switch} the consecutive
+limiting switch probabilities are also summable, so
+Borel--Cantelli gives eventual constancy on unlabeled rows.
+The tail of that sum bounds the two-time switch probability.
+Equation \eqref{eq:multiclass-two-time} therefore makes the
+limiting parameter trajectory Cauchy, and the score bound makes
+the limiting scores Cauchy in \(L^2\). The selection and
+wrong-and-selected indicators change only when the state changes,
+so their expectations converge with finite total variation.
+Finally, pass along an almost surely convergent score subsequence
+and use continuity of the gate away from its cutoff boundaries
+to identify the stabilized state whenever the infinite-time
+score law avoids those boundaries.
+\end{proof}

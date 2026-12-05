@@ -67,21 +67,37 @@ Each feedback map \(\psi_{t,i}\) has a common bound at zero and obeys
  \|\psi_{t,i}(x)-\psi_{t,i}(y)\|
  \le L_\psi(1+\|x\|+\|y\|)\|x-y\|.
 \]
-For each \(t<T\) and row \(i\), let \(\mathcal H_{t,i}\) be a finite
-family of affine hyperplanes in \(\R^k\). The residual maps are Borel
-measurable and satisfy
+For each \(t<T\) and row \(i\), let \(\mathcal F_{t,i}\) be a finite
+family of scalar tests on \(\R^k\). Each test \(F\) is globally
+\(L_F\)-Lipschitz and has a unit direction \(u_F\) along which
+\begin{equation}\label{eq:interface-direction}
+ F(x+s u_F)-F(x)\ge c_F s
+ \qquad(x\in\R^k,\ s\ge0),
+\end{equation}
+with common constants \(L_F<\infty\) and \(c_F>0\). The residual maps
+are Borel measurable and satisfy
 \begin{align}
  \|f_{t,i}(x)\|&\le C_f(1+\|x\|),\notag\\
  \|f_{t,i}(x)-f_{t,i}(y)\|
- &\le L_f\|x-y\|+\sum_{H\in\mathcal H_{t,i}}J_{t,i,H}
-              \1_{\{[x,y]\cap H\ne\varnothing\}}. \label{eq:jump}
+ &\le L_f\|x-y\|+\sum_{F\in\mathcal F_{t,i}}J_{t,i,F}
+              \1_{\{F(x)F(y)\le0\}}. \label{eq:jump}
 \end{align}
 The jump weights are nonnegative, and
-\(J_f=\sup_{t,i}\sum_{H\in\mathcal H_{t,i}}J_{t,i,H}\) is bounded.
-The segment is closed in \eqref{eq:jump}, so the bound applies to
-the assigned values at the interfaces. All input bounds and numbers
-of tests are independent of \(n,d\).
+\(J_f=\sup_{t,i}\sum_{F\in\mathcal F_{t,i}}J_{t,i,F}\) is bounded.
+The indicator in \eqref{eq:jump} includes equality at either endpoint,
+so the bound applies to the assigned values at the interfaces.
+All input bounds and numbers of tests are independent of \(n,d\).
 \end{assumption}
+
+For a test satisfying \eqref{eq:interface-direction}, each line
+parallel to \(u_F\) has exactly one zero of \(F\). The zero set is a
+graph over \(u_F^\perp\) with Lipschitz constant at most \(L_F/c_F\).
+Indeed, moving the base point by \(v\in u_F^\perp\) changes the value of
+the test at the old graph height by at most \(L_F\|v\|\), so the height
+changes by at most \(L_F\|v\|/c_F\). Conversely any Lipschitz graph
+\(\{v+g(v)u:v\in u^\perp\}\) for a unit \(u\) admits the test
+\(F(v+zu)=z-g(v)\). Affine hyperplanes are included by taking
+\(F(x)=u^\top x-\kappa\).
 
 \subsection{Trajectory measures}
 Let the feature marks \(a_j\) and the row marks \(a_i'\) take values in

@@ -1,5 +1,7 @@
 """Raw, inclusive confidence margins shared by finite GD and state evolution."""
 
+import math
+
 import pytest
 import torch
 
@@ -47,6 +49,17 @@ def test_asymmetric_confidence_boundaries_are_inclusive(dtype):
     torch.testing.assert_close(selected, torch.tensor([1., 1., 0., 0., 0., 1., 1.], dtype=dtype))
     assert selected.device == scores.device
     assert not torch.equal(cfg.selection_mask(scores), cfg.selection_mask(3 * scores))
+
+
+def test_probability_constructor_preserves_signed_binary_equality():
+    cfg = AlgorithmConfig.from_probability_thresholds(
+        1, .1, 0., .4, positive_threshold=.8, negative_threshold=.6,
+    )
+    cutoffs = torch.tensor([math.log(.6 / .4) * -1, math.log(.8 / (1 - .8))])
+    assert (cfg.negative_margin, cfg.positive_margin) == tuple(cutoffs.tolist())
+    assert cfg.selection_mask(cutoffs).tolist() == [1., 1.]
+    inside = torch.nextafter(cutoffs, torch.zeros_like(cutoffs))
+    assert cfg.selection_mask(inside).tolist() == [0., 0.]
 
 
 def test_small_finite_and_particle_experiment_uses_raw_margins():

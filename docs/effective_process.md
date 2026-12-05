@@ -3,6 +3,9 @@
 This note describes the implementation in
 [`MacroscopicStateEvolution`](../src/asymptotics.py) and
 [`src/orthogonal.py`](../src/orthogonal.py).
+For the multiclass matrix reference, see
+[`ClassGaussianReference`](../src/gaussian_reference.py) and the
+[multiclass architecture](ARCHITECTURE.md#multiclass-self-training).
 The accompanying manuscript supplies the mathematical interpretation in
 Definition 4.6 (the mean-field recursion) and Section 5.1. Statements about numerical operations
 refer to the current source. Exact coordinate identities, particle
@@ -51,7 +54,12 @@ See [`src/dgp.py`](../src/dgp.py),
 
 ### 1.1 Frozen selection and pseudo-labels
 
-For $\kappa_-<0<\kappa_+$, define
+For binary softmax confidence cutoffs $\tau_+,\tau_-\in(1/2,1)$, the
+equivalent signed score cutoffs are
+$\kappa_+=\log(\tau_+/(1-\tau_+))$ and
+$\kappa_-=-\log(\tau_-/(1-\tau_-))$.
+`AlgorithmConfig.from_probability_thresholds` performs this conversion.
+In signed score coordinates, define
 
 $$
 S_\kappa(r)=\mathbf 1_{\{r\geq\kappa_+\}\cup\{r\leq\kappa_-\}},

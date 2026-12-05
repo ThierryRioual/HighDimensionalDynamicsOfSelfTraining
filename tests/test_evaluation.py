@@ -20,7 +20,7 @@ from src.initialization import SelfTrainingInitialization
 
 
 def test_confusion_score_moments_and_pseudo_label_denominators():
-    cfg = MulticlassAlgorithmConfig(0, .2, 0., .5, (.4, .4, .4))
+    cfg = MulticlassAlgorithmConfig(0, .2, 0., .5, probability_thresholds=(.6, .6, .6))
     test_scores = torch.tensor([[1., 0.], [3., 0.], [-1., 0.], [1., 0.], [0., -1.]])
     test_labels = torch.tensor([1, 1, 2, 3, 3])
     unlabeled_scores = torch.tensor([[2., 0.], [-2., 0.], [0., 0.], [0., -1.]])
@@ -78,7 +78,7 @@ def test_finite_and_reference_holdout_evaluation_feeds_existing_plotter():
     labels = torch.tensor([1, 1, 2, 2, 2, 3, 3, 3, 3])
     env = ClassGaussianEnvironment(means, roots, labels, torch.tensor([1, 0, 1, 0, 0, 1, 0, 0, 0]))
     _, X, X_test, Y_test = ClassGaussianMixture(environment=env, n_test=17, seed=53).sample()
-    cfg = MulticlassAlgorithmConfig(1, .2, .31, .6, (.4, .5, .6))
+    cfg = MulticlassAlgorithmConfig(1, .2, .31, .6, probability_thresholds=(.56, .60, .64))
     weight, bias = torch.randn(d, 2, generator=rng), torch.tensor([.1, .2])
     callback = EvaluatorCallback(
         X_unl=X[env.I_U], Y_unl=env.Y[env.I_U], X_test=X_test, Y_test=Y_test,

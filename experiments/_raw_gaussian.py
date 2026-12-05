@@ -15,7 +15,7 @@ from src.evaluation import binary_test_metrics, classification_error, evaluate_s
 from src.gaussian_reference import ClassGaussianReference
 from src.initialization import SelfTrainingInitialization
 from src.objectives import LogisticLoss, RidgePenalty
-from src.primitives import compute_scores
+from src.primitives import TeacherDecision, compute_scores
 
 
 def _class_ids(labels: torch.Tensor) -> torch.Tensor:
@@ -37,6 +37,40 @@ def _fit_class_geometry(
     return torch.stack(means), torch.stack(covariances)
 
 
+class _BinaryContrastReferenceConfig(MulticlassAlgorithmConfig):
+    """Evaluate a binary confidence rule in its exact signed score units."""
+
+    def __init__(self, binary: AlgorithmConfig):
+        # The first Helmert logit difference is sqrt(2) times its contrast.
+        # Scale the initial head by 1/sqrt(2), the step by 1/2, and the ridge by 2.
+        thresholds = tuple(
+            min(math.nextafter(1., 0.), max(math.nextafter(.5, 1.), 1 / (1 + math.exp(-margin))))
+            for margin in (binary.positive_margin, -binary.negative_margin)
+        )
+        super().__init__(binary.n_iterations, binary.step_size / 2,
+                         2 * binary.penalty_param, binary.pseudo_label_param,
+                         probability_thresholds=thresholds)
+        object.__setattr__(self, "_binary", binary)
+
+    def teacher_decision(self, scores: torch.Tensor) -> TeacherDecision:
+        logits = self.loss_function.logits(scores)
+        signed_scores = logits[..., 0] - logits[..., 1]
+        selection = self._binary.selection_mask(signed_scores)
+        winner = 1 + (self._binary.predict(signed_scores) < 0).long()
+        accepted = selection.bool()
+        score = signed_scores.abs()
+        cutoffs = score.new_tensor((self._binary.positive_margin, -self._binary.negative_margin))
+        cutoff = cutoffs[winner - 1]
+        # Evaluate |sigmoid(score) - sigmoid(cutoff)| without subtracting
+        # two rounded probabilities. Retain the sign if the tail underflows.
+        higher, lower = torch.maximum(score, cutoff), torch.minimum(score, cutoff)
+        offset = higher.sigmoid() * (-lower).sigmoid() * (-torch.expm1(lower - higher))
+        offset = torch.where(score == cutoff, 0., offset)
+        boundary = torch.where(accepted, offset, -offset.clamp_min(torch.finfo(score.dtype).tiny))
+        return TeacherDecision(winner, score.sigmoid(), boundary, selection,
+                               torch.where(accepted, winner, 0))
+
+
 def _contrast_config(cfg: AlgorithmConfig) -> MulticlassAlgorithmConfig:
     if (
         type(cfg.loss_function) is not LogisticLoss or type(cfg.penalty_function) is not RidgePenalty
@@ -44,14 +78,8 @@ def _contrast_config(cfg: AlgorithmConfig) -> MulticlassAlgorithmConfig:
         or cfg.get_bias_pseudo_label_weight() != cfg.pseudo_label_param
         or not (cfg.negative_margin < 0 < cfg.positive_margin)
     ):
-        raise ValueError("The raw Gaussian comparison requires logistic loss, ridge, positive gap thresholds, and a shared bias and weight update policy.")
-    # The logit gap is sqrt(2) times the Helmert coordinate. Scale the
-    # initial head by 1/sqrt(2), the step by 1/2, and the ridge by 2.
-    return MulticlassAlgorithmConfig(
-        n_iterations=cfg.n_iterations, step_size=cfg.step_size / 2,
-        penalty_param=2 * cfg.penalty_param, pseudo_label_param=cfg.pseudo_label_param,
-        logit_gap_thresholds=(cfg.positive_margin, -cfg.negative_margin),
-    )
+        raise ValueError("The raw Gaussian comparison requires logistic loss, ridge, strict confidence cutoffs, and a shared bias and weight update policy.")
+    return _BinaryContrastReferenceConfig(cfg)
 
 
 def _population_diagnostics(

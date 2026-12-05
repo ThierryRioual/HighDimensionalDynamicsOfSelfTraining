@@ -1,6 +1,7 @@
 """Check the five-way raw and oracle-whitened DINOv2 experiment contracts."""
 
 import numpy as np
+import pytest
 import torch
 
 import experiments.cifar_dinov2_multiclass as multiclass
@@ -35,7 +36,7 @@ def test_five_way_comparison_uses_paired_training_types_and_shared_holdouts(tmp_
 
     cfg = MulticlassAlgorithmConfig(
         n_iterations=2, step_size=.1, penalty_param=.15, pseudo_label_param=1.,
-        logit_gap_thresholds=(.45, .5, .55, .6, .65),
+        probability_thresholds=(.55, .56, .57, .58, .59),
     )
     environments = []
     reference_class = multiclass.ClassGaussianReference
@@ -65,6 +66,10 @@ def test_five_way_comparison_uses_paired_training_types_and_shared_holdouts(tmp_
     assert not torch.allclose(environments[0].covariance_roots, roots)
 
     for run in (raw, whitened):
+        assert run["schema_version"] == 2
+        assert run["gate"] == "softmax_probability"
+        assert run["boundary_units"] == "probability"
+        assert run["thresholds"] == cfg.probability_thresholds
         dino, gaussian, reference = (run["arms"][name] for name in ("dinov2", "gaussian", "reference"))
         np.testing.assert_array_equal(dino["common"]["confusion"][0], gaussian["common"]["confusion"][0])
         np.testing.assert_array_equal(reference["common"]["confusion"][0], 2 * dino["common"]["confusion"][0])
@@ -87,6 +92,12 @@ def test_five_way_comparison_uses_paired_training_types_and_shared_holdouts(tmp_
             teacher, mask = cfg.teacher(torch.from_numpy(snapshot["scores"]))
             np.testing.assert_array_equal(snapshot["boundary"] >= 0, mask.numpy().astype(bool))
             np.testing.assert_array_equal(snapshot["winner"][snapshot["boundary"] >= 0], teacher[mask.bool()])
+            logits = cfg.loss_function.logits(torch.from_numpy(snapshot["scores"]))
+            confidence, winner = logits.softmax(dim=-1).max(dim=-1)
+            np.testing.assert_array_equal(snapshot["winner"], winner.numpy() + 1)
+            np.testing.assert_allclose(snapshot["confidence"], confidence.numpy(), atol=1e-15)
+            np.testing.assert_allclose(snapshot["boundary"],
+                                       confidence.numpy() - np.asarray(run["thresholds"])[winner.numpy()], atol=1e-15)
             np.testing.assert_allclose(snapshot["score_weights"].sum(), 1)
             near = arm["near_cutoff_mass"]
             assert near.shape == (3, 5)
@@ -101,8 +112,18 @@ def test_five_way_comparison_uses_paired_training_types_and_shared_holdouts(tmp_
     recovered = multiclass.load_multiclass_run(file)
     assert recovered["seed"] == raw["seed"]
     assert recovered["checkpoints"] == raw["checkpoints"]
+    assert recovered["gate"] == raw["gate"]
+    assert multiclass.selection_boundary_units([raw, recovered]) == "probability"
     np.testing.assert_array_equal(recovered["arms"]["reference"]["snapshots"][2]["boundary"],
                                   raw["arms"]["reference"]["snapshots"][2]["boundary"])
+    legacy_file = tmp_path / "original.npz"
+    np.savez_compressed(legacy_file, checkpoints=np.array([0, 1, 2]), thresholds=np.full(5, .5))
+    legacy = multiclass.load_multiclass_run(legacy_file)
+    assert legacy["schema_version"] == 1
+    assert legacy["gate"] == "logit_gap"
+    assert legacy["boundary_units"] == "logit"
+    with pytest.raises(ValueError, match="one selection protocol"):
+        multiclass.selection_boundary_units([recovered, legacy])
 
 
 def test_fine_components_preserve_pairing_and_coarse_mle_moments(monkeypatch):
@@ -111,7 +132,7 @@ def test_fine_components_preserve_pairing_and_coarse_mle_moments(monkeypatch):
     )
     cfg = MulticlassAlgorithmConfig(
         n_iterations=2, step_size=.1, penalty_param=.15, pseudo_label_param=1.,
-        logit_gap_thresholds=(.45, .5, .55, .6, .65),
+        probability_thresholds=(.55, .56, .57, .58, .59),
     )
     reference_environments, designs = [], []
     reference_class = multiclass.ClassGaussianReference

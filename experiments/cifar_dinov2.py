@@ -649,11 +649,11 @@ class DINOv2CIFAR100Experiment:
     def head_config(self, steps: int, pseudo_weight: float) -> AlgorithmConfig:
         """Build the head optimizer configuration for the given update and pseudo-label budgets.
 
-        Convert the confidence threshold tau from probability to logit units.
+        Apply the same confidence probability to both classes.
         """
-        return AlgorithmConfig(
+        return AlgorithmConfig.from_probability_thresholds(
             n_iterations=steps, step_size=self.eta, penalty_param=self.reg_lambda,
-            pseudo_label_param=pseudo_weight, margin_threshold=float(np.log(self.tau / (1 - self.tau))),
+            pseudo_label_param=pseudo_weight, positive_threshold=self.tau, negative_threshold=self.tau,
         )
 
     def _sample_comparison(

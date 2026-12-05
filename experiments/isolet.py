@@ -176,9 +176,9 @@ class ISOLETExperiment:
         }
 
     def fit_isolet(self, design, observed, initialization, steps, pseudo_weight):
-        cfg = AlgorithmConfig(
+        cfg = AlgorithmConfig.from_probability_thresholds(
             n_iterations=steps, step_size=self.eta, penalty_param=self.reg_lambda,
-            pseudo_label_param=pseudo_weight, margin_threshold=float(np.log(self.tau / (1 - self.tau))),
+            pseudo_label_param=pseudo_weight, positive_threshold=self.tau, negative_threshold=self.tau,
         )
         return SelfTrainedGradientDescent(cfg).fit(design, observed, initialization)
 

@@ -11,7 +11,11 @@ from typing import Callable, ClassVar, Optional, Sequence
 from src.objectives import (
     ContrastCrossEntropy, LossFunction, Penalty, LogisticLoss, RidgePenalty, HardSelection,
 )
-from src.primitives import logit_gap_teacher, sign_with_positive_tie
+from src.primitives import TeacherDecision, probability_teacher, sign_with_positive_tie
+
+
+def _valid_probability_threshold(value: float) -> bool:
+    return .5 < value < 1.
 
 
 @dataclass(frozen=True)
@@ -60,6 +64,22 @@ class AlgorithmConfig:
     initial_bias: float = 0.0
     bias_step_size: Optional[float] = None
     bias_pseudo_label_param: Optional[float] = None
+
+    @classmethod
+    def from_probability_thresholds(
+        cls, n_iterations: int, step_size: float, penalty_param: float, pseudo_label_param: float,
+        *, positive_threshold: float, negative_threshold: float, **kwargs,
+    ) -> AlgorithmConfig:
+        """Convert each binary confidence threshold once to the signed score scale."""
+        positive_threshold, negative_threshold = float(positive_threshold), float(negative_threshold)
+        if not all(_valid_probability_threshold(tau) for tau in (positive_threshold, negative_threshold)):
+            raise ValueError("binary probability thresholds must lie strictly between one-half and one")
+        return cls(
+            n_iterations, step_size, penalty_param, pseudo_label_param,
+            positive_margin=math.log(positive_threshold / (1 - positive_threshold)),
+            negative_margin=-math.log(negative_threshold / (1 - negative_threshold)),
+            **kwargs,
+        )
 
     def __post_init__(self):
         if self.n_iterations < 0:
@@ -121,47 +141,54 @@ class AlgorithmConfig:
         )
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, init=False)
 class MulticlassAlgorithmConfig:
-    """Helmert cross-entropy GD with a positive logit-gap threshold per class."""
+    """Helmert cross-entropy GD with one softmax threshold per class."""
 
     n_iterations: int
     step_size: float | Sequence[float]
     penalty_param: float
     pseudo_label_param: float
-    logit_gap_thresholds: Sequence[float]
+    probability_thresholds: Sequence[float]
     penalty_function: Penalty = field(default_factory=RidgePenalty)
 
     loss_function: ContrastCrossEntropy = field(init=False, repr=False, compare=False)
     train_bias: ClassVar[bool] = True
 
-    def __post_init__(self):
-        if self.n_iterations < 0:
+    def __init__(
+        self, n_iterations: int, step_size: float | Sequence[float], penalty_param: float,
+        pseudo_label_param: float, *, probability_thresholds: Sequence[float],
+        penalty_function: Optional[Penalty] = None,
+    ):
+        if n_iterations < 0:
             raise ValueError("n_iterations must be nonnegative")
-        if isinstance(self.step_size, Real):
-            rates = (float(self.step_size),)
+        if isinstance(step_size, Real):
+            rates = (float(step_size),)
             step_size = rates[0]
         else:
-            rates = tuple(float(eta) for eta in self.step_size)
-            if len(rates) != self.n_iterations:
+            rates = tuple(float(eta) for eta in step_size)
+            if len(rates) != n_iterations:
                 raise ValueError("step_size schedule must contain one value per update")
             step_size = rates
         if not all(math.isfinite(eta) and eta > 0 for eta in rates):
             raise ValueError("step sizes must be finite and positive")
-        for name in ("penalty_param", "pseudo_label_param"):
-            value = getattr(self, name)
+        for name, value in (("penalty_param", penalty_param), ("pseudo_label_param", pseudo_label_param)):
             if not math.isfinite(value) or value < 0:
                 raise ValueError(f"{name} must be finite and nonnegative")
-        thresholds = tuple(float(tau) for tau in self.logit_gap_thresholds)
-        if len(thresholds) < 2 or not all(math.isfinite(tau) and tau > 0 for tau in thresholds):
-            raise ValueError("provide a finite positive logit-gap threshold for each of at least two classes")
+        thresholds = tuple(float(tau) for tau in probability_thresholds)
+        if len(thresholds) < 2 or not all(_valid_probability_threshold(tau) for tau in thresholds):
+            raise ValueError("provide a probability threshold in (0.5, 1) for each of at least two classes")
+        object.__setattr__(self, "n_iterations", n_iterations)
         object.__setattr__(self, "step_size", step_size)
-        object.__setattr__(self, "logit_gap_thresholds", thresholds)
+        object.__setattr__(self, "penalty_param", penalty_param)
+        object.__setattr__(self, "pseudo_label_param", pseudo_label_param)
+        object.__setattr__(self, "probability_thresholds", thresholds)
+        object.__setattr__(self, "penalty_function", RidgePenalty() if penalty_function is None else penalty_function)
         object.__setattr__(self, "loss_function", ContrastCrossEntropy(len(thresholds)))
 
     @property
     def n_classes(self) -> int:
-        return len(self.logit_gap_thresholds)
+        return len(self.probability_thresholds)
 
     def step_size_at(self, t: int) -> float:
         return self.step_size[t] if isinstance(self.step_size, tuple) else self.step_size
@@ -177,8 +204,22 @@ class MulticlassAlgorithmConfig:
         return self.loss_function.logits(scores).argmax(dim=-1) + 1
 
     def teacher(self, scores: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        decision = self.teacher_decision(scores)
+        return decision.labels, decision.selection
+
+    def teacher_decision(self, scores: torch.Tensor) -> TeacherDecision:
+        """Return confidence, signed probability offset and pseudo-labels."""
         logits = self.loss_function.logits(scores)
-        return logit_gap_teacher(logits, logits.new_tensor(self.logit_gap_thresholds))
+        if logits.device.type == "mps":
+            # Keep the sign of the probability difference near equality on
+            # devices without float64 tensors. In particular, tau just
+            # above 1/2 must still reject tied binary predictions.
+            exact = torch.tensor(self.probability_thresholds, dtype=torch.float64, device="cpu")
+            leading = exact.float()
+            rounding = (leading.double() - exact).float()
+            return probability_teacher(logits, leading.to(logits.device), rounding=rounding.to(logits.device))
+        thresholds = logits.new_tensor(self.probability_thresholds, dtype=torch.float64)
+        return probability_teacher(logits, thresholds)
 
     def selection_mask(self, scores: torch.Tensor) -> torch.Tensor:
         return self.teacher(scores)[1]

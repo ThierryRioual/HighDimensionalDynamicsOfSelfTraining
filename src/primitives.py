@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import NamedTuple, Optional
 
 import torch
 
@@ -39,20 +39,29 @@ def helmert_contrasts(
     return contrasts
 
 
-def winning_logit_gap(logits: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-    """Return the zero-based winner and its lead over the runner-up."""
-    winner = logits.argmax(dim=-1)  # torch.argmax selects the first tied index.
-    largest_two = logits.topk(2, dim=-1).values
-    return winner, largest_two[..., 0] - largest_two[..., 1]
+class TeacherDecision(NamedTuple):
+    """One-based winner, its probability, and the inclusive gate decision."""
+
+    winner: torch.Tensor
+    confidence: torch.Tensor
+    boundary: torch.Tensor
+    selection: torch.Tensor
+    labels: torch.Tensor
 
 
-def logit_gap_teacher(
-    logits: torch.Tensor, thresholds: torch.Tensor,
-) -> tuple[torch.Tensor, torch.Tensor]:
-    """Return one-based pseudo-labels (zero on rejection) and a selection mask."""
-    winner, gap = winning_logit_gap(logits)
-    selected = gap >= thresholds[winner]
-    return torch.where(selected, winner + 1, 0), selected.to(dtype=logits.dtype)
+def probability_teacher(
+    logits: torch.Tensor, thresholds: torch.Tensor, *, rounding: Optional[torch.Tensor] = None,
+) -> TeacherDecision:
+    """Apply each winner's confidence threshold to stable softmax probabilities."""
+    index = logits.argmax(dim=-1)
+    confidence = logits.softmax(dim=-1).gather(-1, index.unsqueeze(-1)).squeeze(-1)
+    boundary = confidence - thresholds[index]
+    if rounding is not None:
+        boundary = boundary + rounding[index]
+    selected = boundary >= 0
+    winner = index + 1
+    return TeacherDecision(winner, confidence, boundary, selected.to(logits.dtype),
+                           torch.where(selected, winner, 0))
 
 
 def pseudo_labels(t: int, scores: torch.Tensor, Y_init: Optional[torch.Tensor] = None) -> torch.Tensor:

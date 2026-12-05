@@ -178,6 +178,8 @@ each \(t<T\), with weights \(a_i^{t-1}\) and the deterministic choice
 of \(p_*\) above. The output history projection is
 \(\Pi_c=\Pi_{\widehat G_c}\); \Cref{eq:history-gaps} supplies
 \(s_*=\sqrt\ell\) through the reference forward Schur complement.
+The bound in \eqref{eq:weighted-crossing} retains the conditional
+factor \(\max_c\|\widehat S_c\|_{\rm op}\).
 \end{enumerate}
 All conditional estimates retain their failure bounds after averaging
 over the preceding transcript. There are finitely many estimates,
@@ -281,11 +283,14 @@ Frobenius bounds by \(\|a^t\|/\sqrt n\) gives their bounds in
  \lesssim\mathcal E_t+x.
  \label{eq:current-forward}
 \]
-The reference covariance bound from the Schur complement gives the
-normal-direction variance hypothesis of \Cref{lem:weighted-crossings}.
 Use \eqref{eq:weighted-crossing} with the conditional-mean and
-innovation-factor estimates, and combine it with
-\eqref{eq:jump} and \eqref{eq:current-forward}. This yields
+innovation-factor estimates. The factor
+\(\max_c\|\widehat S_c\|_{\rm op}\) is bounded by the forward
+half-step estimates, and \(R\le K kT\) since each projection is
+onto a residual history. These bounds, the norm bound for
+\(a^{t-1}\), and \(p_*,\sqrt{v/n}\lesssim x\) give a crossing
+cost of order \(\mathcal E_t+x\). Combining with
+\eqref{eq:jump} and \eqref{eq:current-forward} yields
 \[
  \|\widehat g^t-g_{\mathrm{ref}}^t\|_{1,t}\lesssim\mathcal E_t+x.
  \label{eq:current-residual}

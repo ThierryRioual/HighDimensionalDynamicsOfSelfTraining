@@ -22,10 +22,26 @@ from src.evaluation import (
 )
 from src.gaussian_reference import ClassGaussianReference
 from src.initialization import SelfTrainingInitialization
-from src.primitives import helmert_contrasts, winning_logit_gap
+from src.primitives import helmert_contrasts
 
 
 MAMMAL_SUPERCLASSES = (0, 8, 11, 12, 16)
+_LEGACY_PROTOCOL = (1, "logit_gap", "logit")
+_PROBABILITY_PROTOCOL = (2, "softmax_probability", "probability")
+
+
+def selection_boundary_units(runs: Sequence[dict]) -> str:
+    """Return the boundary units of a homogeneous collection of saved runs."""
+    protocols = {
+        (run.get("schema_version", 1), run.get("gate", "logit_gap"), run.get("boundary_units", "logit"))
+        for run in runs
+    }
+    if len(protocols) != 1:
+        raise ValueError("A comparison requires runs from one selection protocol.")
+    protocol, = protocols
+    if protocol not in (_LEGACY_PROTOCOL, _PROBABILITY_PROTOCOL):
+        raise ValueError(f"Unrecognized multiclass run protocol {protocol!r}.")
+    return protocol[2]
 
 
 @dataclass(frozen=True)
@@ -263,12 +279,13 @@ def _summarize_arm(
             "model_margin_mean": model_mean, "model_margin_std": model_std,
         })
         if t in checkpoints:
-            winner, gap = winning_logit_gap(cfg.loss_function.logits(native_scores))
-            boundary = gap - gap.new_tensor(cfg.logit_gap_thresholds)[winner]
+            decision = cfg.teacher_decision(native_scores)
+            boundary = decision.boundary
             snapshots[t] = {
                 "scores": native_scores.numpy(), "score_weights": native_masses.numpy(),
                 "weights": weights.flatten(0, 1).numpy(), "classes": native_classes.numpy(),
-                "labeled": native_marks.numpy(), "boundary": boundary.numpy(), "winner": winner.numpy() + 1,
+                "labeled": native_marks.numpy(), "boundary": boundary.numpy(),
+                "winner": decision.winner.numpy(), "confidence": decision.confidence.numpy(),
             }
             near = (~native_marks) & (boundary.abs() <= near_cutoff_epsilon)
             near_cutoff.append(torch.stack([
@@ -302,7 +319,7 @@ def run_multiclass_comparison(
     feature_replicas: int,
     row_particles_per_type: int,
     rank_tol: float | None = None,
-    near_cutoff_epsilon: float = 0.1,
+    near_cutoff_epsilon: float = 0.02,
     oracle_whitened: bool = False,
     whitening_ridge_fraction: float = 0.01,
     fine_components: bool = False,
@@ -312,6 +329,7 @@ def run_multiclass_comparison(
     With fine components, each synthetic arm uses one component per fine
     label and the same coarse prediction and supervision marks as the real
     arm. Oracle whitening, when selected, precedes either Gaussian fit.
+    The near-cutoff bandwidth is measured in softmax probability units.
     """
     times = tuple(sorted(set(checkpoints)))
     if not times or times[0] < 0 or times[-1] > cfg.n_iterations:
@@ -320,8 +338,8 @@ def run_multiclass_comparison(
         raise ValueError("the pool and learner must have the same number of classes")
     if not 0 < labeled_per_class < train_per_class:
         raise ValueError("each class must have both labeled and unlabeled rows")
-    if not np.isfinite(near_cutoff_epsilon) or near_cutoff_epsilon <= 0:
-        raise ValueError("near_cutoff_epsilon must be finite and positive")
+    if not np.isfinite(near_cutoff_epsilon) or not 0 < near_cutoff_epsilon <= 1:
+        raise ValueError("near_cutoff_epsilon must be in (0, 1] probability units")
 
     X, Y, observed_mask, train_ids, selected_rows = _sample_rows(
         pools, seed=seed, train_per_class=train_per_class, labeled_per_class=labeled_per_class,
@@ -398,7 +416,9 @@ def run_multiclass_comparison(
             native_masses=reference_masses / row_particles_per_type,
         ),
     }
+    schema_version, gate, boundary_units = _PROBABILITY_PROTOCOL
     return {
+        "schema_version": schema_version, "gate": gate, "boundary_units": boundary_units,
         "seed": seed, "checkpoints": times, "class_ids": pools.coarse_ids, "class_names": pools.class_names,
         "train_ids": train_ids, "test_ids": test_ids, "observed_labels": observed.numpy(),
         "train_class_ids": Y.numpy(), "test_class_ids": Y_test.numpy(),
@@ -408,7 +428,7 @@ def run_multiclass_comparison(
         "near_cutoff_epsilon": near_cutoff_epsilon, "oracle_whitened": oracle_whitened,
         "whitening_ridge": float("nan") if whitening_ridge is None else whitening_ridge,
         "pooled_variance": float(pooled_variance), "calibration_covariance_traces": trace.numpy(),
-        "thresholds": cfg.logit_gap_thresholds, "penalty_param": cfg.penalty_param,
+        "thresholds": cfg.probability_thresholds, "penalty_param": cfg.penalty_param,
         "pseudo_label_param": cfg.pseudo_label_param, "step_size": cfg.step_size,
         "rank": {
             name: getattr(reference, name).numpy()
@@ -432,7 +452,7 @@ def save_multiclass_run(path: Path, run: dict) -> None:
 
 
 def load_multiclass_run(path: Path) -> dict:
-    """Read the saved figure inputs, restoring integer checkpoint keys."""
+    """Read figure inputs and identify archives created before gate versioning."""
     run = {}
     with np.load(path, allow_pickle=False) as arrays:
         for full_key in arrays.files:
@@ -443,11 +463,15 @@ def load_multiclass_run(path: Path) -> dict:
             value = arrays[full_key]
             branch[key] = value.item() if value.ndim == 0 else value
     run["checkpoints"] = tuple(run["checkpoints"])
+    selection_boundary_units([run])
+    if "schema_version" not in run:
+        run.update(zip(("schema_version", "gate", "boundary_units"), _LEGACY_PROTOCOL))
     return run
 
 
 def frozen_head_margin_samples(runs, pools: MulticlassPools, *, draws_per_image=64):
     """Score real and fitted Gaussian holdouts using each seed's frozen DINOv2 head."""
+    selection_boundary_units(runs)
     X_test, _, ids = pools.test
     order = np.argsort(ids)
     H = helmert_contrasts(len(pools.coarse_ids), dtype=torch.float64).numpy()

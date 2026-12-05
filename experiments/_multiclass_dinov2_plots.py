@@ -9,6 +9,7 @@ from matplotlib.lines import Line2D
 from matplotlib.ticker import PercentFormatter
 import numpy as np
 
+from experiments.cifar_dinov2_multiclass import selection_boundary_units
 from experiments.plotting import (
     _summarize_trajectories,
     experiment_plot_style,
@@ -30,6 +31,7 @@ _RATES = {
 
 
 def _series(runs, method, field, population=None):
+    selection_boundary_units(runs)
     arms = (run["arms"][method] for run in runs)
     series = (arm[field] if population is None else arm[population][field] for arm in arms)
     return np.stack(list(series))
@@ -177,6 +179,7 @@ def _histogram(ax, values, weights, bins, color, linestyle="-"):
 
 def plot_checkpoint_geometry(runs, class_names):
     """Plot each Helmert coordinate separately, with equal mass per seed."""
+    selection_boundary_units(runs)
     times = runs[0]["checkpoints"]
     channels = len(class_names) - 1
     fields = (("scores", "Training score"), ("weights", "Weight coordinate"))
@@ -217,7 +220,8 @@ def _boundary_samples(snapshots, class_id):
 
 
 def plot_selection_boundaries(runs, class_names):
-    """Compare true-class gap subdensities for correct and incorrect winners."""
+    """Compare cutoff-offset subdensities for correct and incorrect winners."""
+    boundary_units = selection_boundary_units(runs)
     times = runs[0]["checkpoints"]
     with experiment_plot_style():
         fig, axes = plt.subplots(len(class_names), len(times), figsize=(3.3 * len(times), 11),
@@ -238,8 +242,10 @@ def plot_selection_boundaries(runs, class_names):
             if c == 0:
                 ax.set_title(f"Iteration {t}")
         axes[c, 0].set_ylabel(_class_label(name))
+    xlabel = ("Winning softmax probability minus threshold" if boundary_units == "probability"
+              else "Winning logit gap minus threshold")
     for ax in axes[-1]:
-        ax.set_xlabel("Winning logit gap minus threshold")
+        ax.set_xlabel(xlabel)
     fig.supylabel("Density within unlabeled true class")
     _method_legend(fig, (
         Line2D([], [], color="0.35", linestyle="-", label="Correct winner"),
