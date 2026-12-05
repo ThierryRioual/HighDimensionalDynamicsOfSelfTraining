@@ -46,7 +46,7 @@ class MacroscopicStateEvolution:
 
     Residuals ``g``, fluctuations ``p``, moments ``chi,zeta`` and memory
     coefficients use the definition of the mean-field recursion in
-    ``manuscript/mean-field.tex``:
+    ``manuscripts/binary_self_training/mean-field.tex``:
     g is the score gradient; -eta appears only in the parameter updates.
 
     ``K`` sets equal particle populations. Callers may set ``K_w`` and

@@ -38,7 +38,7 @@ $$
  Z=1+\sqrt{2v/m},\quad
  p_*=\frac{\sqrt{T+1}+\sqrt{2v}}{\sqrt m}.
 $$
-The tolerance $a_0$ controls raw scalar moments, $b_*$ the drawn column norms, $Z$ the fresh normals, and $p_*$ the finite-rank projected normals. All are normalized using the relevant full-side size. Include the prescribed cutoff-band count at each update and the two terminal reference residual norms in the event. [Exponential concentration proof](latex/proof-quantitative.tex) · [Event construction](COUPLING_EVENTS.md)
+The tolerance $a_0$ controls raw scalar moments, $b_*$ the drawn column norms, $Z$ the fresh normals, and $p_*$ the finite-rank projected normals. All are normalized using the relevant full-side size. Include the prescribed cutoff-band count at each update and the two terminal reference residual norms in the event. [Exponential concentration proof](../../manuscripts/class_covariance/proof-quantitative.tex) · [Event construction](COUPLING_EVENTS.md)
 
 ### One kernel call
 
@@ -87,7 +87,7 @@ Start with $E_0=R_0=0$. At time $t$, $E_t$ bounds the discrepancy of each availa
    \end{aligned}
    $$
 
-Summing the squared radii across times gives (A), including zero error for both empirical paths at $T=0$. [Detailed linear algebra](RATE_PROOF.md) · [LaTeX radius recursion](latex/quantitative-comparison.tex)
+Summing the squared radii across times gives (A), including zero error for both empirical paths at $T=0$. [Detailed linear algebra](RATE_PROOF.md) · [LaTeX radius recursion](../../manuscripts/class_covariance/quantitative-comparison.tex)
 
 ## Uniform and deteriorating geometry
 

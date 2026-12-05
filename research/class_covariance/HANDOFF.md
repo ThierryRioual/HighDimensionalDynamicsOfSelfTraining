@@ -1,6 +1,6 @@
 # Handoff for independent review
 
-The quantitative paper is in [latex/main.tex](latex/main.tex). The [build instructions](latex/README.md) use a build directory inside the project. The original candidate theorem numbers in the review notes below refer to [candidate_extension.tex](candidate_extension.tex).
+The quantitative paper is in [latex/main.tex](../../manuscripts/class_covariance/main.tex). The [build instructions](../../manuscripts/class_covariance/README.md) use a build directory inside the project. The original candidate theorem numbers in the review notes below refer to [candidate_extension.tex](candidate_extension.tex).
 
 The initial qualitative proof is [candidate_extension.tex](candidate_extension.tex). The [derivation](DERIVATION.md), [assumption ledger](ASSUMPTIONS.md), and [claim ledger](CLAIMS.md) accompany it. The earlier [feasibility audit](FEASIBILITY.md) records the questions that motivated this draft. The [source inventory](CONTEXT.md) identifies the manuscript inputs and pre-existing working-tree changes, and the [literature audit](SOURCES.md) records the external theorem hypotheses. The source revision is `bf9a38be775f83ac479303d4ce30590bd89caca0` with the local manuscript edits listed in the inventory.
 
@@ -32,7 +32,7 @@ Run from the implementation repository root:
 
 ```sh
 .venv/bin/python -m research.class_covariance.validate_extension
-latexmk -cd -pdf -halt-on-error -outdir=build research/class_covariance/latex/main.tex
+latexmk -cd -pdf -halt-on-error -outdir=build manuscripts/class_covariance/main.tex
 ```
 
 The seeded float64 test uses $n=47,d=24$, four gradient steps, a smooth nonquadratic penalty, and hard selection. It checks actual scores, intercepts, updates, conditional-mean plus remainder identities, selection rates and exact threshold and sign ties. The six cases are equal spheres with a shared draw from the existing generator, unequal spheres, distinct diagonals, a noncommuting pair, a singular pair with a shared null space, and an inactive residual class. The largest absolute discrepancy was below $2.7\times10^{-15}$. The asymptotic statements depend on the proofs.
@@ -62,6 +62,6 @@ Theorem 7.1 extends the moving comparisons to arbitrary bounded semidefinite pai
 
 To evaluate a numerical bound, supply the deterministic reference expectations, rigorous upper bounds for moments and Lipschitz constants, and lower bounds for the relevant eigenvalues and innovation scales. A Monte Carlo estimate of a Gram or a plot of singular values can diagnose conditioning. To use it inside a probability theorem one also needs a simultaneous numerical error bound and must subtract that uncertainty from any proposed lower bound. Computing the reference may use true type counts in the theoretical environment. The empirical training update always uses only the observed supervision information.
 
-The [worked horizon-two calculation](latex/first-step.tex) gives the time-one and time-two parameter and score errors under uniform nondegeneracy. The [proof of the general induction](latex/proof-quantitative.tex) gives separate sums for the final transport costs.
+The [worked horizon-two calculation](../../manuscripts/class_covariance/first-step.tex) gives the time-one and time-two parameter and score errors under uniform nondegeneracy. The [proof of the general induction](../../manuscripts/class_covariance/proof-quantitative.tex) gives separate sums for the final transport costs.
 
 The remaining structural question is which broader, readily checkable assumptions on *dense* nonlinear covariance sequences force the coordinate-probe laws to converge with uniformly integrable squared norms. The fixed-horizon sample and overlap theorem already covers this dense setting under its joint-geometry condition. Growing-horizon tracking, exchange of the dimension and time limits, terminal threshold atomlessness in full generality, and general limiting optimized Bayes benchmarks remain open here.

@@ -82,7 +82,7 @@ Choose an error probability $\beta\in(0,1)$, split it among the finitely many ev
 - If normalized operator errors of the two coupled arrays are $e$ and their drawn normalized operator norms are at most $M_0$, the additional raw product discrepancy is at most $2M_0 e+e^2$. Thus an admissible $a$ is the reference raw-moment tolerance plus $2M_0 e+e^2$. For a history matrix with column errors at most $D$, use $e\le\sqrt{T+1}D$. The current input $\omega_c$ has additional factor $\sqrt{\|\Sigma_c\|_{\rm op}}$ in propagating a weight discrepancy.
 - Regularity supplies deterministic scalar bounds from the current reference. Compute the feature mean-square sizes and Gaussian Lipschitz constants on the feature side, row fourth moments type by type, and each regression Gram, variance, and coefficient in half-step order. All quantities in (1) can consequently be bounded before observing the training design. A dimension-uniform envelope for them follows from the trace/initial-energy conditions for a fixed $T$. For vanishing innovation scales keep the actual envelopes, and check the gap inequalities at each call. Failing an inequality makes this inverse-based certificate inconclusive.
 
-For the exponential confidence estimates, use the concentrated reference moment and projection tolerances in [the LaTeX proof](latex/proof-quantitative.tex). The Chebyshev and Markov estimates above also suffice for a fixed confidence.
+For the exponential confidence estimates, use the concentrated reference moment and projection tolerances in [the LaTeX proof](../../manuscripts/class_covariance/proof-quantitative.tex). The Chebyshev and Markov estimates above also suffice for a fixed confidence.
 
 ## Transfer through the hard gate
 

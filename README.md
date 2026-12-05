@@ -58,8 +58,9 @@ notebook execution. HTTPS-dependent Jupyter features were not validated.
 | [experiments/](experiments/) | Importable experiment modules, including the dataset loaders and DINOv2 embedding pipeline. |
 | [tests/](tests/) | Numerical identities, independent coordinate references, CGS2 checks, RNG checks, callback/initialization tests, and reduced experiment tests. |
 | [docs/](docs/) | Implementation architecture, effective-process mathematics, and repository organization. |
-| [manuscript/](manuscript/) | Binary paper, bibliography, and versioned figure PDFs. |
-| [research/discontinuous_first_order/latex/](research/discontinuous_first_order/latex/) | Transport theorem and multiclass self-training manuscript. |
+| [manuscripts/class_covariance/](manuscripts/class_covariance/) | Class-specific covariance companion manuscript. |
+| [manuscripts/binary_self_training/](manuscripts/binary_self_training/) | Binary paper, bibliography, and versioned figure PDFs. |
+| [manuscripts/discontinuous_first_order/](manuscripts/discontinuous_first_order/) | Transport theorem and multiclass self-training manuscript. |
 | `outputs/` | Generated plots, simulation records, and diagnostics; excluded from Git. |
 
 Folder roles and naming conventions are
@@ -80,7 +81,7 @@ import the runners in `experiments/experiments.py`.
 | [DINOv2_CIFAR100_multiclass_fine_components.ipynb](experiments/notebooks/DINOv2_CIFAR100_multiclass_fine_components.ipynb) | The same prediction task with fine-class Gaussian components. | Ten paired seeds with threshold $0.8$ for each coarse prediction class. |
 
 The approximation and effective-process comparison figures are saved as vector
-PDFs in `manuscript/figures/`. The finite-only sweep and dataset notebooks save
+PDFs in `manuscripts/binary_self_training/figures/`. The finite-only sweep and dataset notebooks save
 their PDFs to `outputs/figures/`. The manuscript also references the earlier
 two-prior `statistical_behavior_comparison.pdf`.
 
@@ -99,21 +100,18 @@ with zero included in the accepted region.
 Build the multiclass manuscript from the repository root with:
 
 ```sh
-cd research/discontinuous_first_order/latex
+cd manuscripts/discontinuous_first_order
 latexmk -pdf -outdir=build -interaction=nonstopmode -halt-on-error main.tex
 ```
 
 Build the binary paper from the repository root with:
 
 ```sh
-cd manuscript
+cd manuscripts/binary_self_training
 latexmk -pdf -outdir=build -interaction=nonstopmode -halt-on-error main.tex
 ```
 
-The compiled paper is `manuscript/build/main.pdf`. For Overleaf, upload the
-contents of `manuscript/`, including its `figures/` subdirectory, and select
-`main.tex` as the main document. Exclude the local `build/` folder. Incorporate
-any independent Overleaf edits before replacing existing files.
+The compiled binary paper is `manuscripts/binary_self_training/build/main.pdf`. See the [Overleaf workflow](docs/overleaf.md) for Git collaboration and source ZIP exports.
 
 Full configurations require substantial CPU time and memory. The statistical
 notebook's dense float64 design matrix alone occupies 1.6 GB, before Gaussian

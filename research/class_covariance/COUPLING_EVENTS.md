@@ -1,6 +1,6 @@
 # Probability event for the fixed-horizon Wasserstein comparison
 
-Condition on the quenched environment. Construct the exact original learner and the reference on the same sequence of fresh normals, using both blocks and every row. The design can be sampled from its conditional distribution given the original transcript. This preserves its Gaussian marginal if the design itself is needed. [Exact kernels](latex/conditional-appendix.tex)
+Condition on the quenched environment. Construct the exact original learner and the reference on the same sequence of fresh normals, using both blocks and every row. The design can be sampled from its conditional distribution given the original transcript. This preserves its Gaussian marginal if the design itself is needed. [Exact kernels](../../manuscripts/class_covariance/conditional-appendix.tex)
 
 ## Simultaneous event
 
@@ -10,13 +10,13 @@ Take $m=\min(n,d)$, $\epsilon_0=\beta/[10^4(T+2)^3]$, and $v=\log(4/\epsilon_0)$
 2. **Fresh and projected Gaussians.** Conditional on the history, the projected Gaussian norm has the law of a standard Gaussian norm of dimension at most $T+1$. Its normalized upper bound is $(\sqrt{T+1}+\sqrt{2v})/\sqrt m$. The full Gaussian norm bound uses the original ambient dimension. Include the terminal feature residual norms, concentrating around their root mean square via Gaussian concentration and Gaussian Poincaré.
 3. **Threshold-band counts.** At each update choose the bandwidth $\gamma$ deterministically. If $b_t(\gamma)$ is the expected fraction of all rows that are unlabeled and in a reference band, the empirical count divided by $n$ is at most $(e-1)b_t(\gamma)+\log(1/\epsilon_0)/n$ with failure at most $\epsilon_0$. This is the exponential Markov bound for a sum of independent Bernoulli variables.
 
-The number of events is at most $10^4(T+2)^3$. Their intersection therefore has probability at least $1-\beta$. [Moment and probability proof](latex/proof-quantitative.tex)
+The number of events is at most $10^4(T+2)^3$. Their intersection therefore has probability at least $1-\beta$. [Moment and probability proof](../../manuscripts/class_covariance/proof-quantitative.tex)
 
 ## Gate and endpoint propagation
 
 Given a deterministic score radius $R$, the crossing fraction is bounded by the empirical reference band count divided by $n$, plus $R^2/\gamma^2$. The residual discrepancy has normalized norm at most the within-interval Lipschitz error plus the jump bound times the square root of that fraction. If $b_t(\gamma)\le D\gamma$, choose $\gamma=(R^2/D)^{1/3}$ to get a residual error of order $R+(DR)^{1/3}+\sqrt{v/n}$. Use zero gate error when the scores agree exactly.
 
-The first forward draw and its scores are identical in the two paths. The first backward reveal and scalar feedbacks therefore have the base error order $\sqrt{v/m}$. The terminal score needs no gate or backward reveal. With fixed uniform history gaps, only the $T-1$ intervening gates incur a cube-root loss, so both empirical Wasserstein distances are at most a constant times $(v/m)^{3^{-(T-1)}/2}$ on the comparison event. The direct quantitative induction allows dimension-dependent gaps through its deterministic tests. [Theorem 2.1](latex/quantitative-comparison.tex) · [Half-step estimate](RATE_PROOF.md)
+The first forward draw and its scores are identical in the two paths. The first backward reveal and scalar feedbacks therefore have the base error order $\sqrt{v/m}$. The terminal score needs no gate or backward reveal. With fixed uniform history gaps, only the $T-1$ intervening gates incur a cube-root loss, so both empirical Wasserstein distances are at most a constant times $(v/m)^{3^{-(T-1)}/2}$ on the comparison event. The direct quantitative induction allows dimension-dependent gaps through its deterministic tests. [Theorem 2.1](../../manuscripts/class_covariance/quantitative-comparison.tex) · [Half-step estimate](RATE_PROOF.md)
 
 ## Finite-confidence ridge transfer for an arbitrary bounded semidefinite pair
 

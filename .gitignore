@@ -17,10 +17,10 @@ __pycache__/
 *.html
 
 # The manuscript requires these versioned vector assets.
-!/manuscript/figures/*.pdf
+!/manuscripts/binary_self_training/figures/*.pdf
 
 # LaTeX compilation products
-/manuscript/build/
+/manuscripts/*/build/
 *.aux
 *.bbl
 *.blg
